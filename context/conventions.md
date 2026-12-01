@@ -1,0 +1,17 @@
+# Conventions
+
+Mandatory rules are in `.claude/rules/project.md`. This file describes the tooling.
+
+## Tooling
+
+- Local Python 3.12 virtualenv at `.venv/`; JetBrains project files in `.idea/` (gitignored).
+- `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
+- ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
+- `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
+- OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
+- Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev).
+
+## Tests
+
+- pytest with FastAPI `TestClient`; config in `pyproject.toml`.
+- pytest also runs as a pre-push hook.
