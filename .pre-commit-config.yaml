@@ -1,7 +1,7 @@
 default_install_hook_types: [pre-commit, pre-push]
 
 # Vendored Claude Code skills are not project code; no hook checks them.
-exclude: ^\.claude/skills/
+exclude: ^\.(claude|agents)/skills/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
