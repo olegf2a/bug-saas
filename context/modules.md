@@ -51,7 +51,8 @@ openspec/                OpenSpec config, specs and change proposals
 | `tests/test_health.py` | Test for `GET /health` |
 | `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests (`calls` records `add`/`commit` order) |
 | `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
-| `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
+| `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository results (type and fields, no SQL text) against a stub `Session` (no database) |
+| `tests/test_get_repository.py` | `get_repository`: yields a `PgReportRepository` on the session and closes it after use, on `close()` and on a thrown error |
 | `tests/integration/conftest.py`, `tests/integration/test_postgres.py` | `integration`-marked tests on real PostgreSQL in a temporary schema: POST/GET round trip, idempotency, concurrent duplicates, migration objects, NUL-in-title gap (500) |
 | `tests/test_errors_and_lifespan.py` | 422 does not echo input; lifespan fails/succeeds depending on `DATABASE_URL` |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

@@ -78,6 +78,17 @@ def test_same_external_id_different_source_makes_two_rows(
     assert first.status_code == second.status_code == 202
     assert first.json()["id"] != second.json()["id"]
     assert _count(engine, external_id=external_id) == 2
+    again = client.post(
+        "/bug-reports", json=_body(external_id=external_id, source="sentry")
+    )
+    assert again.status_code == 200
+    assert again.json()["id"] == second.json()["id"]
+    again_jira = client.post(
+        "/bug-reports", json=_body(external_id=external_id, source="jira")
+    )
+    assert again_jira.status_code == 200
+    assert again_jira.json()["id"] == first.json()["id"]
+    assert _count(engine, external_id=external_id) == 2
 
 
 def test_no_external_id_twice_makes_two_rows(

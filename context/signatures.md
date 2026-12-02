@@ -16,7 +16,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
 | `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 24 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 25 |
 | `PgReportRepository.commit` | `commit(self) -> None` | L88 | 7 |
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
@@ -41,7 +41,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_repository` | `get_repository() -> Iterator[ReportRepository]` | L21 | 0 |
+| `get_repository` | `get_repository() -> Iterator[ReportRepository]` | L21 | 1 |
 | `storage_unavailable_handler` | `storage_unavailable_handler(request: Request, exc: Exception) -> JSONResponse` | L33 | 0 |
 | `create_bug_report` | `create_bug_report(body: BugReportCreate, response: Response, repo: Repo) -> BugReportAccepted` | L51 | 0 |
 | `read_bug_report` | `read_bug_report(report_id: UUID, repo: Repo) -> BugReportRead` | L72 | 0 |
@@ -141,7 +141,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 25 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 26 |
 | `ReportRepository.commit` | `commit(self) -> None` | L25 | 7 |
 
 ## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
@@ -149,7 +149,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `ingest` | `ingest(repo: ReportRepository, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L5 | 7 |
+| `ingest` | `ingest(repo: ReportRepository, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L5 | 8 |
 
 ## [`src/app/services/retrieval.py`](../src/app/services/retrieval.py)
 
@@ -168,7 +168,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 1 |
 | `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 24 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 25 |
 | `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 7 |
 
 ## [`tests/integration/conftest.py`](../tests/integration/conftest.py)
@@ -194,11 +194,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_post_then_get_round_trip` | `test_post_then_get_round_trip(client: TestClient) -> None` | L36 | 0 |
 | `test_repeated_external_id_returns_original_with_one_row` | `test_repeated_external_id_returns_original_with_one_row(client: TestClient, engine: Engine) -> None` | L56 | 0 |
 | `test_same_external_id_different_source_makes_two_rows` | `test_same_external_id_different_source_makes_two_rows(client: TestClient, engine: Engine) -> None` | L68 | 0 |
-| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L83 | 0 |
-| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L94 | 0 |
-| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L130 | 0 |
-| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L134 | 0 |
-| `test_nul_character_in_title_is_currently_500` | `test_nul_character_in_title_is_currently_500(pg_schema: str) -> None` | L143 | 0 |
+| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L94 | 0 |
+| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L105 | 0 |
+| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L141 | 0 |
+| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L145 | 0 |
+| `test_nul_character_in_title_is_currently_500` | `test_nul_character_in_title_is_currently_500(pg_schema: str) -> None` | L154 | 0 |
 
 ## [`tests/test_bug_report_models.py`](../tests/test_bug_report_models.py)
 
@@ -261,7 +261,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
 | `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 6 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 25 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 26 |
 | `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
 | `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
 | `_EventRepository.commit` | `commit(self) -> None` | L77 | 6 |
@@ -324,6 +324,23 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_no_external_id_is_not_deduplicated` | `test_no_external_id_is_not_deduplicated() -> None` | L48 | 0 |
 | `test_get_missing_returns_none` | `test_get_missing_returns_none() -> None` | L56 | 0 |
 
+## [`tests/test_get_repository.py`](../tests/test_get_repository.py)
+
+### Classes
+- **`class _Session`** (L18)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_gen` | `_gen() -> Generator[ReportRepository]` | L14 | 3 |
+| `session` | `session(monkeypatch: pytest.MonkeyPatch) -> _Session` | L31 | 0 |
+| `test_yields_pg_repository_and_closes_session_after_use` | `test_yields_pg_repository_and_closes_session_after_use(session: _Session) -> None` | L41 | 0 |
+| `test_closes_session_when_generator_is_closed` | `test_closes_session_when_generator_is_closed(session: _Session) -> None` | L54 | 0 |
+| `test_closes_session_when_error_is_thrown_in` | `test_closes_session_when_error_is_thrown_in(session: _Session) -> None` | L61 | 0 |
+| `_Session.__init__` | `__init__(self) -> None` | L19 | 1 |
+| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 26 |
+| `_Session.close` | `close(self) -> None` | L26 | 2 |
+
 ## [`tests/test_health.py`](../tests/test_health.py)
 
 ### Functions & Methods
@@ -334,35 +351,30 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/test_pg_repository.py`](../tests/test_pg_repository.py)
 
 ### Classes
-- **`class _Result`** (L17)
-- **`class FakeSession`** (L30)
-  *Stub Session: scalars() pops queued results; statements are recorded.*
+- **`class _Result`** (L14)
+- **`class FakeSession`** (L27)
+  *Stub Session: scalars() pops queued results.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_repo` | `_repo(session: FakeSession) -> PgReportRepository` | L48 | 11 |
-| `_create` | `_create(external_id: str \| None) -> BugReportCreate` | L53 | 13 |
-| `_row` | `_row(external_id: str \| None) -> BugReportRow` | L64 | 6 |
-| `_sql` | `_sql(stmt: Any) -> str` | L80 | 2 |
-| `_literal_sql` | `_literal_sql(stmt: Any) -> str` | L84 | 2 |
-| `test_add_new_row` | `test_add_new_row() -> None` | L88 | 0 |
-| `test_add_duplicate_returns_existing` | `test_add_duplicate_returns_existing() -> None` | L102 | 0 |
-| `test_add_without_external_id_inserts` | `test_add_without_external_id_inserts() -> None` | L115 | 0 |
-| `test_get_found` | `test_get_found() -> None` | L124 | 0 |
-| `test_get_not_found` | `test_get_not_found() -> None` | L132 | 0 |
-| `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L136 | 0 |
-| `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L148 | 0 |
-| `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L161 | 0 |
-| `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L18 | 1 |
-| `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L21 | 1 |
-| `_Result.one` | `one(self) -> BugReportRow` | L24 | 1 |
-| `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 1 |
-| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L40 | 1 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 25 |
-
-### Types & Interfaces
-- `type_alias _PG` (L14)
+| `_repo` | `_repo(session: FakeSession) -> PgReportRepository` | L43 | 11 |
+| `_create` | `_create(external_id: str \| None) -> BugReportCreate` | L48 | 14 |
+| `_row` | `_row(external_id: str \| None) -> BugReportRow` | L59 | 6 |
+| `test_add_new_row` | `test_add_new_row() -> None` | L75 | 0 |
+| `test_add_duplicate_returns_existing` | `test_add_duplicate_returns_existing() -> None` | L92 | 0 |
+| `test_add_without_external_id_inserts` | `test_add_without_external_id_inserts() -> None` | L103 | 0 |
+| `test_get_found` | `test_get_found() -> None` | L113 | 0 |
+| `test_get_not_found` | `test_get_not_found() -> None` | L127 | 0 |
+| `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L131 | 0 |
+| `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L143 | 0 |
+| `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L153 | 0 |
+| `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L15 | 1 |
+| `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L18 | 1 |
+| `_Result.one` | `one(self) -> BugReportRow` | L21 | 1 |
+| `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L30 | 1 |
+| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L36 | 1 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 26 |
 
 ## [`tests/test_pg_storage_errors.py`](../tests/test_pg_storage_errors.py)
 
@@ -374,7 +386,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_repo` | `_repo() -> PgReportRepository` | L25 | 11 |
-| `_create` | `_create() -> BugReportCreate` | L30 | 13 |
+| `_create` | `_create() -> BugReportCreate` | L30 | 14 |
 | `test_add_translates_driver_error` | `test_add_translates_driver_error() -> None` | L40 | 0 |
 | `test_get_translates_driver_error` | `test_get_translates_driver_error() -> None` | L47 | 0 |
 | `test_commit_translates_driver_error` | `test_commit_translates_driver_error() -> None` | L52 | 0 |
@@ -388,10 +400,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_create` | `_create(external_id: str \| None, source: Source) -> BugReportCreate` | L13 | 13 |
-| `test_ingest_new_commits_after_add` | `test_ingest_new_commits_after_add() -> None` | L26 | 0 |
-| `test_ingest_duplicate_returns_existing_without_commit` | `test_ingest_duplicate_returns_existing_without_commit() -> None` | L34 | 0 |
-| `test_ingest_same_external_id_other_source_is_new` | `test_ingest_same_external_id_other_source_is_new() -> None` | L43 | 0 |
-| `test_ingest_without_external_id_twice_creates_two` | `test_ingest_without_external_id_twice_creates_two() -> None` | L51 | 0 |
-| `test_get_report_found_and_missing` | `test_get_report_found_and_missing() -> None` | L59 | 0 |
-| `test_commit_failure_propagates_from_ingest` | `test_commit_failure_propagates_from_ingest() -> None` | L66 | 0 |
+| `_create` | `_create(external_id: str \| None, source: Source) -> BugReportCreate` | L13 | 14 |
+| `test_ingest_returns_report_and_created_flag` | `test_ingest_returns_report_and_created_flag() -> None` | L26 | 0 |
+| `test_ingest_new_commits_after_add` | `test_ingest_new_commits_after_add() -> None` | L44 | 0 |
+| `test_ingest_duplicate_returns_existing_without_commit` | `test_ingest_duplicate_returns_existing_without_commit() -> None` | L52 | 0 |
+| `test_ingest_same_external_id_other_source_is_new` | `test_ingest_same_external_id_other_source_is_new() -> None` | L61 | 0 |
+| `test_ingest_without_external_id_twice_creates_two` | `test_ingest_without_external_id_twice_creates_two() -> None` | L69 | 0 |
+| `test_get_report_found_and_missing` | `test_get_report_found_and_missing() -> None` | L77 | 0 |
+| `test_commit_failure_propagates_from_ingest` | `test_commit_failure_propagates_from_ingest() -> None` | L84 | 0 |
