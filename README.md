@@ -28,7 +28,7 @@ against logs, documentation, and the codebase, and suggests:
 | LLM provider | TBD (week 3)  |
 | Vector search / embeddings | TBD (week 3)  |
 | MCP server | TBD (week 4) |
-| Evals / monitoring | TBD (week 5) |
+| Evals / monitoring | TBD (evals week 4, monitoring week 5) |
 | Dev tooling | pytest, ruff, mypy (strict), pre-commit |
 | CI | GitHub Actions (`make check` on every pull request) |
 
@@ -112,8 +112,16 @@ with `make test PYTHON=/path/to/python`.
 ## Roadmap (5 weeks)
 
 1. **Week 1:** Skeleton, quality gates, agent instructions, and guardrails.
-2. **Week 2:** MVP core — ingestion of bug reports/logs, basic validation, and storage.
-3. **Week 3:** RAG / AI integration — stack trace summarization, auto-classification, and
-   duplicate detection.
-4. **Week 4:** Tool calling & MCP server — an agent tool for working with bugs from the IDE / chat.
-5. **Week 5:** Evals, monitoring, accuracy metrics, and release.
+2. **Week 2:** MVP core and engineering quality — ingestion of bug reports/logs, validation, and
+   storage; integration and unit tests for critical endpoints; architecture review and security
+   audit (input validation, rate limiting, secret isolation).
+3. **Week 3:** LLM API & RAG — cloud LLM integration with strict response schemas (structured
+   outputs / JSON Schema); hybrid RAG over documents, tickets and logs (chunking, embeddings,
+   vector search + reranking); stack trace summarization, auto-classification, duplicate
+   detection.
+4. **Week 4:** Agents, MCP & Evals — multi-step agent loop with tool calling; MCP server (access
+   to tickets, database, third-party APIs; usable from the IDE / chat); eval dataset of 15–20
+   test scenarios (deterministic checks + LLM-as-a-Judge) against prompt regressions.
+5. **Week 5:** Production readiness — tracing and observability (OpenTelemetry, Langfuse or
+   similar), caching of common requests, token budget limits, fallbacks between models, prompt
+   injection protection, accuracy metrics, and release.
