@@ -19,7 +19,7 @@ test:
 	$(PYTHON) -m pytest -q
 
 test-integration:
-	$(PYTHON) -m pytest -q -m integration
+	$(PYTHON) -m pytest -q -rs -m integration
 
 check:
 	$(PYTHON) -m pre_commit run --all-files --hook-stage pre-push
