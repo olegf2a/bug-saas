@@ -1,0 +1,43 @@
+# Spec Delta
+
+## Purpose
+
+Defines how clients read back a stored bug report and see its status.
+
+## ADDED Requirements
+
+### Requirement: Read a report by id
+The system SHALL expose `GET /bug-reports/{id}` returning the stored report: all ingest fields plus `id` (UUID), `status` and `created_at`.
+
+#### Scenario: Existing report
+- **WHEN** a client requests the `id` returned by a successful POST
+- **THEN** the system responds `200` with the report
+
+#### Scenario: Unknown id
+- **WHEN** a client requests an `id` that does not exist
+- **THEN** the system responds `404`
+
+#### Scenario: Malformed id
+- **WHEN** a client requests an `id` that is not a UUID
+- **THEN** the system responds `422`
+
+### Requirement: Report is readable immediately after ingest
+A report SHALL be readable by `GET /bug-reports/{id}` as soon as its POST returned `202` or `200`, with no waiting period and no `404` for a stored report.
+
+#### Scenario: Read right after POST
+- **WHEN** a client reads a report immediately after its POST returned `202`
+- **THEN** the system responds `200` with `status` `queued`
+
+### Requirement: Stored reports have the queued status
+The report `status` SHALL be `queued` for every stored report.
+
+#### Scenario: Newly stored report
+- **WHEN** a client reads a report that was just ingested
+- **THEN** `status` is `queued`
+
+### Requirement: Retrieval does not change data
+`GET /bug-reports/{id}` SHALL be read-only and SHALL NOT trigger processing.
+
+#### Scenario: Repeated reads
+- **WHEN** a client reads the same report several times
+- **THEN** the report and its status are unchanged by the reads

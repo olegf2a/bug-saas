@@ -22,7 +22,7 @@
 - Redis is the Dramatiq broker only; it never holds report data.
 - Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
 - Planned layers still missing: `workers`.
-- Full design and contracts: `openspec/changes/add-core-module/` (specs land in `openspec/specs/` on archive).
+- Contracts of what is implemented: `openspec/specs/` (`bug-ingestion`, `bug-report-retrieval`). Full target design: `openspec/changes/archive/2026-12-02-add-core-module/design.md`. Queue, worker and grouping are specified in the open changes `add-report-processing` and `add-error-grouping`.
 - LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`).
 
 ## Runtime and infrastructure

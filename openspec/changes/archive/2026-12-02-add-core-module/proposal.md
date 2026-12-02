@@ -9,27 +9,28 @@ module delivers the AI-free foundation now, so Weeks 3-5 build on a stable, test
 
 ## What Changes
 
-- Add `POST /bug-reports`: validates a bug report or alert, stores it durably, queues it for
-  processing, and answers immediately.
-- Add `GET /bug-reports/{id}`: returns a stored report with its processing status.
-- Add a background processing pipeline: the first stage groups reports deterministically; the
-  second stage is a placeholder that marks reports `processed` and is where Week 3 AI triage plugs in.
-- Add deterministic error grouping (fingerprint): identical errors are stored but only the first
-  (canonical) report proceeds to triage.
-- Add idempotent ingest keyed by `(source, external_id)`, strict input limits, and a sweeper that
-  recovers reports that were stored but never queued.
-- Introduce the layered structure (api, services, ports and adapters, workers, models, db, core)
-  and the first database migration.
-- Redefine storage roles: PostgreSQL is the only store of reports; Redis is the queue broker only.
-  The earlier plan, "Redis holds new, unprocessed reports", is dropped. See `design.md`.
+This change is **slice 1** of the core module. The queue/worker and error-grouping parts were
+split into the follow-up changes `add-report-processing` and `add-error-grouping`.
+
+- Add `POST /bug-reports`: validates a bug report or alert, stores it durably in PostgreSQL with
+  `status=queued`, and answers immediately. Nothing is enqueued yet.
+- Add `GET /bug-reports/{id}`: returns a stored report with its status.
+- Add idempotent ingest keyed by `(source, external_id)` and strict input limits.
+- Introduce the layered structure (api, services, ports and adapters, models, db, core) and the
+  first database migration.
+- Redefine storage roles: PostgreSQL is the only store of reports; Redis is the queue broker only
+  (arrives with `add-report-processing`). The earlier plan, "Redis holds new, unprocessed reports",
+  is dropped. See `design.md`.
 
 ## Capabilities
 
 ### New Capabilities
 - `bug-ingestion`: accepting, validating, deduplicating and durably storing bug reports and alerts.
-- `error-grouping`: deterministic fingerprinting and canonical/duplicate assignment of reports.
-- `bug-report-retrieval`: reading a stored report and its processing status.
-- `report-processing`: asynchronous processing, retries, failure state and recovery of unqueued reports.
+- `bug-report-retrieval`: reading a stored report and its status.
+
+Specified in follow-up changes (not part of this one): `report-processing` (`add-report-processing`:
+queue, worker, retries, failed state, recovery of unqueued reports) and `error-grouping`
+(`add-error-grouping`: fingerprint and canonical/duplicate assignment).
 
 ### Modified Capabilities
 <!-- None: openspec/specs/ is empty. -->

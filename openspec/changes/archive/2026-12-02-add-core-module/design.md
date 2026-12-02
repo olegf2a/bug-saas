@@ -1,5 +1,9 @@
 # Design
 
+> Scope note: this document describes the full target architecture. Slice 1 (this change) implements
+> ingest, store and read only. The queue, worker, sweeper and grouping decisions below are delivered
+> by the follow-up changes `add-report-processing` and `add-error-grouping`.
+
 ## Context
 
 The repository has a FastAPI skeleton (`api/health`, `models/health`, empty `services/`), a

@@ -69,3 +69,12 @@ report text in queue messages or in logs, and SHALL NOT send report content to a
 #### Scenario: Message content
 - **WHEN** a report is queued
 - **THEN** the message contains the report `id` and no text fields
+
+### Requirement: Queue failure does not lose a stored report
+If a report is stored but cannot be queued for processing, the system SHALL still answer `202` and
+keep the report in `queued` status so that it is picked up later.
+
+#### Scenario: Queue unavailable at ingest
+- **GIVEN** the report is stored but the queue is unreachable
+- **WHEN** the POST completes
+- **THEN** the system responds `202` and the report remains `queued`

@@ -44,10 +44,10 @@ is added; ORM classes are not imported outside `db/` and `adapters/`.
 
 ## Later slices (not started)
 
-- Slice 2: queue, worker, processing, sweeper (`report-processing`; adds Redis and Dramatiq, `processed` and `failed` statuses).
-- Slice 3: fingerprint and grouping (`error-grouping`; adds the columns by migration, `occurrences` in retrieval).
+- Slice 2: queue, worker, processing, sweeper: change `add-report-processing` (spec `report-processing`; adds Redis and Dramatiq, `processed` and `failed` statuses).
+- Slice 3: fingerprint and grouping: change `add-error-grouping` (spec `error-grouping`; adds the columns by migration, `occurrences` in retrieval).
 - Next change: rate limiting, authentication, security audit.
 
 ## Workflow follow-up
 
-- Archive the change only after all slices are implemented, so `openspec/specs/` matches the system.
+- Archive this change once slice 1 is merged: its specs describe exactly what slice 1 implements. The follow-up changes are archived when their slices are done.

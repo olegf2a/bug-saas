@@ -90,18 +90,8 @@ report that was not stored.
 - **WHEN** the system database is unreachable during a POST
 - **THEN** the system responds `503` and the caller may retry
 
-### Requirement: Queue failure does not lose a stored report
-If a report is stored but cannot be queued for processing, the system SHALL still answer `202` and
-keep the report in `queued` status so that it is picked up later (see `report-processing`).
-
-#### Scenario: Queue unavailable at ingest
-- **GIVEN** the report is stored but the queue is unreachable
-- **WHEN** the POST completes
-- **THEN** the system responds `202` and the report remains `queued`
-
 ### Requirement: Ingest does no slow or AI work
-The ingest request SHALL NOT call an LLM or any external service other than its own storage and
-queue. The system SHALL NOT log raw report content (`title`, `description`, `stack_trace`) and
+The ingest request SHALL NOT call an LLM or any external service other than its own storage. The system SHALL NOT log raw report content (`title`, `description`, `stack_trace`) and
 SHALL NOT send report content to an LLM in this change.
 
 #### Scenario: No content in logs
