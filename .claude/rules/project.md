@@ -40,13 +40,28 @@ Basic rules for the AI Incident & Bug Triage service (see `README.md` and `AGENT
   `mypy` and `pytest` hooks in `.pre-commit-config.yaml`.
 - New infrastructure services (database, cache, workers) go into `docker-compose.yml` with a
   healthcheck; their settings come from environment variables with sample values in `.env.example`.
-- When code changes, update the affected `context/` files in the same commit:
-  - new, renamed or removed module: `modules.md`
-  - changed function or class signature: `signatures.md`
-  - new import between modules or new package: `dependencies.md`
-  - changed layers, data flow or infrastructure: `architecture.md`
-  - changed tooling or test approach: `conventions.md`
-- Use the `codebase-context-generator` skill for these updates: follow "Post-Change Maintenance"
-  in `.claude/skills/codebase-context-generator/SKILL.md`.
+- If code was created, modified or deleted, you MUST refresh the `context/` files in the same
+  commit, before reporting a task as done (the `codebase-context-generator` skill, "Post-Change
+  Maintenance" in `.claude/skills/codebase-context-generator/SKILL.md`):
+  1. Rescan the code and regenerate `context/signatures.md` (it is generated: never edit it by hand):
+
+     ```bash
+     S=.claude/skills/codebase-context-generator/scripts
+     python3 $S/ast_scanner.py --root .
+     python3 $S/dependency_graph.py --manifest .context_cache/ast_manifest.json
+     python3 $S/symbol_graph.py --manifest .context_cache/ast_manifest.json \
+       --save-graph .context_cache/symbol_graph.json --export-signatures context/signatures.md
+     ```
+
+  2. Update by hand what changed:
+     - new, renamed or removed module, or a changed route or schema: `modules.md`
+     - new import between modules or new package: `dependencies.md`
+     - changed layers, data flow or infrastructure: `architecture.md`
+     - changed tooling or test approach: `conventions.md`
+  3. Verify the result; it must print `PASS`:
+
+     ```bash
+     python3 $S/verify_context.py --root .
+     ```
 - Run `make check` before reporting a task as done.
 - Work on a feature branch; keep commits small and focused.

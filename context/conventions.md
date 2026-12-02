@@ -13,5 +13,12 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 
 ## Tests
 
+**Run tests only with these exact commands, from the repository root:**
+
+```bash
+make test    # run the tests
+make check   # all hooks plus tests; required before reporting a task as done
+```
+
 - pytest with FastAPI `TestClient`; config in `pyproject.toml`.
 - pytest also runs as a pre-push hook.

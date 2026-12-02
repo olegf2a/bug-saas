@@ -17,10 +17,20 @@ AI Incident & Bug Triage: a FastAPI backend that will accept bug reports and ale
 - If you read a document and didn't change it, never read it again (only if user asks explicitly)
 - ALWAYS use sub-agents for code writing, review, planning
 
+## Surgical changes
+
+- Touch only what the task requires. No drive-by refactors, reformatting, or renames; keep diffs small and easy to review.
+
+## Planning before work
+
+- When asked to develop a feature, plan first using the `planning-and-task-breakdown` skill. Write the plan to `tasks/plan.md` and the checklist to `tasks/todo.md` in the repository root.
+- Do not write code until the user approves the plan.
+- Mark each task `[x]` in `tasks/todo.md` when it is done.
+
 ## CLI tools
 
 - use `git` and `gh` to work with git repos
-- use `dnote` to store data in memory, tasks, notes, etc.
+- use `dnote` to store data in memory, notes, etc. (feature plans and tasks go in `tasks/`, see "Planning before work")
 
 
 ## Skills folder path with skill markdowns and scripts
