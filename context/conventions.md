@@ -5,7 +5,7 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 ## Tooling
 
 - Local Python 3.12 virtualenv at `.venv/`; JetBrains project files in `.idea/` (gitignored).
-- `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
+- `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `test-integration`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
 - ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
 - `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
 - OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
@@ -14,10 +14,11 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 
 ## Tests
 
-**Run tests only with these exact commands, from the repository root:**
+**Run tests only with these exact commands (`make test-integration` only with a database available), from the repository root:**
 
 ```bash
-make test    # run the tests
+make test    # run the unit tests (integration tests are deselected)
+make test-integration   # integration tests on real PostgreSQL (needs DATABASE_URL)
 make check   # all hooks plus tests; required before reporting a task as done
 ```
 

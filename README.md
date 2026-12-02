@@ -40,7 +40,13 @@ src/app/
   api/            HTTP layer: FastAPI routers, one module per domain
   services/       business logic, independent of HTTP and storage
   models/         Pydantic v2 schemas: API contracts and domain entities
+  db/             SQLAlchemy model, session, Alembic migrations
+  adapters/       PostgreSQL repository (implements the port)
+  core/           settings from environment variables
+  ports.py        Protocols implemented by adapters
+alembic.ini      Alembic config (migrations in src/app/db/migrations)
 tests/            pytest tests (FastAPI TestClient)
+tests/integration/  tests on real PostgreSQL (`make test-integration`)
 requirements.txt      runtime dependencies
 requirements-dev.txt  dev dependencies (pytest, httpx2, pre-commit)
 pyproject.toml        project metadata, pytest and mypy settings
@@ -49,7 +55,7 @@ Makefile              install / lint / typecheck / test / check commands
 Dockerfile            container image for the app
 docker-compose.yml    app + PostgreSQL + Redis for local development
 .env.example          sample values for .env (Compose settings)
-.github/workflows/ci.yml  CI: runs `make check` on every pull request
+.github/workflows/ci.yml  CI, two jobs: `check` (`make check`) and `integration` (real PostgreSQL via a service container)
 .github/workflows/docker.yml  manual run: validates Compose and builds the Docker image
 ```
 

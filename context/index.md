@@ -2,7 +2,7 @@
 
 AI Incident & Bug Triage backend. Product goal, stack table, roadmap, and run instructions are in [`README.md`](../README.md).
 
-Current state: a minimal FastAPI app with `GET /health`. No storage, queue, or AI code yet.
+Current state: `GET /health`, `POST /bug-reports` and `GET /bug-reports/{id}` are implemented (ingest, store and read in PostgreSQL). No queue, worker, error grouping or AI yet.
 
 | File | Content |
 |---|---|

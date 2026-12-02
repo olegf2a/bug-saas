@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-`bug-saas` (AI Incident & Bug Triage, see `README.md`) is initialized with a minimal FastAPI app in `src/app/`. Project structure, tooling, and design are documented in `context/` (start at `context/index.md`). Project rules for Claude Code: `.claude/rules/project.md`.
+`bug-saas` (AI Incident & Bug Triage, see `README.md`) has slice 1 of the core module implemented in `src/app/` (ingest, store and read bug reports in PostgreSQL); the rest follows the README roadmap. Project structure, tooling, and design are documented in `context/` (start at `context/index.md`). Project rules for Claude Code: `.claude/rules/project.md`.
 
 Run `make check` to verify changes.
 

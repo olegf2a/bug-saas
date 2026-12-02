@@ -5,7 +5,7 @@
 - `api/`: HTTP layer (FastAPI routers).
 - `services/`: business logic (`ingest`, `retrieval`), depends only on the `ReportRepository` port; no FastAPI or SQLAlchemy.
 - `models/`: Pydantic v2 schemas.
-- `db/`: SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
+- `db/`: PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic): SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
 - `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes. Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session`; it never commits by itself, the ingest service calls `repo.commit()` through the port before the response. `PgReportRepository` raises `StorageUnavailable` on driver errors; the API maps it to 503.
 
 ## Current data flow
@@ -19,7 +19,6 @@
 ## Planned (not implemented)
 
 - After the insert, enqueue the report `id` (slice 2).
-- PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic).
 - Redis is the Dramatiq broker only; it never holds report data.
 - Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
 - Planned layers still missing: `workers`.
@@ -29,6 +28,6 @@
 ## Runtime and infrastructure
 
 - `Dockerfile`: Python 3.12 image running Uvicorn on port 8000 as a non-root user.
-- `docker-compose.yml` (project `bug-triage`): app + PostgreSQL 17 + Redis 7, configured via `.env` (see `.env.example`). The app receives `DATABASE_URL` and `REDIS_URL` but does not use them yet.
+- `docker-compose.yml` (project `bug-triage`): app + PostgreSQL 17 + Redis 7, configured via `.env` (see `.env.example`). The app receives `DATABASE_URL` and `REDIS_URL`; it uses `DATABASE_URL`, `REDIS_URL` is not used yet.
 - `.github/workflows/ci.yml`: job `check` runs `make check`; job `integration` runs `alembic upgrade head` and `make test-integration` against a `postgres:17` service container (every pull request and push to `main`).
 - `.github/workflows/docker.yml`: manual run that validates Compose and builds the image.

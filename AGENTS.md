@@ -2,7 +2,7 @@
 
 ## Project overview
 
-AI Incident & Bug Triage: a FastAPI backend that will accept bug reports and alerts and suggest a first-pass solution, tags, and the responsible engineer (see `README.md`). Only `GET /health` is implemented so far.
+AI Incident & Bug Triage: a FastAPI backend that will accept bug reports and alerts and suggest a first-pass solution, tags, and the responsible engineer (see `README.md`). Implemented: `GET /health`, `POST /bug-reports` and `GET /bug-reports/{id}` (validate, store in PostgreSQL, read back). The queue, worker, error grouping and AI are not built yet.
 
 ## Who you are
 
@@ -61,15 +61,16 @@ make hooks       # install git hooks (pre-commit and pre-push)
 make lint        # ruff check + ruff format
 make typecheck   # mypy (strict)
 make test        # pytest (python -m pytest -q)
+make test-integration   # integration tests on real PostgreSQL (needs DATABASE_URL)
 make check       # all hooks, including pytest; CI runs the same command
 
 # build the app image
 docker build -t bug-triage .
 
-# run the app locally on port 8000
+# run the app locally on port 8000; DATABASE_URL is required (the app refuses to start without it), see README "Running locally"
 python -m uvicorn app.main:app --app-dir src --reload
 
-# run app + PostgreSQL + Redis; host ports are set in .env (APP_PORT, POSTGRES_PORT, REDIS_PORT)
+# run app + PostgreSQL + Redis (REDIS_URL is not used yet); host ports are set in .env (APP_PORT, POSTGRES_PORT, REDIS_PORT)
 docker compose up --build
 ```
 

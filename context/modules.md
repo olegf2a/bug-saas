@@ -21,7 +21,7 @@ Makefile                 entry point for install / lint / typecheck / test / tes
 Dockerfile               container image for the app (uvicorn on port 8000)
 docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
 .env.example             sample values for .env: Compose credentials, host ports and `DATABASE_URL`
-.github/workflows/ci.yml GitHub Actions: runs `make check` on every pull request and push to main
+.github/workflows/ci.yml GitHub Actions: job `check` runs `make check`, job `integration` runs the real-PostgreSQL tests (service container); on every pull request and push to main
 .github/workflows/docker.yml manual GitHub Actions run: validates Compose and builds the image
 .claude/                 Claude Code settings, guardrail hooks, rules (rules/project.md) and skills
 .agents/skills/          OpenSpec skills (linked from .claude/skills/)
