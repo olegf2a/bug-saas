@@ -82,3 +82,11 @@ run alone against their own mutant and pass on the real code. `make test`: 99 pa
 
 Caveat: the "drop `source` filter" mutant is now killed only by the integration test, so it is caught
 by `make test-integration` and CI, not by plain `make test`.
+
+## 4. Property selection
+
+No sanitizer-idempotence property (`f(f(x)) == f(x)` for a sanitizer) is written: the project has no
+sanitizer, and adding one only to test it would be speculative. The input policy is reject, not
+normalise: a value is stored unchanged or refused with `422`. The `f(f(x)) == f(x)` idea is applied
+where it is meaningful, to POST then GET (`f` returns the stored input fields, so feeding them back
+changes nothing).

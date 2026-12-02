@@ -53,6 +53,8 @@ openspec/                OpenSpec config, specs and change proposals
 | `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
 | `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository results (type and fields, no SQL text) against a stub `Session` (no database) |
 | `tests/test_get_repository.py` | `get_repository`: yields a `PgReportRepository` on the session and closes it after use, on `close()` and on a thrown error |
+| `tests/conftest.py`, `tests/strategies.py`, `tests/test_properties.py` | Hypothesis profiles and strategies (valid `BugReportCreate` with arbitrary Unicode, NUL optional); unit properties on the in-memory fake and the API: JSON and ingest/get roundtrip, ingest idempotence, `f(f(x)) == f(x)` over POST then GET, field bounds 0..10^6 (accepted unchanged or `ValidationError`; API never 5xx, no echoed input) |
+| `tests/integration/test_properties_pg.py` | Roundtrip and `f(f(x)) == f(x)` properties on real PostgreSQL; the NUL-allowed variant is red until the NUL fix (group 3), the NUL-free control passes |
 | `tests/integration/conftest.py`, `tests/integration/test_postgres.py` | `integration`-marked tests on real PostgreSQL in a temporary schema: POST/GET round trip, idempotency, concurrent duplicates, migration objects, NUL-in-title gap (500) |
 | `tests/test_errors_and_lifespan.py` | 422 does not echo input; lifespan fails/succeeds depending on `DATABASE_URL` |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

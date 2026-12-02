@@ -28,6 +28,6 @@
 ## Third-party
 
 - Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`).
-- Dev (`requirements-dev.txt`): `httpx2`, `pytest`, `pre-commit`.
+- Dev (`requirements-dev.txt`): `httpx2`, `pytest`, `hypothesis`, `pre-commit`.
 
 The rule for adding runtime dependencies is in `.claude/rules/project.md`.

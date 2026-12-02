@@ -23,6 +23,7 @@ make check   # all hooks plus tests; required before reporting a task as done
 ```
 
 - pytest with FastAPI `TestClient`; config in `pyproject.toml`.
+- Property-based tests use Hypothesis (`tests/test_properties.py`, `tests/integration/test_properties_pg.py`, strategies in `tests/strategies.py`). `tests/conftest.py` registers the profiles `default` and `ci` (both 200 examples, no deadline; `ci` is derandomized); select with `HYPOTHESIS_PROFILE`. The `.hypothesis/` example database is git-ignored.
 - pytest also runs as a pre-push hook.
 - One unit test file: `.venv/bin/python -m pytest tests/test_health.py`; integration files need `-m integration <path>` (a plain path is deselected).
 - Tests marked `integration` (`tests/integration/`) use a real PostgreSQL and are deselected by default (`addopts` in `pyproject.toml`), so `make test`, `make check` and the pre-push hook need no database. Run them with `make test-integration` (needs `DATABASE_URL`, e.g. `docker compose up -d db`); without `DATABASE_URL` they are skipped. They migrate a throwaway schema `it_<uuid>` (selected via `options=-csearch_path=...` in the URL), run the real app with the real repository, and drop the schema at teardown; `public` is never touched. CI runs them in the `integration` job (`postgres:17` service container, `alembic upgrade head`, `make test-integration`).
