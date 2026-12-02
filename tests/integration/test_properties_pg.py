@@ -1,14 +1,17 @@
 """Property test against real PostgreSQL: what is stored is what is read back."""
 
+from typing import Any
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
+from sqlalchemy import text
 
+from app.db.session import get_engine
 from app.main import app
 from app.models.bug_report import BugReportCreate
-from tests.strategies import bug_report_create
+from tests.strategies import bug_report_create, has_nul, report_payload
 
 pytestmark = pytest.mark.integration
 
@@ -44,24 +47,57 @@ def _check(drawn: BugReportCreate) -> None:
     assert twice == once
 
 
+def _row_count() -> int:
+    with get_engine().connect() as conn:
+        return int(conn.execute(text("select count(*) from bug_reports")).scalar_one())
+
+
+def _check_payload(drawn: dict[str, Any]) -> None:
+    """NUL in any text field: 422 and nothing stored. Otherwise: read back equal and stable."""
+    if not has_nul(drawn):
+        _check(BugReportCreate.model_validate(drawn))
+        return
+    payload = dict(drawn)
+    if payload["external_id"] is not None:
+        payload["external_id"] = f"{uuid4().hex}{payload['external_id']}"
+    before = _row_count()
+    client = TestClient(app, raise_server_exceptions=False)
+    response = client.post("/bug-reports", json=payload)
+    assert response.status_code == 422, (response.status_code, response.text)
+    assert _row_count() == before
+
+
 # The `pg_schema` fixture is session-scoped and only read, so reusing it across examples is
 # safe; that is the only health check suppressed here.
 @settings(
     max_examples=200,
     suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
-@given(bug_report_create(allow_nul=True))
+# The counterexample Hypothesis shrank to on the unfixed code (POST answered 500).
+@example(
+    {
+        "kind": "bug",
+        "source": "sentry",
+        "title": "0",
+        "description": "\x00",
+        "occurred_at": "2000-01-01T00:00:00+00:00",
+        "severity": None,
+        "stack_trace": None,
+        "external_id": None,
+    }
+)
+@given(report_payload(allow_nul=True))
 def test_stored_report_reads_back_equal_and_is_stable(
-    pg_schema: str, report: BugReportCreate
+    pg_schema: str, payload: dict[str, Any]
 ) -> None:
-    _check(report)
+    _check_payload(payload)
 
 
 @settings(
     max_examples=200,
     suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
-@given(bug_report_create(allow_nul=False))
+@given(bug_report_create())
 def test_stored_report_without_nul_reads_back_equal_and_is_stable(
     pg_schema: str, report: BugReportCreate
 ) -> None:

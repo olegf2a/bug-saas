@@ -19,10 +19,10 @@
 ## 3. Counterexample, pinning and root-cause fix
 
 - [x] 3.1 Run the properties with 200 examples (unit with the fake, integration on real PostgreSQL; both `max_examples=200`). Record the shrunk counterexample(s) exactly as Hypothesis prints them in `report.md`. Expected: NUL in `title`; if the generator finds something else (for example a whitespace-only title or ` `), that is the case to fix, and the spec delta is adjusted to match. Verify: red run saved in `report.md`.
-- [ ] 3.2 Pin it: one explicit regression unit test per shrunk value (named for the case, no randomness), plus the same value as `@example(...)` on the property. Verify: the regression test fails on the current code for the stated reason (not an import error).
-- [ ] 3.3 Fix the root cause at the input boundary: reject the value in `BugReportCreate` validation (`422`), for every text field that can carry it. Verify: regression test, unit properties and integration property are green; the old integration "gap (500)" test now expects `422`.
-- [ ] 3.4 No defensive masking: review the diff and confirm it adds no `try/except` around the failing call, no `if not x: return None`, no catching `DataError`/`IntegrityError` into a generic response, and no silent stripping. Verify: `git diff` check recorded in `report.md`.
-- [ ] 3.5 Re-run the properties with a different seed (and 200 examples); no new counterexample. If one appears, repeat 3.1 to 3.4 for it. Verify: green run recorded.
+- [x] 3.2 Pin it: one explicit regression unit test per shrunk value (named for the case, no randomness), plus the same value as `@example(...)` on the property. Verify: the regression test fails on the current code for the stated reason (not an import error).
+- [x] 3.3 Fix the root cause at the input boundary: reject the value in `BugReportCreate` validation (`422`), for every text field that can carry it. Verify: regression test, unit properties and integration property are green; the old integration "gap (500)" test now expects `422`.
+- [x] 3.4 No defensive masking: review the diff and confirm it adds no `try/except` around the failing call, no `if not x: return None`, no catching `DataError`/`IntegrityError` into a generic response, and no silent stripping. Verify: `git diff` check recorded in `report.md`.
+- [x] 3.5 Re-run the properties with a different seed (and 200 examples); no new counterexample. If one appears, repeat 3.1 to 3.4 for it. Verify: green run recorded.
 
 ## 4. Mutation check
 

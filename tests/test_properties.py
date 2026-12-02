@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,7 +17,7 @@ from app.models.bug_report import BugReportCreate, BugReportRead
 from app.services.ingest import ingest
 from app.services.retrieval import get_report
 from tests.fakes import InMemoryReportRepository
-from tests.strategies import bug_report_create, input_fields
+from tests.strategies import bug_report_create, has_nul, input_fields, report_payload
 
 client = TestClient(app)
 
@@ -195,3 +196,37 @@ def test_api_never_5xx_and_never_echoes_input(case: tuple[str, int, str]) -> Non
             assert set(error) <= {"loc", "msg", "type"}
         if length >= 20:
             assert value not in response.text
+
+
+# 3.2: NUL anywhere is rejected, everything else is accepted unchanged ---------
+
+
+@given(report_payload(allow_nul=True))
+@example(
+    {
+        "kind": "bug",
+        "source": "sentry",
+        "title": "0",
+        "description": "\x00",
+        "occurred_at": "2000-01-01T00:00:00+00:00",
+        "severity": None,
+        "stack_trace": None,
+        "external_id": None,
+    }
+)
+def test_nul_anywhere_is_422_otherwise_accepted_unchanged(
+    payload: dict[str, Any],
+) -> None:
+    with fake_api() as repo:
+        response = client.post("/bug-reports", json=payload)
+    if has_nul(payload):
+        assert response.status_code == 422
+        assert repo.calls == []
+        with pytest.raises(ValidationError):
+            BugReportCreate.model_validate(payload)
+    else:
+        assert response.status_code == 202
+        stored = repo.get(UUID(response.json()["id"]))
+        assert stored is not None
+        for field in ("title", "description", "severity", "stack_trace", "external_id"):
+            assert getattr(stored, field) == payload[field]  # unchanged

@@ -73,15 +73,41 @@ def aware_datetimes() -> st.SearchStrategy[datetime]:
     )
 
 
+def report_payload(*, allow_nul: bool = False) -> st.SearchStrategy[dict[str, Any]]:
+    """A raw JSON request body (not validated: with `allow_nul` it may be invalid).
+
+    `external_id`, `severity` and `stack_trace` are optional; NUL (U+0000) can appear in
+    any of the five text fields when `allow_nul` is set.
+    """
+    return st.fixed_dictionaries(
+        {
+            "kind": st.sampled_from(Kind).map(lambda k: k.value),
+            "source": st.sampled_from(Source).map(lambda s: s.value),
+            "title": text(min_size=1, max_size=60, allow_nul=allow_nul),
+            "description": text(max_size=_SOFT_DESCRIPTION, allow_nul=allow_nul),
+            "occurred_at": aware_datetimes().map(lambda d: d.isoformat()),
+            "severity": st.none() | text(max_size=_MAX_SEVERITY, allow_nul=allow_nul),
+            "stack_trace": st.none() | text(max_size=_SOFT_STACK, allow_nul=allow_nul),
+            "external_id": st.none()
+            | text(min_size=1, max_size=40, allow_nul=allow_nul),
+        }
+    )
+
+
+def has_nul(payload: dict[str, Any]) -> bool:
+    """True when any text field of the payload contains NUL."""
+    return any(isinstance(v, str) and "\x00" in v for v in payload.values())
+
+
 def bug_report_create(
-    *, allow_nul: bool = False, external_id: bool | None = None
+    *, external_id: bool | None = None
 ) -> st.SearchStrategy[BugReportCreate]:
-    """Valid `BugReportCreate`.
+    """Valid `BugReportCreate` (never contains NUL: the model rejects it).
 
     `external_id`: True forces one, False forces None, None leaves it optional.
     """
     ext: st.SearchStrategy[str | None]
-    ext_text = text(min_size=1, max_size=40, allow_nul=allow_nul)
+    ext_text = text(min_size=1, max_size=40)
     if external_id is True:
         ext = ext_text
     elif external_id is False:
@@ -92,11 +118,11 @@ def bug_report_create(
         BugReportCreate,
         kind=st.sampled_from(Kind),
         source=st.sampled_from(Source),
-        title=text(min_size=1, max_size=60, allow_nul=allow_nul),
-        description=text(max_size=_SOFT_DESCRIPTION, allow_nul=allow_nul),
+        title=text(min_size=1, max_size=60),
+        description=text(max_size=_SOFT_DESCRIPTION),
         occurred_at=aware_datetimes(),
-        severity=st.none() | text(max_size=_MAX_SEVERITY, allow_nul=allow_nul),
-        stack_trace=st.none() | text(max_size=_SOFT_STACK, allow_nul=allow_nul),
+        severity=st.none() | text(max_size=_MAX_SEVERITY),
+        stack_trace=st.none() | text(max_size=_SOFT_STACK),
         external_id=ext,
     )
 
