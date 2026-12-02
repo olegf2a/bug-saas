@@ -30,13 +30,13 @@ against logs, documentation, and the codebase, and suggests:
 | MCP server | TBD (week 4) |
 | Evals / monitoring | TBD (evals week 4, monitoring week 5) |
 | Dev tooling | pytest, ruff, mypy (strict), pre-commit |
-| CI | GitHub Actions (`make check` on every pull request) |
+| CI | GitHub Actions (`make check` plus a real-PostgreSQL integration job, on every pull request and push to `main`) |
 
 ## Project structure
 
 ```
 src/app/
-  main.py         FastAPI app: creates the app and includes the routers
+  main.py         FastAPI app: lifespan (fail-fast config), body-size middleware, exception handlers, routers
   api/            HTTP layer: FastAPI routers, one module per domain
   services/       business logic, independent of HTTP and storage
   models/         Pydantic v2 schemas: API contracts and domain entities
@@ -48,13 +48,16 @@ alembic.ini      Alembic config (migrations in src/app/db/migrations)
 tests/            pytest tests (FastAPI TestClient)
 tests/integration/  tests on real PostgreSQL (`make test-integration`)
 requirements.txt      runtime dependencies
-requirements-dev.txt  dev dependencies (pytest, httpx2, pre-commit)
+requirements-dev.txt  dev dependencies (pytest, httpx2, pre-commit; includes `-r requirements.txt`)
 pyproject.toml        project metadata, pytest and mypy settings
 .pre-commit-config.yaml  ruff, mypy and file checks from the official hook repos
 Makefile              install / lint / typecheck / test / check commands
 Dockerfile            container image for the app
 docker-compose.yml    app + PostgreSQL + Redis for local development
 .env.example          sample values for .env (Compose settings)
+openspec/             specs and change proposals
+context/              project docs for agents
+.claude/, .agents/skills/  agent settings, rules, skills
 .github/workflows/ci.yml  CI, two jobs: `check` (`make check`) and `integration` (real PostgreSQL via a service container)
 .github/workflows/docker.yml  manual run: validates Compose and builds the Docker image
 ```
@@ -74,11 +77,13 @@ alembic upgrade head      # create the bug_reports table
 python -m uvicorn app.main:app --app-dir src --reload
 ```
 
-`DATABASE_URL` is required: the app refuses to start without it (see `.env.example` for the sample).
+`DATABASE_URL` is required: the app refuses to start without it (see `.env.example` for the sample). The app does not load `.env`; export `DATABASE_URL` in your shell.
 
 The API runs at <http://localhost:8000>:
 
 - health check: <http://localhost:8000/health> returns `{"status": "ok"}`;
+- `POST /bug-reports`: 202 for a new report, 200 for a duplicate (needs the migrated database);
+- `GET /bug-reports/{id}`: read a stored report (needs the migrated database);
 - interactive API docs: <http://localhost:8000/docs>.
 
 ## Running with Docker Compose

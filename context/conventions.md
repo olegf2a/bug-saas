@@ -24,5 +24,6 @@ make check   # all hooks plus tests; required before reporting a task as done
 
 - pytest with FastAPI `TestClient`; config in `pyproject.toml`.
 - pytest also runs as a pre-push hook.
+- One unit test file: `.venv/bin/python -m pytest tests/test_health.py`; integration files need `-m integration <path>` (a plain path is deselected).
 - Tests marked `integration` (`tests/integration/`) use a real PostgreSQL and are deselected by default (`addopts` in `pyproject.toml`), so `make test`, `make check` and the pre-push hook need no database. Run them with `make test-integration` (needs `DATABASE_URL`, e.g. `docker compose up -d db`); without `DATABASE_URL` they are skipped. They migrate a throwaway schema `it_<uuid>` (selected via `options=-csearch_path=...` in the URL), run the real app with the real repository, and drop the schema at teardown; `public` is never touched. CI runs them in the `integration` job (`postgres:17` service container, `alembic upgrade head`, `make test-integration`).
 - Unit tests use in-memory fakes of ports from `tests/fakes.py` (`tests/` is a package, import as `tests.fakes`); no real PostgreSQL, Redis or network.

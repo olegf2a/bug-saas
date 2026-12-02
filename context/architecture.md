@@ -2,17 +2,17 @@
 
 ## Layers
 
-- `api/`: HTTP layer (FastAPI routers).
+- `api/`: HTTP layer (FastAPI routers). `api.bug_reports.get_repository` is the composition root: it wires `PgReportRepository` on a `db.session` session; `main` only registers middleware, handlers and routers.
 - `services/`: business logic (`ingest`, `retrieval`), depends only on the `ReportRepository` port; no FastAPI or SQLAlchemy.
 - `models/`: Pydantic v2 schemas.
 - `db/`: PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic): SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
-- `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes. Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session`; it never commits by itself, the ingest service calls `repo.commit()` through the port before the response. `PgReportRepository` raises `StorageUnavailable` on driver errors; the API maps it to 503.
+- `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes (tests excepted). Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session`; it never commits by itself, the ingest service calls `repo.commit()` through the port before the response. `PgReportRepository` raises `StorageUnavailable` on driver errors; the API maps it to 503.
 
 ## Current data flow
 
 - `GET /health` -> `app.api.health.health` -> `HealthResponse(status="ok")`.
-- `POST /bug-reports`: `BodySizeLimitMiddleware` (413 over 256 KB, before parsing) -> body validated as `BugReportCreate` (422) -> `ingest` (`add`, then `commit` if new) -> 202 (new) or 200 (duplicate) with `{id, status}`; `StorageUnavailable` -> 503. Reports stay `queued`; nothing is enqueued yet.
-- Startup: the `lifespan` in `app.main` calls `get_settings()` so a missing `DATABASE_URL` aborts startup; validation errors (422) are returned without the submitted input.
+- `POST /bug-reports`: `BodySizeLimitMiddleware` (413 over 256 KB, before parsing; order: ServerErrorMiddleware > BodySizeLimitMiddleware > ExceptionMiddleware > router) -> body validated as `BugReportCreate` (422 without the submitted input: `errors.validation_error_handler` keeps only loc, msg, type) -> `ingest` (`add`, then `commit` if new) -> 202 (new) or 200 (duplicate) with `{id, status}`; `StorageUnavailable` -> 503. Reports stay `queued`; nothing is enqueued yet.
+- Startup: the `lifespan` in `app.main` calls `get_settings()`, so a missing `DATABASE_URL` aborts startup; no database connection is made (the engine is created lazily).
 - `GET /bug-reports/{report_id}` -> `get_report` -> 200, 404 if missing, 422 if not a UUID.
 - `get_repository` builds a `PgReportRepository` on a session from the lazy factory per request and closes it (rollback of anything uncommitted); tests override it with the fake.
 
