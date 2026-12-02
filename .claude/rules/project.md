@@ -33,7 +33,8 @@ Basic rules for the AI Incident & Bug Triage service (see `README.md` and `AGENT
 ## Tests
 
 - Every endpoint and task gets a pytest test; use FastAPI `TestClient` for endpoints.
-- Unit tests must not need a real network, LLM, PostgreSQL or Redis: mock or fake them.
+- Unit tests must not need a real network, LLM, PostgreSQL or Redis: mock or fake them. Only tests
+  marked `integration` may use a real PostgreSQL; they run via `make test-integration` and CI.
 - Fix a bug by first adding a test that reproduces it.
 
 ## Workflow

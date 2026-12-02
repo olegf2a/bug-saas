@@ -30,5 +30,5 @@
 
 - `Dockerfile`: Python 3.12 image running Uvicorn on port 8000 as a non-root user.
 - `docker-compose.yml` (project `bug-triage`): app + PostgreSQL 17 + Redis 7, configured via `.env` (see `.env.example`). The app receives `DATABASE_URL` and `REDIS_URL` but does not use them yet.
-- `.github/workflows/ci.yml`: runs `make check` on every pull request and push to `main`.
+- `.github/workflows/ci.yml`: job `check` runs `make check`; job `integration` runs `alembic upgrade head` and `make test-integration` against a `postgres:17` service container (every pull request and push to `main`).
 - `.github/workflows/docker.yml`: manual run that validates Compose and builds the image.

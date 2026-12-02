@@ -17,7 +17,7 @@ requirements.txt         runtime dependencies
 requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit)
 pyproject.toml           project metadata, pytest and mypy config
 .pre-commit-config.yaml  all linters/checkers (ruff, mypy, pre-commit-hooks, pytest on push)
-Makefile                 entry point for install / lint / typecheck / test / check
+Makefile                 entry point for install / lint / typecheck / test / test-integration / check
 Dockerfile               container image for the app (uvicorn on port 8000)
 docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
 .env.example             sample values for .env: Compose credentials, host ports and `DATABASE_URL`
@@ -52,5 +52,6 @@ openspec/                OpenSpec config, specs and change proposals
 | `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests (`calls` records `add`/`commit` order) |
 | `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
 | `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
+| `tests/integration/conftest.py`, `tests/integration/test_postgres.py` | `integration`-marked tests on real PostgreSQL in a temporary schema: POST/GET round trip, idempotency, concurrent duplicates, migration objects, NUL-in-title gap (500) |
 | `tests/test_errors_and_lifespan.py` | 422 does not echo input; lifespan fails/succeeds depending on `DATABASE_URL` |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

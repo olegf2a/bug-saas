@@ -6,6 +6,8 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+addopts = '-m "not integration"'
+markers = ["integration: needs a real PostgreSQL (DATABASE_URL); run with `make test-integration`"]
 
 [tool.mypy]
 mypy_path = "src"

@@ -110,7 +110,8 @@ docker run --rm -p 8000:8000 -e DATABASE_URL=<your PostgreSQL URL> bug-triage
 | `make hooks` | Install the git hooks |
 | `make lint` | ruff check and ruff format (via pre-commit) |
 | `make typecheck` | mypy in strict mode (via pre-commit) |
-| `make test` | Run pytest |
+| `make test` | Run the unit tests (`integration` tests are deselected) |
+| `make test-integration` | Run the `integration` tests against real PostgreSQL (start it with `docker compose up -d db` and set `DATABASE_URL`, see `.env.example`) |
 | `make check` | Run all hooks including pytest; the same check CI runs |
 
 The `Makefile` uses `.venv/bin/python` if it exists, otherwise `python3` from `PATH`. Override it

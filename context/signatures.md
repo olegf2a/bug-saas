@@ -16,7 +16,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
 | `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 21 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 24 |
 | `PgReportRepository.commit` | `commit(self) -> None` | L88 | 7 |
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
@@ -91,7 +91,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `upgrade` | `upgrade() -> None` | L19 | 0 |
+| `upgrade` | `upgrade() -> None` | L19 | 1 |
 | `downgrade` | `downgrade() -> None` | L46 | 0 |
 
 ## [`src/app/db/models.py`](../src/app/db/models.py)
@@ -105,7 +105,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_engine` | `get_engine() -> Engine` | L10 | 1 |
+| `get_engine` | `get_engine() -> Engine` | L10 | 3 |
 | `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L16 | 1 |
 
 ## [`src/app/main.py`](../src/app/main.py)
@@ -141,7 +141,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 22 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 25 |
 | `ReportRepository.commit` | `commit(self) -> None` | L25 | 7 |
 
 ## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
@@ -168,8 +168,37 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 1 |
 | `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 21 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 24 |
 | `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 7 |
+
+## [`tests/integration/conftest.py`](../tests/integration/conftest.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_clear_caches` | `_clear_caches() -> None` | L20 | 1 |
+| `pg_schema` | `pg_schema() -> Iterator[str]` | L27 | 0 |
+| `engine` | `engine(pg_schema: str) -> Engine` | L59 | 0 |
+| `client` | `client(pg_schema: str) -> Iterator[TestClient]` | L64 | 0 |
+
+### Types & Interfaces
+- `type_alias REPO_ROOT` (L17)
+
+## [`tests/integration/test_postgres.py`](../tests/integration/test_postgres.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_body` | `_body() -> dict[str, Any]` | L15 | 23 |
+| `_count` | `_count(engine: Engine) -> int` | L27 | 4 |
+| `test_post_then_get_round_trip` | `test_post_then_get_round_trip(client: TestClient) -> None` | L36 | 0 |
+| `test_repeated_external_id_returns_original_with_one_row` | `test_repeated_external_id_returns_original_with_one_row(client: TestClient, engine: Engine) -> None` | L56 | 0 |
+| `test_same_external_id_different_source_makes_two_rows` | `test_same_external_id_different_source_makes_two_rows(client: TestClient, engine: Engine) -> None` | L68 | 0 |
+| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L83 | 0 |
+| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L94 | 0 |
+| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L130 | 0 |
+| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L134 | 0 |
+| `test_nul_character_in_title_is_currently_500` | `test_nul_character_in_title_is_currently_500(pg_schema: str) -> None` | L143 | 0 |
 
 ## [`tests/test_bug_report_models.py`](../tests/test_bug_report_models.py)
 
@@ -204,7 +233,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L36 | 0 |
 | `client` | `client(repo: InMemoryReportRepository) -> TestClient` | L44 | 0 |
-| `_body` | `_body() -> dict[str, Any]` | L48 | 17 |
+| `_body` | `_body() -> dict[str, Any]` | L48 | 23 |
 | `test_valid_report_accepted` | `test_valid_report_accepted(client: TestClient, repo: InMemoryReportRepository) -> None` | L60 | 0 |
 | `_recording_client` | `_recording_client(events: list[str], repo: InMemoryReportRepository) -> TestClient` | L82 | 2 |
 | `test_commit_runs_before_response_starts` | `test_commit_runs_before_response_starts(repo: InMemoryReportRepository) -> None` | L97 | 0 |
@@ -231,7 +260,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
 | `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 6 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 22 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 25 |
 | `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
 | `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
 | `_EventRepository.commit` | `commit(self) -> None` | L77 | 6 |
@@ -329,7 +358,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_Result.one` | `one(self) -> BugReportRow` | L24 | 1 |
 | `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 1 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L40 | 1 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 22 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 25 |
 
 ### Types & Interfaces
 - `type_alias _PG` (L14)

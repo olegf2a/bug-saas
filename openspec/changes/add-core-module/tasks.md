@@ -35,12 +35,12 @@ is added; ORM classes are not imported outside `db/` and `adapters/`.
 
 ### 4. Integration tests, CI, documentation
 
-- [ ] 4.1 Add the `integration` pytest marker (deselected by default so `make check` needs no database), a skip when `DATABASE_URL` is unset, and `make test-integration`; verify `make check` still passes with no database
+- [x] 4.1 Add the `integration` pytest marker (deselected by default so `make check` needs no database), a skip when `DATABASE_URL` is unset, and `make test-integration`; verify `make check` still passes with no database
 - [ ] 4.2 Write integration tests against real PostgreSQL: POST then GET, repeated `(source, external_id)` returns `200`, concurrent duplicate POSTs create one row, migration upgrades an empty database; verify `make test-integration` passes against Compose PostgreSQL
 - [ ] 4.3 Add an `integration` job to `.github/workflows/ci.yml` with a `postgres:17` service container, `alembic upgrade head`, then `make test-integration`; verify the job passes on the pull request
-- [ ] 4.4 Allow marked integration tests in `.claude/rules/project.md` and document the local run in `README.md`; verify the text matches the commands
-- [ ] 4.5 Refresh `context/` per the `codebase-context-generator` post-change procedure; verify `verify_context.py` prints `PASS`
-- [ ] 4.6 Run `make check`; verify it passes
+- [x] 4.4 Allow marked integration tests in `.claude/rules/project.md` and document the local run in `README.md`; verify the text matches the commands
+- [x] 4.5 Refresh `context/` per the `codebase-context-generator` post-change procedure; verify `verify_context.py` prints `PASS`
+- [x] 4.6 Run `make check`; verify it passes
 
 ## Later slices (not started)
 

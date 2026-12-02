@@ -16,6 +16,8 @@
 - `tests/test_health.py` -> `app.main`
 - `tests/test_bug_reports_api.py` -> `app.api.bug_reports`, `app.main`, `app.models.bug_report`, `app.ports`, `tests.fakes`
 - `tests/test_errors_and_lifespan.py` -> `app.api.bug_reports`, `app.core.config`, `app.main`, `tests.fakes`
+- `tests/integration/conftest.py` -> `app.core.config`, `app.db.session`, `app.main`
+- `tests/integration/test_postgres.py` -> `app.main`
 - `tests/test_services.py` -> `app.models.bug_report`, `app.services.*`, `tests.fakes`
 - `tests/test_pg_storage_errors.py` -> `app.adapters.pg_repository`, `app.models.bug_report`, `app.ports`
 - `tests/fakes.py` -> `app.models.bug_report`
