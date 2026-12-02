@@ -22,3 +22,4 @@ make check   # all hooks plus tests; required before reporting a task as done
 
 - pytest with FastAPI `TestClient`; config in `pyproject.toml`.
 - pytest also runs as a pre-push hook.
+- Unit tests use in-memory fakes of ports from `tests/fakes.py` (`tests/` is a package, import as `tests.fakes`); no real PostgreSQL, Redis or network.

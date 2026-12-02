@@ -17,10 +17,10 @@ is added; ORM classes are not imported outside `db/` and `adapters/`.
 
 ### 1. Contracts, configuration, ports
 
-- [ ] 1.1 Add SQLAlchemy 2.0, psycopg 3, Alembic and pydantic-settings to `requirements.txt` and to `additional_dependencies` of the `mypy` and `pytest` hooks; verify `make check` passes
-- [ ] 1.2 Add `core/config.py` (`DATABASE_URL`) and the sample value in `.env.example`; verify a unit test that the setting loads and that a missing `DATABASE_URL` fails
-- [ ] 1.3 Add DTOs and enums in `models/` (`BugReportCreate`, `BugReportRead`, `Kind`, `Source`, `Status`) with the limits from `bug-ingestion`; verify unit tests for each limit (201-char title, 20,001-char description, 50,001-char stack trace, unknown source, client-supplied `id`)
-- [ ] 1.4 Add `ports.py` (`ReportRepository`) and an in-memory fake in `tests/fakes.py`; verify `make check` (mypy strict) passes
+- [x] 1.1 Add SQLAlchemy 2.0, psycopg 3, Alembic and pydantic-settings to `requirements.txt` and to `additional_dependencies` of the `mypy` and `pytest` hooks; verify `make check` passes
+- [x] 1.2 Add `core/config.py` (`DATABASE_URL`) and the sample value in `.env.example`; verify a unit test that the setting loads and that a missing `DATABASE_URL` fails
+- [x] 1.3 Add DTOs and enums in `models/` (`BugReportCreate`, `BugReportRead`, `Kind`, `Source`, `Status`) with the limits from `bug-ingestion`; verify unit tests for each limit (201-char title, 20,001-char description, 50,001-char stack trace, unknown source, client-supplied `id`)
+- [x] 1.4 Add `ports.py` (`ReportRepository`) and an in-memory fake in `tests/fakes.py`; verify `make check` (mypy strict) passes
 
 ### 2. Database
 

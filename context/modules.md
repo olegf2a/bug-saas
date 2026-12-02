@@ -7,6 +7,8 @@ src/app/main.py          creates the FastAPI app and includes routers
 src/app/api/             HTTP layer: FastAPI routers, one module per domain (e.g. health.py)
 src/app/services/        business logic, independent of HTTP and storage
 src/app/models/          Pydantic v2 schemas: API contracts and domain entities
+src/app/core/            configuration from environment variables (pydantic-settings)
+src/app/ports.py         Protocols implemented by adapters (ReportRepository)
 tests/                   pytest tests (FastAPI TestClient), one file per module
 requirements.txt         runtime dependencies
 requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit)
@@ -15,7 +17,7 @@ pyproject.toml           project metadata, pytest and mypy config
 Makefile                 entry point for install / lint / typecheck / test / check
 Dockerfile               container image for the app (uvicorn on port 8000)
 docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
-.env.example             sample values for .env: Compose credentials and host ports
+.env.example             sample values for .env: Compose credentials, host ports and `DATABASE_URL`
 .github/workflows/ci.yml GitHub Actions: runs `make check` on every pull request and push to main
 .github/workflows/docker.yml manual GitHub Actions run: validates Compose and builds the image
 .claude/                 Claude Code settings, guardrail hooks, rules (rules/project.md) and skills
@@ -30,5 +32,10 @@ openspec/                OpenSpec config, specs and change proposals
 | `app.main` | Creates `app` and includes routers |
 | `app.api.health` | `router` with `GET /health`, handled by `health()`, returns `HealthResponse` |
 | `app.models.health` | `HealthResponse` schema: `status: Literal["ok"]` |
+| `app.core.config` | `Settings` (pydantic-settings, required `database_url` from `DATABASE_URL`) and cached `get_settings()` |
+| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields) and `BugReportRead` |
+| `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`) and `get()` |
 | `app.services` | Business logic package (empty) |
 | `tests/test_health.py` | Test for `GET /health` |
+| `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests |
+| `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

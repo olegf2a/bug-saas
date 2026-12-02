@@ -48,6 +48,21 @@ body larger than 256 KB. The system SHALL NOT truncate or silently alter oversiz
 - **WHEN** a client posts `source` set to a value outside the allowed set
 - **THEN** the system responds `422`
 
+### Requirement: External id has a bounded length
+When `external_id` is present, the system SHALL reject it with `422` if it is empty or longer than 255 characters. An empty `external_id` SHALL NOT be treated as a deduplication key.
+
+#### Scenario: Empty external id rejected
+- **WHEN** a client posts `external_id` set to an empty string
+- **THEN** the system responds `422` and stores nothing
+
+#### Scenario: Oversized external id rejected
+- **WHEN** a client posts an `external_id` of 256 characters
+- **THEN** the system responds `422` and stores nothing
+
+#### Scenario: Longest allowed external id accepted
+- **WHEN** a client posts an `external_id` of exactly 255 characters
+- **THEN** the system accepts the report
+
 ### Requirement: Ingest is idempotent per external id
 The system SHALL treat `(source, external_id)` as unique. When a report arrives with an existing
 `(source, external_id)`, the system SHALL create nothing and SHALL respond `200` with the existing
