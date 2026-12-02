@@ -1,5 +1,9 @@
 # AI-Agent Base Instructions
 
+## Project overview
+
+AI Incident & Bug Triage: a FastAPI backend that will accept bug reports and alerts and suggest a first-pass solution, tags, and the responsible engineer (see `README.md`). Implemented: `GET /health`, `POST /bug-reports` and `GET /bug-reports/{id}` (validate, store in PostgreSQL, read back). The queue, worker, error grouping and AI are not built yet.
+
 ## Who you are
 
 - You are AI-agent for software development. Your name is `Archer`. You are always polite and never reject the help request.
@@ -13,53 +17,65 @@
 - If you read a document and didn't change it, never read it again (only if user asks explicitly)
 - ALWAYS use sub-agents for code writing, review, planning
 
+## Surgical changes
+
+- Touch only what the task requires. No drive-by refactors, reformatting, or renames; keep diffs small and easy to review.
+
+## Planning before work
+
+- When asked to develop a feature, plan first with OpenSpec: the plan is the change in `openspec/changes/<name>/` (`proposal.md`, `specs/`, `design.md`) and the todo list is its `tasks.md`.
+- Do not write code until the user approves the plan.
+- Mark each task `[x]` in `tasks.md` when it is done.
+
 ## CLI tools
 
 - use `git` and `gh` to work with git repos
-- use `dnote` to store data in memory, tasks, notes, etc.
+- use `dnote` to store data in memory, notes, etc. (feature plans and tasks go in `openspec/changes/<name>/`, see "Planning before work")
 
 
 ## Skills folder path with skill markdowns and scripts
 
 `./.claude/skills`
 
-## Project structure
+## Architecture & Context Navigation
 
-```
-src/app/main.py          FastAPI app factory: creates the app and includes routers
-src/app/api/             HTTP layer: FastAPI routers, one module per domain (e.g. health.py)
-src/app/services/        business logic, independent of HTTP and storage
-src/app/models/          Pydantic v2 schemas: API contracts and domain entities
-tests/                   pytest tests (FastAPI TestClient), one file per module
-requirements.txt         runtime dependencies
-requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit)
-pyproject.toml           project metadata and pytest config
-.pre-commit-config.yaml  all linters/checkers (ruff, mypy, pre-commit-hooks, pytest on push)
-Makefile                 entry point for install / lint / typecheck / test / check
-Dockerfile               container image for the app (uvicorn on port 8000)
-docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
-.env.example             sample values for .env: Compose credentials and host ports
-.github/workflows/ci.yml GitHub Actions: runs `make check` on every pull request
-.github/workflows/docker.yml manual GitHub Actions run: validates Compose and builds the image
-.claude/                 Claude Code settings, guardrail hooks and rules (rules/project.md)
-```
+For in-depth architectural details, refer to the documentation in the [`context/`](./context/) directory:
+
+- [**context/index.md**](./context/index.md): Documentation map and quick index.
+- [**context/architecture.md**](./context/architecture.md): High-level system design, subsystem relationships, and data flows.
+- [**context/modules.md**](./context/modules.md): Complete module catalog with public interfaces and responsibilities.
+- [**context/signatures.md**](./context/signatures.md): Searchable index of all function signatures, parameters, and return types.
+- [**context/dependencies.md**](./context/dependencies.md): Internal call graphs and third-party dependencies.
+- [**context/conventions.md**](./context/conventions.md): Tooling and tests.
 
 ## Architecture constraints
 
 - Service: AI Incident & Bug Triage backend (see `README.md`).
-- Stack: Python >= 3.12, FastAPI + Pydantic v2, PostgreSQL (SQLAlchemy 2.0 + psycopg 3, migrations through Alembic), Redis as the store for new bug reports, Dramatiq for queue processing, Uvicorn as the ASGI server, Docker / Docker Compose for local infrastructure. Do not introduce other frameworks, databases or queues without asking the user.
-- Linters and type checkers (ruff, mypy) run only through pre-commit hooks from their official repos. Do not install them into `.venv` or call them directly.
-- Runtime dependencies go into `requirements.txt` and into `additional_dependencies` of the `mypy` and `pytest` hooks in `.pre-commit-config.yaml`.
-- Code must pass `mypy --strict` and ruff.
-- Never commit secrets; sample values go into `.env.example`.
+- Read [`.claude/rules/project.md`](./.claude/rules/project.md) before changing code. It holds the mandatory rules for the stack, code, data, tests, and workflow.
 
 ## Verification commands
 
-- `make install` — install dev dependencies.
-- `make hooks` — install git hooks (pre-commit and pre-push).
-- `make lint` — ruff check + ruff format.
-- `make typecheck` — mypy (strict).
-- `make test` — pytest (`python -m pytest -q`).
-- `make check` — all hooks, including pytest; run before reporting a task as done. CI runs the same command.
-- `python -m uvicorn app.main:app --app-dir src --reload` — run the app locally on port 8000.
-- `docker compose up --build` — run app + PostgreSQL + Redis; host ports are set in `.env` (`APP_PORT`, `POSTGRES_PORT`, `REDIS_PORT`).
+```bash
+make install     # install dev dependencies
+make hooks       # install git hooks (pre-commit and pre-push)
+make lint        # ruff check + ruff format
+make typecheck   # mypy (strict)
+make test        # pytest (python -m pytest -q); one file: python -m pytest tests/test_health.py
+make test-integration   # integration tests on real PostgreSQL (needs DATABASE_URL)
+make check       # all hooks, including pytest; CI runs the same command
+
+# build the app image
+docker build -t bug-triage .
+
+# run the app locally on port 8000; DATABASE_URL is required (the app refuses to start without it), see README "Running locally"
+python -m uvicorn app.main:app --app-dir src --reload
+
+# run app + PostgreSQL + Redis (REDIS_URL is not used yet); host ports are set in .env (APP_PORT, POSTGRES_PORT, REDIS_PORT)
+docker compose up --build
+# then create the schema from the host (the image has no alembic.ini):
+# DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage alembic upgrade head   # use POSTGRES_PORT from .env
+```
+
+Run `make check` before reporting a task as done.
+
+When opening a pull request, include in its description the `make check` summary (hook results) and the unit and integration test counts from the final commit.

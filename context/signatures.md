@@ -1,0 +1,397 @@
+# Codebase Signatures & Symbol Index
+
+Quick-reference catalog of function and method signatures, arguments, and return types.
+
+## [`src/app/adapters/pg_repository.py`](../src/app/adapters/pg_repository.py)
+
+### Classes
+- **`class PgReportRepository`** (L41)
+  *ReportRepository on PostgreSQL.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_guarded` | `_guarded(call: Callable[[], T]) -> T` | L14 | 3 |
+| `_to_read` | `_to_read(row: BugReportRow) -> BugReportRead` | L25 | 2 |
+| `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
+| `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
+| `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 24 |
+| `PgReportRepository.commit` | `commit(self) -> None` | L88 | 7 |
+
+## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
+
+### Classes
+- **`class BodySizeLimitMiddleware`** (L8)
+  *Pure ASGI middleware answering 413 for request bodies over `max_bytes`.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `BodySizeLimitMiddleware.__init__` | `__init__(self, app: ASGIApp, max_bytes: int) -> None` | L15 | 1 |
+| `BodySizeLimitMiddleware.__call__` | `__call__(self, scope: Scope, receive: Receive, send: Send) -> None` | L19 | 0 |
+| `BodySizeLimitMiddleware._reject` | `_reject(self, send: Send) -> None` | L57 | 1 |
+
+### Types & Interfaces
+- `type_alias MAX_BODY_BYTES` (L3)
+- `type_alias _BODY` (L5)
+
+## [`src/app/api/bug_reports.py`](../src/app/api/bug_reports.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `get_repository` | `get_repository() -> Iterator[ReportRepository]` | L21 | 0 |
+| `storage_unavailable_handler` | `storage_unavailable_handler(request: Request, exc: Exception) -> JSONResponse` | L33 | 0 |
+| `create_bug_report` | `create_bug_report(body: BugReportCreate, response: Response, repo: Repo) -> BugReportAccepted` | L51 | 0 |
+| `read_bug_report` | `read_bug_report(report_id: UUID, repo: Repo) -> BugReportRead` | L72 | 0 |
+
+## [`src/app/api/errors.py`](../src/app/api/errors.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `validation_error_handler` | `validation_error_handler(request: Request, exc: Exception) -> JSONResponse` | L10 | 0 |
+
+### Types & Interfaces
+- `type_alias _KEPT` (L7)
+
+## [`src/app/api/health.py`](../src/app/api/health.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `health` | `health() -> HealthResponse` | L9 | 0 |
+
+## [`src/app/core/config.py`](../src/app/core/config.py)
+
+### Classes
+- **`class Settings`** (L6)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `get_settings` | `get_settings() -> Settings` | L11 | 5 |
+
+## [`src/app/db/base.py`](../src/app/db/base.py)
+
+### Classes
+- **`class Base`** (L4)
+
+## [`src/app/db/migrations/env.py`](../src/app/db/migrations/env.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `run_migrations_offline` | `run_migrations_offline() -> None` | L11 | 1 |
+| `run_migrations_online` | `run_migrations_online() -> None` | L22 | 1 |
+
+## [`src/app/db/migrations/versions/0001_create_bug_reports.py`](../src/app/db/migrations/versions/0001_create_bug_reports.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `upgrade` | `upgrade() -> None` | L19 | 1 |
+| `downgrade` | `downgrade() -> None` | L46 | 0 |
+
+## [`src/app/db/models.py`](../src/app/db/models.py)
+
+### Classes
+- **`class BugReportRow`** (L10)
+  *Table row of a bug report. Kind, source and status are plain strings (no native enums).*
+
+## [`src/app/db/session.py`](../src/app/db/session.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `get_engine` | `get_engine() -> Engine` | L10 | 3 |
+| `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L16 | 1 |
+
+## [`src/app/main.py`](../src/app/main.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L15 | 1 |
+
+## [`src/app/models/bug_report.py`](../src/app/models/bug_report.py)
+
+### Classes
+- **`class Kind`** (L7)
+- **`class Source`** (L12)
+- **`class Status`** (L18)
+- **`class BugReportCreate`** (L22)
+- **`class BugReportRead`** (L35)
+- **`class BugReportAccepted`** (L41)
+
+## [`src/app/models/health.py`](../src/app/models/health.py)
+
+### Classes
+- **`class HealthResponse`** (L6)
+
+## [`src/app/ports.py`](../src/app/ports.py)
+
+### Classes
+- **`class StorageUnavailable`** (L7)
+  *The report store is unreachable or failed; the message never carries report content.*
+- **`class ReportRepository`** (L11)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 25 |
+| `ReportRepository.commit` | `commit(self) -> None` | L25 | 7 |
+
+## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `ingest` | `ingest(repo: ReportRepository, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L5 | 7 |
+
+## [`src/app/services/retrieval.py`](../src/app/services/retrieval.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `get_report` | `get_report(repo: ReportRepository, report_id: UUID) -> BugReportRead \| None` | L7 | 2 |
+
+## [`tests/fakes.py`](../tests/fakes.py)
+
+### Classes
+- **`class InMemoryReportRepository`** (L7)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 1 |
+| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 24 |
+| `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 7 |
+
+## [`tests/integration/conftest.py`](../tests/integration/conftest.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_clear_caches` | `_clear_caches() -> None` | L20 | 1 |
+| `pg_schema` | `pg_schema() -> Iterator[str]` | L27 | 0 |
+| `engine` | `engine(pg_schema: str) -> Engine` | L59 | 0 |
+| `client` | `client(pg_schema: str) -> Iterator[TestClient]` | L64 | 0 |
+
+### Types & Interfaces
+- `type_alias REPO_ROOT` (L17)
+
+## [`tests/integration/test_postgres.py`](../tests/integration/test_postgres.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_body` | `_body() -> dict[str, Any]` | L15 | 23 |
+| `_count` | `_count(engine: Engine) -> int` | L27 | 4 |
+| `test_post_then_get_round_trip` | `test_post_then_get_round_trip(client: TestClient) -> None` | L36 | 0 |
+| `test_repeated_external_id_returns_original_with_one_row` | `test_repeated_external_id_returns_original_with_one_row(client: TestClient, engine: Engine) -> None` | L56 | 0 |
+| `test_same_external_id_different_source_makes_two_rows` | `test_same_external_id_different_source_makes_two_rows(client: TestClient, engine: Engine) -> None` | L68 | 0 |
+| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L83 | 0 |
+| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L94 | 0 |
+| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L130 | 0 |
+| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L134 | 0 |
+| `test_nul_character_in_title_is_currently_500` | `test_nul_character_in_title_is_currently_500(pg_schema: str) -> None` | L143 | 0 |
+
+## [`tests/test_bug_report_models.py`](../tests/test_bug_report_models.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `payload` | `payload() -> dict[str, Any]` | L11 | 12 |
+| `test_valid_minimal` | `test_valid_minimal() -> None` | L23 | 0 |
+| `test_valid_full` | `test_valid_full() -> None` | L32 | 0 |
+| `test_max_stack_trace_accepted` | `test_max_stack_trace_accepted() -> None` | L46 | 0 |
+| `test_max_description_accepted` | `test_max_description_accepted() -> None` | L52 | 0 |
+| `test_min_title_accepted` | `test_min_title_accepted() -> None` | L56 | 0 |
+| `test_severity_limit` | `test_severity_limit() -> None` | L60 | 0 |
+| `test_external_id_limits` | `test_external_id_limits() -> None` | L66 | 0 |
+| `test_every_kind_accepted` | `test_every_kind_accepted(kind: Kind) -> None` | L75 | 0 |
+| `test_every_source_accepted` | `test_every_source_accepted(source: Source) -> None` | L80 | 0 |
+| `test_non_utc_offset_accepted` | `test_non_utc_offset_accepted() -> None` | L84 | 0 |
+| `test_invalid_payloads_rejected` | `test_invalid_payloads_rejected(overrides: dict[str, Any]) -> None` | L107 | 0 |
+| `test_read_model_adds_server_fields` | `test_read_model_adds_server_fields() -> None` | L112 | 0 |
+| `test_read_created_at_must_be_timezone_aware` | `test_read_created_at_must_be_timezone_aware(created_at: datetime, valid: bool) -> None` | L130 | 0 |
+
+## [`tests/test_bug_reports_api.py`](../tests/test_bug_reports_api.py)
+
+### Classes
+- **`class CommitFailingRepository`** (L19)
+- **`class GetFailingRepository`** (L25)
+- **`class FailingRepository`** (L30)
+- **`class _EventRepository`** (L70)
+  *Fake that records commit() into a list shared with the ASGI wrapper.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L36 | 0 |
+| `client` | `client(repo: InMemoryReportRepository) -> TestClient` | L44 | 0 |
+| `_body` | `_body() -> dict[str, Any]` | L48 | 23 |
+| `test_valid_report_accepted` | `test_valid_report_accepted(client: TestClient, repo: InMemoryReportRepository) -> None` | L60 | 0 |
+| `_recording_client` | `_recording_client(events: list[str], repo: InMemoryReportRepository) -> TestClient` | L82 | 2 |
+| `test_commit_runs_before_response_starts` | `test_commit_runs_before_response_starts(repo: InMemoryReportRepository) -> None` | L97 | 0 |
+| `test_duplicate_has_no_commit_before_response` | `test_duplicate_has_no_commit_before_response(repo: InMemoryReportRepository) -> None` | L105 | 0 |
+| `test_client_supplied_id_rejected` | `test_client_supplied_id_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L119 | 0 |
+| `test_oversized_title_rejected` | `test_oversized_title_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L127 | 0 |
+| `test_unknown_source_rejected` | `test_unknown_source_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L135 | 0 |
+| `test_oversized_body_with_content_length` | `test_oversized_body_with_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L142 | 0 |
+| `test_oversized_body_without_content_length` | `test_oversized_body_without_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L150 | 0 |
+| `_sized_body` | `_sized_body(size: int) -> bytes` | L164 | 2 |
+| `test_body_exactly_at_limit_accepted` | `test_body_exactly_at_limit_accepted(client: TestClient) -> None` | L172 | 0 |
+| `test_body_one_byte_over_limit_rejected` | `test_body_one_byte_over_limit_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L181 | 0 |
+| `test_external_id_bounds` | `test_external_id_bounds(client: TestClient, repo: InMemoryReportRepository, external_id: str, status: int) -> None` | L196 | 0 |
+| `test_duplicate_returns_200_with_original_id` | `test_duplicate_returns_200_with_original_id(client: TestClient, repo: InMemoryReportRepository) -> None` | L206 | 0 |
+| `test_same_external_id_other_source_is_new` | `test_same_external_id_other_source_is_new(client: TestClient) -> None` | L217 | 0 |
+| `test_no_external_id_twice_creates_two` | `test_no_external_id_twice_creates_two(client: TestClient) -> None` | L226 | 0 |
+| `test_storage_failure_returns_503_without_leak` | `test_storage_failure_returns_503_without_leak() -> None` | L233 | 0 |
+| `test_commit_failure_returns_503_not_202` | `test_commit_failure_returns_503_not_202() -> None` | L244 | 0 |
+| `test_get_storage_failure_returns_503` | `test_get_storage_failure_returns_503() -> None` | L257 | 0 |
+| `test_get_existing` | `test_get_existing(client: TestClient) -> None` | L267 | 0 |
+| `test_get_unknown_404` | `test_get_unknown_404(client: TestClient) -> None` | L277 | 0 |
+| `test_get_malformed_id_422` | `test_get_malformed_id_422(client: TestClient) -> None` | L281 | 0 |
+| `test_get_is_read_only` | `test_get_is_read_only(client: TestClient, repo: InMemoryReportRepository) -> None` | L285 | 0 |
+| `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
+| `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
+| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 6 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 25 |
+| `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
+| `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
+| `_EventRepository.commit` | `commit(self) -> None` | L77 | 6 |
+
+### Types & Interfaces
+- `type_alias TITLE` (L16)
+
+## [`tests/test_config.py`](../tests/test_config.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_loads_database_url_from_env` | `test_loads_database_url_from_env(monkeypatch: pytest.MonkeyPatch) -> None` | L7 | 0 |
+| `test_missing_database_url_raises` | `test_missing_database_url_raises(monkeypatch: pytest.MonkeyPatch) -> None` | L12 | 0 |
+| `test_get_settings_is_cached` | `test_get_settings_is_cached(monkeypatch: pytest.MonkeyPatch) -> None` | L18 | 0 |
+
+## [`tests/test_db_models.py`](../tests/test_db_models.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_bug_reports_columns` | `test_bug_reports_columns() -> None` | L11 | 0 |
+| `test_timestamps_are_timezone_aware_and_created_at_has_server_default` | `test_timestamps_are_timezone_aware_and_created_at_has_server_default() -> None` | L41 | 0 |
+| `test_no_native_enum_columns` | `test_no_native_enum_columns() -> None` | L49 | 0 |
+| `test_unique_constraint_and_index` | `test_unique_constraint_and_index() -> None` | L55 | 0 |
+| `test_importing_db_needs_no_database_url` | `test_importing_db_needs_no_database_url() -> None` | L65 | 0 |
+
+### Types & Interfaces
+- `type_alias _PG` (L8)
+
+## [`tests/test_errors_and_lifespan.py`](../tests/test_errors_and_lifespan.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `client` | `client() -> Iterator[TestClient]` | L18 | 0 |
+| `_payload` | `_payload() -> dict[str, object]` | L24 | 3 |
+| `test_422_does_not_echo_input` | `test_422_does_not_echo_input(client: TestClient) -> None` | L36 | 0 |
+| `test_422_keeps_loc_and_type` | `test_422_keeps_loc_and_type(client: TestClient) -> None` | L46 | 0 |
+| `test_422_cases_still_422` | `test_422_cases_still_422(client: TestClient) -> None` | L56 | 0 |
+| `test_openapi_still_documents_422` | `test_openapi_still_documents_422(client: TestClient) -> None` | L64 | 0 |
+| `_run_lifespan` | `_run_lifespan() -> None` | L69 | 2 |
+| `clean_settings` | `clean_settings() -> Iterator[None]` | L75 | 0 |
+| `test_lifespan_fails_without_database_url` | `test_lifespan_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L82 | 0 |
+| `test_lifespan_ok_with_database_url` | `test_lifespan_ok_with_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L90 | 0 |
+
+### Types & Interfaces
+- `type_alias SECRET_TITLE` (L13)
+- `type_alias SECRET_DESC` (L14)
+
+## [`tests/test_fakes.py`](../tests/test_fakes.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `make` | `make() -> BugReportCreate` | L10 | 4 |
+| `test_add_new_report_is_queued_and_gettable` | `test_add_new_report_is_queued_and_gettable() -> None` | L22 | 0 |
+| `test_same_source_and_external_id_is_idempotent` | `test_same_source_and_external_id_is_idempotent() -> None` | L30 | 0 |
+| `test_same_external_id_other_source_creates_new` | `test_same_external_id_other_source_creates_new() -> None` | L40 | 0 |
+| `test_no_external_id_is_not_deduplicated` | `test_no_external_id_is_not_deduplicated() -> None` | L48 | 0 |
+| `test_get_missing_returns_none` | `test_get_missing_returns_none() -> None` | L56 | 0 |
+
+## [`tests/test_health.py`](../tests/test_health.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_health` | `test_health() -> None` | L8 | 0 |
+
+## [`tests/test_pg_repository.py`](../tests/test_pg_repository.py)
+
+### Classes
+- **`class _Result`** (L17)
+- **`class FakeSession`** (L30)
+  *Stub Session: scalars() pops queued results; statements are recorded.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_repo` | `_repo(session: FakeSession) -> PgReportRepository` | L48 | 11 |
+| `_create` | `_create(external_id: str \| None) -> BugReportCreate` | L53 | 13 |
+| `_row` | `_row(external_id: str \| None) -> BugReportRow` | L64 | 6 |
+| `_sql` | `_sql(stmt: Any) -> str` | L80 | 2 |
+| `_literal_sql` | `_literal_sql(stmt: Any) -> str` | L84 | 2 |
+| `test_add_new_row` | `test_add_new_row() -> None` | L88 | 0 |
+| `test_add_duplicate_returns_existing` | `test_add_duplicate_returns_existing() -> None` | L102 | 0 |
+| `test_add_without_external_id_inserts` | `test_add_without_external_id_inserts() -> None` | L115 | 0 |
+| `test_get_found` | `test_get_found() -> None` | L124 | 0 |
+| `test_get_not_found` | `test_get_not_found() -> None` | L132 | 0 |
+| `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L136 | 0 |
+| `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L148 | 0 |
+| `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L161 | 0 |
+| `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L18 | 1 |
+| `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L21 | 1 |
+| `_Result.one` | `one(self) -> BugReportRow` | L24 | 1 |
+| `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 1 |
+| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L40 | 1 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 25 |
+
+### Types & Interfaces
+- `type_alias _PG` (L14)
+
+## [`tests/test_pg_storage_errors.py`](../tests/test_pg_storage_errors.py)
+
+### Classes
+- **`class BrokenSession`** (L14)
+  *Stub Session whose every call fails like an unreachable database.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_repo` | `_repo() -> PgReportRepository` | L25 | 11 |
+| `_create` | `_create() -> BugReportCreate` | L30 | 13 |
+| `test_add_translates_driver_error` | `test_add_translates_driver_error() -> None` | L40 | 0 |
+| `test_get_translates_driver_error` | `test_get_translates_driver_error() -> None` | L47 | 0 |
+| `test_commit_translates_driver_error` | `test_commit_translates_driver_error() -> None` | L52 | 0 |
+| `test_commit_delegates_to_session` | `test_commit_delegates_to_session() -> None` | L57 | 0 |
+| `test_non_connectivity_errors_propagate` | `test_non_connectivity_errors_propagate(error_type: type[Exception]) -> None` | L71 | 0 |
+| `test_interface_error_translated` | `test_interface_error_translated() -> None` | L82 | 0 |
+| `BrokenSession._boom` | `_boom(self) -> Any` | L17 | 0 |
+
+## [`tests/test_services.py`](../tests/test_services.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_create` | `_create(external_id: str \| None, source: Source) -> BugReportCreate` | L13 | 13 |
+| `test_ingest_new_commits_after_add` | `test_ingest_new_commits_after_add() -> None` | L26 | 0 |
+| `test_ingest_duplicate_returns_existing_without_commit` | `test_ingest_duplicate_returns_existing_without_commit() -> None` | L34 | 0 |
+| `test_ingest_same_external_id_other_source_is_new` | `test_ingest_same_external_id_other_source_is_new() -> None` | L43 | 0 |
+| `test_ingest_without_external_id_twice_creates_two` | `test_ingest_without_external_id_twice_creates_two() -> None` | L51 | 0 |
+| `test_get_report_found_and_missing` | `test_get_report_found_and_missing() -> None` | L59 | 0 |
+| `test_commit_failure_propagates_from_ingest` | `test_commit_failure_propagates_from_ingest() -> None` | L66 | 0 |

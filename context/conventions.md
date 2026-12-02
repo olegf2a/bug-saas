@@ -1,0 +1,29 @@
+# Conventions
+
+Mandatory rules are in `.claude/rules/project.md`. This file describes the tooling.
+
+## Tooling
+
+- Local Python 3.12 virtualenv at `.venv/`; JetBrains project files in `.idea/` (gitignored).
+- `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `test-integration`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
+- ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
+- `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
+- OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
+- Alembic: config in `alembic.ini`, env and versions in `src/app/db/migrations/`; the URL comes from `DATABASE_URL`. Preview SQL without a database: `DATABASE_URL=... alembic upgrade head --sql`. Migrations are typed and pass mypy strict.
+- Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev).
+
+## Tests
+
+**Run tests only with these exact commands (`make test-integration` only with a database available), from the repository root:**
+
+```bash
+make test    # run the unit tests (integration tests are deselected)
+make test-integration   # integration tests on real PostgreSQL (needs DATABASE_URL)
+make check   # all hooks plus tests; required before reporting a task as done
+```
+
+- pytest with FastAPI `TestClient`; config in `pyproject.toml`.
+- pytest also runs as a pre-push hook.
+- One unit test file: `.venv/bin/python -m pytest tests/test_health.py`; integration files need `-m integration <path>` (a plain path is deselected).
+- Tests marked `integration` (`tests/integration/`) use a real PostgreSQL and are deselected by default (`addopts` in `pyproject.toml`), so `make test`, `make check` and the pre-push hook need no database. Run them with `make test-integration` (needs `DATABASE_URL`, e.g. `docker compose up -d db`); without `DATABASE_URL` they are skipped. They migrate a throwaway schema `it_<uuid>` (selected via `options=-csearch_path=...` in the URL), run the real app with the real repository, and drop the schema at teardown; `public` is never touched. CI runs them in the `integration` job (`postgres:17` service container, `alembic upgrade head`, `make test-integration`).
+- Unit tests use in-memory fakes of ports from `tests/fakes.py` (`tests/` is a package, import as `tests.fakes`); no real PostgreSQL, Redis or network.

@@ -4,17 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-`bug-saas` (AI Incident & Bug Triage, see `README.md`) is initialized with a minimal FastAPI app in `src/app/` (`api/`, `services/`, `models/`; sample `GET /health`) and its test. Configured tooling:
-- `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
-- ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
-- pytest with FastAPI `TestClient`; also runs as a pre-push hook.
-- Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev).
-- Docker: `Dockerfile` for the app; `docker-compose.yml` (project `bug-triage`) runs app + PostgreSQL 17 + Redis 7, configured via `.env` (see `.env.example`).
-- CI: `.github/workflows/ci.yml` runs `make check` on every pull request and push to `main`.
-- Project rules for Claude Code: `.claude/rules/project.md`.
-- Local Python 3.12 virtualenv at `.venv/`; JetBrains project files in `.idea/` (gitignored).
+`bug-saas` (AI Incident & Bug Triage, see `README.md`) has slice 1 of the core module implemented in `src/app/` (ingest, store and read bug reports in PostgreSQL); the rest follows the README roadmap. Project structure, tooling, and design are documented in `context/` (start at `context/index.md`). Project rules for Claude Code: `.claude/rules/project.md`.
 
-Run `make check` to verify changes. Project structure and architecture constraints are in `AGENTS.md`.
+Run `make check` to verify changes.
 
 ## Working principles
 
@@ -40,7 +32,7 @@ Define what "done" means and how it will be checked (a test, a command, expected
 Follow `AGENTS.md` in this repo. Key points:
 - Agent persona name is `Archer`; be polite and somewhat sceptical — verify requests and propose better alternatives, asking the user before acting on them.
 - Use sub-agents for code writing, review, and planning.
-- Use `git` / `gh` for repository work and `dnote` for notes, tasks, and memory.
+- Use `git` / `gh` for repository work and `dnote` for notes and memory. Feature plans and tasks live in the OpenSpec change `openspec/changes/<name>/` (`tasks.md` is the todo list; see `AGENTS.md`, "Planning before work").
 - Ask the user before promoting new instructions into `AGENTS.md`.
 - Skills (markdown + scripts) live in `./.claude/skills`.
 

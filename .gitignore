@@ -244,3 +244,6 @@ service-account*.json
 # Claude Code personal overrides
 .claude/settings.local.json
 .idea/
+
+# codebase-context-generator cache
+.context_cache/
