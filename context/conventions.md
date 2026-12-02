@@ -9,6 +9,7 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 - ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
 - `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
 - OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
+- Alembic: config in `alembic.ini`, env and versions in `src/app/db/migrations/`; the URL comes from `DATABASE_URL`. Preview SQL without a database: `DATABASE_URL=... alembic upgrade head --sql`. Migrations are typed and pass mypy strict.
 - Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev).
 
 ## Tests

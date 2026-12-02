@@ -5,6 +5,12 @@
 - `app.main` -> `app.api.health`
 - `app.api.health` -> `app.models.health`
 - `app.ports` -> `app.models.bug_report`
+- `app.db.models` -> `app.db.base`
+- `app.db.session` -> `app.core.config`
+- `app.db.migrations.env` -> `app.core.config`, `app.db.base`, `app.db.models`
+- `app.adapters.pg_repository` -> `app.db.models`, `app.models.bug_report`
+- `tests/test_db_models.py` -> `app.db.base`
+- `tests/test_pg_repository.py` -> `app.adapters.pg_repository`, `app.db.models`, `app.models.bug_report`
 - `tests/test_health.py` -> `app.main`
 - `tests/fakes.py` -> `app.models.bug_report`
 - `tests/test_fakes.py` -> `app.models.bug_report`, `app.ports`, `tests.fakes`
@@ -13,7 +19,7 @@
 
 ## Third-party
 
-- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings` (`sqlalchemy`, `psycopg` and `alembic` are not yet imported by app code; `pydantic-settings` is).
+- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`).
 - Dev (`requirements-dev.txt`): `httpx2`, `pytest`, `pre-commit`.
 
 The rule for adding runtime dependencies is in `.claude/rules/project.md`.

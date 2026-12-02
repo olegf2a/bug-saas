@@ -24,9 +24,9 @@ is added; ORM classes are not imported outside `db/` and `adapters/`.
 
 ### 2. Database
 
-- [ ] 2.1 Add `db/` engine, session factory and the `bug_reports` ORM table (without `fingerprint`, `duplicate_of`, `error_code`); verify the model imports and `make check` passes
-- [ ] 2.2 Add Alembic setup and the first migration with the `(source, external_id)` unique constraint and a `created_at` index; verify `alembic upgrade head --sql` emits the table, the constraint and the index
-- [ ] 2.3 Implement `adapters/pg_repository.py` (insert with conflict handling, get by id); verify unit tests with a stubbed session for insert, duplicate and not-found
+- [x] 2.1 Add `db/` engine, session factory and the `bug_reports` ORM table (without `fingerprint`, `duplicate_of`, `error_code`); verify the model imports and `make check` passes
+- [x] 2.2 Add Alembic setup and the first migration with the `(source, external_id)` unique constraint and a `created_at` index; verify `alembic upgrade head --sql` emits the table, the constraint and the index
+- [x] 2.3 Implement `adapters/pg_repository.py` (insert with conflict handling, get by id); verify unit tests with a stubbed session for insert, duplicate and not-found
 
 ### 3. Service and endpoints
 

@@ -7,9 +7,12 @@ src/app/main.py          creates the FastAPI app and includes routers
 src/app/api/             HTTP layer: FastAPI routers, one module per domain (e.g. health.py)
 src/app/services/        business logic, independent of HTTP and storage
 src/app/models/          Pydantic v2 schemas: API contracts and domain entities
+src/app/db/              SQLAlchemy 2.0 declarative base, `bug_reports` ORM table, lazy engine/session factory, Alembic env and migrations
+src/app/adapters/        implementations of ports (PostgreSQL repository)
 src/app/core/            configuration from environment variables (pydantic-settings)
 src/app/ports.py         Protocols implemented by adapters (ReportRepository)
 tests/                   pytest tests (FastAPI TestClient), one file per module
+alembic.ini              Alembic config at the repo root (`script_location = src/app/db/migrations`; URL comes from `DATABASE_URL`)
 requirements.txt         runtime dependencies
 requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit)
 pyproject.toml           project metadata, pytest and mypy config
@@ -35,7 +38,13 @@ openspec/                OpenSpec config, specs and change proposals
 | `app.core.config` | `Settings` (pydantic-settings, required `database_url` from `DATABASE_URL`) and cached `get_settings()` |
 | `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields) and `BugReportRead` |
 | `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`) and `get()` |
+| `app.db.base` | `Base` (SQLAlchemy `DeclarativeBase`) |
+| `app.db.models` | `BugReportRow`: ORM table `bug_reports` (strings for kind/source/status, TIMESTAMPTZ timestamps, unique `(source, external_id)`, index on `created_at`); not imported outside `db/` and `adapters/` |
+| `app.db.session` | `get_engine()` and `get_session_factory()`: created lazily and cached, so importing needs no `DATABASE_URL` |
+| `app.db.migrations` | Alembic `env.py` (offline and online, URL from settings) and `versions/0001_create_bug_reports.py` |
+| `app.adapters.pg_repository` | `PgReportRepository(session)`: `ReportRepository` on PostgreSQL; `add()` uses `INSERT ... ON CONFLICT (source, external_id) DO NOTHING RETURNING`, then selects the existing row; the caller commits |
 | `app.services` | Business logic package (empty) |
 | `tests/test_health.py` | Test for `GET /health` |
 | `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests |
+| `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

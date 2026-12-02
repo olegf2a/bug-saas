@@ -5,6 +5,8 @@
 - `api/`: HTTP layer (FastAPI routers).
 - `services/`: business logic, independent of HTTP and storage (empty so far).
 - `models/`: Pydantic v2 schemas.
+- `db/`: SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
+- `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes. Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session` and does not commit; the caller owns the transaction.
 
 ## Current data flow
 
@@ -16,7 +18,7 @@
 - PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic).
 - Redis is the Dramatiq broker only; it never holds report data.
 - Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
-- Planned layers: `api` -> `services` -> `ports` <- `adapters` -> `db`; `workers`, `models` (DTOs), `core` (config).
+- Planned layers still missing: `workers`; wiring of `adapters` into services and routes.
 - Full design and contracts: `openspec/changes/add-core-module/` (specs land in `openspec/specs/` on archive).
 - LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`).
 
