@@ -77,3 +77,5 @@ docker compose up --build
 ```
 
 Run `make check` before reporting a task as done.
+
+When opening a pull request, include in its description the `make check` summary (hook results) and the unit and integration test counts from the final commit.
