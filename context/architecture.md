@@ -12,10 +12,12 @@
 
 ## Planned (not implemented)
 
-- Request handlers validate, store, and enqueue.
-- Redis holds new, unprocessed bug reports and the queue.
-- Dramatiq workers do slow and AI work.
-- PostgreSQL is the system of record (SQLAlchemy 2.0 + psycopg 3, Alembic).
+- Request handlers validate, insert into PostgreSQL (`status=queued`), enqueue the report `id`, and return `202`.
+- PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic).
+- Redis is the Dramatiq broker only; it never holds report data.
+- Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
+- Planned layers: `api` -> `services` -> `ports` <- `adapters` -> `db`; `workers`, `models` (DTOs), `core` (config).
+- Full design and contracts: `openspec/changes/add-core-module/` (specs land in `openspec/specs/` on archive).
 - LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`).
 
 ## Runtime and infrastructure

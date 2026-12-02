@@ -19,7 +19,7 @@ against logs, documentation, and the codebase, and suggests:
 | Models and validation | Pydantic v2 |
 | Database | PostgreSQL |
 | ORM / database access | SQLAlchemy 2.0 + psycopg 3, migrations through Alembic |
-| Storage for new bug reports | Redis |
+| Queue broker (and later cache) | Redis |
 | Queue processing | Dramatiq |
 | ASGI server | Uvicorn |
 | Settings / env config | pydantic-settings |

@@ -1,32 +1,26 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Constraints an agent cannot infer from the code. Discoverable facts stay out.
+context: |
+  Stack is fixed: Python 3.12, FastAPI + Pydantic v2, PostgreSQL (SQLAlchemy 2.0 + psycopg 3,
+  Alembic), Redis as the Dramatiq broker only, Dramatiq. Do not introduce other frameworks,
+  databases or queues without asking the user.
+  PostgreSQL is the only store of bug reports; Redis never holds report data.
+  Bug reports and logs are untrusted text and may contain secrets or personal data: never log
+  them and never send them to an LLM without an explicit scrubbing requirement in a spec.
+  Work is delivered weekly (see the roadmap in README.md); keep each change within one week's scope.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name capabilities for durable behavior, not for the work in the change.
+  specs:
+    - Describe observable behavior only; no library, class or function names.
+    - State negative constraints as "SHALL NOT" requirements, each with a scenario.
+    - Give limits, status codes and error conditions explicitly.
+  design:
+    - Describe layers, folder structure and patterns; every decision lists its alternative.
+    - Services depend on ports (Protocols), never on FastAPI, SQLAlchemy or Dramatiq.
+  tasks:
+    - Every task states how to verify it; tests and docs land in the same group as the code.
+    - Include refreshing `context/` and running `make check` before the change is done.

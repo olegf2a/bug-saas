@@ -5,7 +5,7 @@ Basic rules for the AI Incident & Bug Triage service (see `README.md` and `AGENT
 ## Stack
 
 - Python >= 3.12, FastAPI + Pydantic v2, PostgreSQL (SQLAlchemy 2.0 + psycopg 3, migrations
-  through Alembic), Redis as the store for new bug reports, Dramatiq for queue processing,
+  through Alembic), Redis as the Dramatiq queue broker (and later a cache; never a store of reports), Dramatiq for queue processing,
   Uvicorn as the ASGI server, Docker / Docker Compose for local infrastructure.
 - Do not introduce other frameworks, databases or queues without asking the user.
 
@@ -23,7 +23,9 @@ Basic rules for the AI Incident & Bug Triage service (see `README.md` and `AGENT
 
 ## Data
 
-- PostgreSQL is the system of record; Redis holds new, unprocessed bug reports and the queue.
+- PostgreSQL is the only store of bug reports: a report is inserted (`status=queued`) before the
+  `202` response, and the queue message carries only the report `id`. Redis is the queue broker
+  (and later a cache); it never holds report data.
 - Access PostgreSQL through SQLAlchemy 2.0 + psycopg 3; change the schema only through Alembic
   migrations.
 - Do not send secrets or personal data from bug reports or logs to an LLM.
