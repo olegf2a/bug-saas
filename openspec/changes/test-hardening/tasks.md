@@ -36,10 +36,12 @@
 - [x] 4.2 For every surviving mutant, add the missing assert or test first, confirm it kills the mutant, then restore the code. Verify: re-run the survivor, now killed.
 - [x] 4.3 Optional: run `mutmut run` on `services/`, `models/` and `api/body_limit.py` outside pre-commit (not committed as a dependency). Record the Mutation Score and the remaining survivors in `mutation.md`; kill meaningful ones. Verify: score recorded before and after.
 
-## 5. Wrap-up
+## 5. CRAP gate and wrap-up
 
-- [ ] 5.1 Refresh `context/` (signatures, modules, conventions) and run `python3 $S/verify_context.py --root .` (must print `PASS`).
-- [ ] 5.2 Run `make check` and `make test-integration`. Verify: both pass.
+- [x] 5.0 CRAP metric (`CC^2 * (1 - coverage)^3 + CC`): add `scripts/crap.py` (radon for cyclomatic complexity, coverage.py JSON for per-function coverage over the unit tests; fails when any function in `src/app` exceeds 10) and a `repo: local` pre-push hook in `.pre-commit-config.yaml` with `radon` and `coverage` only in the hook's `additional_dependencies`. Verify: `make check` runs it and passes; a table of per-function CRAP is recorded in `report.md`; a deliberately complex untested function makes the hook fail (checked on a scratch copy).
+
+- [x] 5.1 Refresh `context/` (signatures, modules, conventions) and run `python3 $S/verify_context.py --root .` (must print `PASS`).
+- [x] 5.2 Run `make check` and `make test-integration`. Verify: both pass.
 
 ## 6. Delivery (pull request)
 

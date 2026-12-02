@@ -11,6 +11,7 @@ src/app/db/              SQLAlchemy 2.0 declarative base, `bug_reports` ORM tabl
 src/app/adapters/        implementations of ports (PostgreSQL repository)
 src/app/core/            configuration from environment variables (pydantic-settings)
 src/app/ports.py         Protocols implemented by adapters (ReportRepository)
+scripts/crap.py          CRAP gate: radon CC + unit-test line coverage per function, fails above 10 (pre-push hook `crap`)
 tests/                   pytest tests (FastAPI TestClient + fakes; see the rows below)
 alembic.ini              Alembic config at the repo root (`script_location = src/app/db/migrations`; URL comes from `DATABASE_URL`)
 requirements.txt         runtime dependencies

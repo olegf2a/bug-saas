@@ -129,3 +129,42 @@ After the fix, `max_examples=200`, `deadline=None`:
 - Hypothesis statistics (default seed): the NUL integration property and the unit property each ran
   `200 passing, 0 failing, 11 invalid` examples (invalid = filtered draws).
 - `make check`: all hooks passed (ruff check, ruff format, mypy, pytest).
+
+## CRAP
+
+`scripts/crap.py` (pre-push hook `crap`): CRAP = CC^2 * (1 - coverage)^3 + CC per function in `src/app`;
+CC from radon, line coverage of the unit tests from coverage.py; fails above 10.
+
+Top 15 of 32 functions (sorted by CRAP):
+
+| function | CC | coverage % | CRAP |
+|---|---|---|---|
+| `api/body_limit.py:BodySizeLimitMiddleware.__call__` | 6 | 100.0 | 6.00 |
+| `api/errors.py:validation_error_handler` | 5 | 100.0 | 5.00 |
+| `api/body_limit.py:limited_receive` | 4 | 100.0 | 4.00 |
+| `models/bug_report.py:BugReportCreate._reject_nul` | 3 | 100.0 | 3.00 |
+| `services/ingest.py:ingest` | 2 | 100.0 | 2.00 |
+| `main.py:lifespan` | 2 | 100.0 | 2.00 |
+| `api/bug_reports.py:read_bug_report` | 2 | 100.0 | 2.00 |
+| `api/bug_reports.py:create_bug_report` | 2 | 100.0 | 2.00 |
+| `api/body_limit.py:guarded_send` | 2 | 100.0 | 2.00 |
+| `adapters/pg_repository.py:_guarded` | 2 | 100.0 | 2.00 |
+| `adapters/pg_repository.py:PgReportRepository.get` | 2 | 100.0 | 2.00 |
+| `adapters/pg_repository.py:PgReportRepository._add` | 2 | 100.0 | 2.00 |
+| `db/session.py:get_session_factory` | 1 | 50.0 | 1.12 |
+| `db/session.py:get_engine` | 1 | 50.0 | 1.12 |
+| `services/retrieval.py:get_report` | 1 | 100.0 | 1.00 |
+
+Total: 32 functions; maximum CRAP 6.00 (`BodySizeLimitMiddleware.__call__`, CC 6, 100% covered). No
+function exceeds 10. Lowest coverage: `db/session.py` `get_engine` and `get_session_factory` (50%,
+CRAP 1.12).
+
+Gate proof (scratch copy): an untested function `tangled` with 12 nested ifs (CC 13, 6.7% covered)
+gives CRAP 150.40; `python scripts/crap.py` printed `FAIL: core/config.py:tangled CRAP 150.40 > 10`
+and exited 1.
+
+Independent re-check (second run, hook environment): real code: 32 functions, max CRAP 6.00, exit 0.
+With an untested `tangled()` (11 nested ifs) added to a scratch copy: `FAIL: services/retrieval.py:tangled
+CRAP 127.29 > 10`, exit 1. Note: `radon` and `coverage` are installed only in the pre-commit hook
+environment, so `scripts/crap.py` runs through `pre_commit run crap --all-files --hook-stage pre-push`
+(or `make check`), not from the plain `.venv`.
