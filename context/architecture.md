@@ -12,6 +12,7 @@
 
 - `GET /health` -> `app.api.health.health` -> `HealthResponse(status="ok")`.
 - `POST /bug-reports`: `BodySizeLimitMiddleware` (413 over 256 KB, before parsing) -> body validated as `BugReportCreate` (422) -> `ingest` (`add`, then `commit` if new) -> 202 (new) or 200 (duplicate) with `{id, status}`; `StorageUnavailable` -> 503. Reports stay `queued`; nothing is enqueued yet.
+- Startup: the `lifespan` in `app.main` calls `get_settings()` so a missing `DATABASE_URL` aborts startup; validation errors (422) are returned without the submitted input.
 - `GET /bug-reports/{report_id}` -> `get_report` -> 200, 404 if missing, 422 if not a UUID.
 - `get_repository` builds a `PgReportRepository` on a session from the lazy factory per request and closes it (rollback of anything uncommitted); tests override it with the fake.
 

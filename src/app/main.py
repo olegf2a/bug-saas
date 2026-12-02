@@ -1,11 +1,31 @@
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
-from app.api import bug_reports, health
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+
+from app.api import bug_reports, errors, health
 from app.api.body_limit import BodySizeLimitMiddleware
+from app.core.config import get_settings
 from app.ports import StorageUnavailable
 
-app = FastAPI(title="AI Incident & Bug Triage")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Fail fast on missing configuration; does not connect to the database."""
+    try:
+        get_settings()
+    except ValidationError:
+        raise RuntimeError(
+            "Invalid configuration: required environment variable DATABASE_URL is not set"
+        ) from None
+    yield
+
+
+app = FastAPI(title="AI Incident & Bug Triage", lifespan=lifespan)
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_exception_handler(StorageUnavailable, bug_reports.storage_unavailable_handler)
+app.add_exception_handler(RequestValidationError, errors.validation_error_handler)
 app.include_router(health.router)
 app.include_router(bug_reports.router)

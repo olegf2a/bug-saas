@@ -32,7 +32,8 @@ openspec/                OpenSpec config, specs and change proposals
 
 | Module | Responsibility |
 |---|---|
-| `app.main` | Creates `app`, adds `BodySizeLimitMiddleware`, registers the `StorageUnavailable` -> 503 handler, includes routers |
+| `app.api.errors` | `validation_error_handler`: 422 with only `loc`, `msg`, `type` per error (never `input`, `ctx`, `url`) |
+| `app.main` | Creates `app` with a `lifespan` that calls `get_settings()` (startup fails with a clear `RuntimeError` if `DATABASE_URL` is unset; no DB connection), adds `BodySizeLimitMiddleware`, registers the `StorageUnavailable` -> 503 handler, includes routers |
 | `app.api.bug_reports` | `router`: `POST /bug-reports` (202 new / 200 duplicate, returns `BugReportAccepted`), `GET /bug-reports/{report_id}` (200 / 404, malformed UUID 422); `get_repository` dependency (session per request, always closed); `storage_unavailable_handler` (503, no content) |
 | `app.api.body_limit` | `BodySizeLimitMiddleware`: pure ASGI, 413 above 256 KB by Content-Length or by counting streamed bytes, before the body is parsed |
 | `app.services.ingest` | `ingest(repo, report)`: `repo.add`, then `repo.commit()` only for a new report; returns `(BugReportRead, created)` |
@@ -51,4 +52,5 @@ openspec/                OpenSpec config, specs and change proposals
 | `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests (`calls` records `add`/`commit` order) |
 | `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
 | `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
+| `tests/test_errors_and_lifespan.py` | 422 does not echo input; lifespan fails/succeeds depending on `DATABASE_URL` |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

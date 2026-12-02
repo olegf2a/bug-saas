@@ -16,7 +16,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 0 |
 | `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 19 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 21 |
 | `PgReportRepository.commit` | `commit(self) -> None` | L88 | 6 |
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
@@ -46,6 +46,16 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `create_bug_report` | `create_bug_report(body: BugReportCreate, response: Response, repo: Repo) -> BugReportAccepted` | L51 | 0 |
 | `read_bug_report` | `read_bug_report(report_id: UUID, repo: Repo) -> BugReportRead` | L72 | 0 |
 
+## [`src/app/api/errors.py`](../src/app/api/errors.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `validation_error_handler` | `validation_error_handler(request: Request, exc: Exception) -> JSONResponse` | L10 | 0 |
+
+### Types & Interfaces
+- `type_alias _KEPT` (L7)
+
 ## [`src/app/api/health.py`](../src/app/api/health.py)
 
 ### Functions & Methods
@@ -61,7 +71,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_settings` | `get_settings() -> Settings` | L11 | 4 |
+| `get_settings` | `get_settings() -> Settings` | L11 | 5 |
 
 ## [`src/app/db/base.py`](../src/app/db/base.py)
 
@@ -98,6 +108,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `get_engine` | `get_engine() -> Engine` | L10 | 1 |
 | `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L16 | 1 |
 
+## [`src/app/main.py`](../src/app/main.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L15 | 1 |
+
 ## [`src/app/models/bug_report.py`](../src/app/models/bug_report.py)
 
 ### Classes
@@ -124,7 +141,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 20 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 22 |
 | `ReportRepository.commit` | `commit(self) -> None` | L25 | 6 |
 
 ## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
@@ -151,7 +168,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 0 |
 | `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 19 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 21 |
 | `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 6 |
 
 ## [`tests/test_bug_report_models.py`](../tests/test_bug_report_models.py)
@@ -210,7 +227,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L252 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L260 | 0 |
 | `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 5 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 20 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 22 |
 | `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
 
 ### Types & Interfaces
@@ -238,6 +255,26 @@ Quick-reference catalog of function and method signatures, arguments, and return
 
 ### Types & Interfaces
 - `type_alias _PG` (L8)
+
+## [`tests/test_errors_and_lifespan.py`](../tests/test_errors_and_lifespan.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `client` | `client() -> Iterator[TestClient]` | L18 | 0 |
+| `_payload` | `_payload() -> dict[str, object]` | L24 | 3 |
+| `test_422_does_not_echo_input` | `test_422_does_not_echo_input(client: TestClient) -> None` | L36 | 0 |
+| `test_422_keeps_loc_and_type` | `test_422_keeps_loc_and_type(client: TestClient) -> None` | L46 | 0 |
+| `test_422_cases_still_422` | `test_422_cases_still_422(client: TestClient) -> None` | L56 | 0 |
+| `test_openapi_still_documents_422` | `test_openapi_still_documents_422(client: TestClient) -> None` | L64 | 0 |
+| `_run_lifespan` | `_run_lifespan() -> None` | L69 | 2 |
+| `clean_settings` | `clean_settings() -> Iterator[None]` | L75 | 0 |
+| `test_lifespan_fails_without_database_url` | `test_lifespan_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L82 | 0 |
+| `test_lifespan_ok_with_database_url` | `test_lifespan_ok_with_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L90 | 0 |
+
+### Types & Interfaces
+- `type_alias SECRET_TITLE` (L13)
+- `type_alias SECRET_DESC` (L14)
 
 ## [`tests/test_fakes.py`](../tests/test_fakes.py)
 
@@ -286,7 +323,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_Result.one` | `one(self) -> BugReportRow` | L24 | 1 |
 | `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 0 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L40 | 1 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 20 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 22 |
 
 ### Types & Interfaces
 - `type_alias _PG` (L14)

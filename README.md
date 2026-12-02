@@ -62,8 +62,13 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 make install     # install runtime and dev dependencies
 make hooks       # install git hooks (pre-commit, pre-push)
+docker compose up -d db   # PostgreSQL for the bug report endpoints
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+alembic upgrade head      # create the bug_reports table
 python -m uvicorn app.main:app --app-dir src --reload
 ```
+
+`DATABASE_URL` is required: the app refuses to start without it (see `.env.example` for the sample).
 
 The API runs at <http://localhost:8000>:
 
@@ -85,14 +90,16 @@ docker compose up --build
 | db (PostgreSQL 17) | `localhost:5432` (`POSTGRES_PORT`) |
 | redis (Redis 7) | `localhost:6379` (`REDIS_PORT`) |
 
-The app gets `DATABASE_URL` and `REDIS_URL` from Compose; it does not use them yet (week 2).
+The app gets `DATABASE_URL` and `REDIS_URL` from Compose; `DATABASE_URL` is used for bug reports,
+`REDIS_URL` is not used yet. Run the migration from the host as shown in "Running locally"
+(`alembic upgrade head`; the image does not include `alembic.ini` yet).
 Stop with `docker compose down`; add `-v` to also delete the database and Redis data.
 
 To run only the app container:
 
 ```bash
 docker build -t bug-triage .
-docker run --rm -p 8000:8000 bug-triage
+docker run --rm -p 8000:8000 -e DATABASE_URL=<your PostgreSQL URL> bug-triage
 ```
 
 ## Development commands
