@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.models.bug_report import BugReportCreate, Kind, Source, Status
+from app.models.bug_report import BugReportCreate, BugReportRead, Kind, Source, Status
 from app.ports import StorageUnavailable
 from app.services.ingest import ingest
 from app.services.retrieval import get_report
@@ -21,6 +21,24 @@ def _create(
         occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
         external_id=external_id,
     )
+
+
+def test_ingest_returns_report_and_created_flag() -> None:
+    data = _create("BUG-7")
+    result = ingest(InMemoryReportRepository(), data)
+    assert isinstance(result, tuple)
+    stored, created = result
+    assert isinstance(stored, BugReportRead)
+    assert created is True
+    assert stored.kind is data.kind
+    assert stored.source is data.source
+    assert stored.title == data.title
+    assert stored.description == data.description
+    assert stored.severity == data.severity
+    assert stored.stack_trace == data.stack_trace
+    assert stored.external_id == data.external_id
+    assert stored.occurred_at == data.occurred_at
+    assert stored.status is Status.QUEUED
 
 
 def test_ingest_new_commits_after_add() -> None:

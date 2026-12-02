@@ -1,7 +1,7 @@
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 
 class Kind(StrEnum):
@@ -30,6 +30,16 @@ class BugReportCreate(BaseModel):
     severity: str | None = Field(default=None, max_length=50)
     stack_trace: str | None = Field(default=None, max_length=50000)
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
+
+    @field_validator(
+        "title", "description", "severity", "stack_trace", "external_id", mode="after"
+    )
+    @classmethod
+    def _reject_nul(cls, value: str | None) -> str | None:
+        # PostgreSQL text cannot hold U+0000; reject it at the boundary (422).
+        if value is not None and "\x00" in value:
+            raise ValueError("must not contain NUL characters")
+        return value
 
 
 class BugReportRead(BugReportCreate):

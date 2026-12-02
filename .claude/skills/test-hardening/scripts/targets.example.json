@@ -1,0 +1,121 @@
+{
+  "return_none": [
+    {
+      "label": "ingest",
+      "file": "src/app/services/ingest.py",
+      "qualname": "ingest"
+    },
+    {
+      "label": "get_report",
+      "file": "src/app/services/retrieval.py",
+      "qualname": "get_report"
+    },
+    {
+      "label": "create_bug_report",
+      "file": "src/app/api/bug_reports.py",
+      "qualname": "create_bug_report"
+    },
+    {
+      "label": "read_bug_report",
+      "file": "src/app/api/bug_reports.py",
+      "qualname": "read_bug_report"
+    },
+    {
+      "label": "get_repository",
+      "file": "src/app/api/bug_reports.py",
+      "qualname": "get_repository"
+    },
+    {
+      "label": "storage_unavailable_handler",
+      "file": "src/app/api/bug_reports.py",
+      "qualname": "storage_unavailable_handler"
+    },
+    {
+      "label": "Pg.add",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "PgReportRepository.add"
+    },
+    {
+      "label": "Pg._add",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "PgReportRepository._add"
+    },
+    {
+      "label": "Pg.get",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "PgReportRepository.get"
+    },
+    {
+      "label": "Pg.commit",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "PgReportRepository.commit"
+    },
+    {
+      "label": "_to_read",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "_to_read"
+    },
+    {
+      "label": "_guarded",
+      "file": "src/app/adapters/pg_repository.py",
+      "qualname": "_guarded"
+    },
+    {
+      "label": "health",
+      "file": "src/app/api/health.py",
+      "qualname": "health"
+    },
+    {
+      "label": "BodySizeLimit.__call__",
+      "file": "src/app/api/body_limit.py",
+      "qualname": "BodySizeLimitMiddleware.__call__"
+    },
+    {
+      "label": "BodySizeLimit._reject",
+      "file": "src/app/api/body_limit.py",
+      "qualname": "BodySizeLimitMiddleware._reject"
+    },
+    {
+      "label": "validation_error_handler",
+      "file": "src/app/api/errors.py",
+      "qualname": "validation_error_handler"
+    },
+    {
+      "label": "get_settings",
+      "file": "src/app/core/config.py",
+      "qualname": "get_settings"
+    }
+  ],
+  "text": [
+    {
+      "label": "_to_read: swap title/description",
+      "file": "src/app/adapters/pg_repository.py",
+      "old": "title=row.title,\n        description=row.description,",
+      "new": "title=row.description,\n        description=row.title,"
+    },
+    {
+      "label": "ingest: invert `if created`",
+      "file": "src/app/services/ingest.py",
+      "old": "if created:",
+      "new": "if not created:"
+    },
+    {
+      "label": "ingest: drop commit",
+      "file": "src/app/services/ingest.py",
+      "old": "        repo.commit()",
+      "new": "        pass"
+    },
+    {
+      "label": "get_repository: drop session.close()",
+      "file": "src/app/api/bug_reports.py",
+      "old": "        session.close()",
+      "new": "        pass"
+    },
+    {
+      "label": "duplicate lookup: drop source filter",
+      "file": "src/app/adapters/pg_repository.py",
+      "old": "BugReportRow.source == report.source.value,\n                BugReportRow.external_id",
+      "new": "BugReportRow.external_id"
+    }
+  ]
+}

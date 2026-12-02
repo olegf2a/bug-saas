@@ -1,4 +1,7 @@
 -r requirements.txt
 httpx2
 pytest
+hypothesis
+radon
+coverage
 pre-commit

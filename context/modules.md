@@ -11,13 +11,14 @@ src/app/db/              SQLAlchemy 2.0 declarative base, `bug_reports` ORM tabl
 src/app/adapters/        implementations of ports (PostgreSQL repository)
 src/app/core/            configuration from environment variables (pydantic-settings)
 src/app/ports.py         Protocols implemented by adapters (ReportRepository)
+scripts/crap.py          CRAP gate: radon CC + unit-test line coverage per function, fails above 10 (pre-push hook `crap`)
 tests/                   pytest tests (FastAPI TestClient + fakes; see the rows below)
 alembic.ini              Alembic config at the repo root (`script_location = src/app/db/migrations`; URL comes from `DATABASE_URL`)
 requirements.txt         runtime dependencies
-requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit); also includes `-r requirements.txt`
+requirements-dev.txt     dev dependencies (pytest, httpx2, hypothesis, radon, coverage, pre-commit); also includes `-r requirements.txt`
 pyproject.toml           project metadata, pytest and mypy config
 .pre-commit-config.yaml  all linters/checkers (ruff, mypy, pre-commit-hooks, pytest on push)
-Makefile                 entry point for install / lint / typecheck / test / test-integration / check
+Makefile                 entry point for install / lint / typecheck / test / test-integration / crap / check
 Dockerfile               container image for the app (uvicorn on port 8000)
 docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
 .env.example             sample values for .env: Compose credentials, host ports and `DATABASE_URL`; the app does not read `.env` (export `DATABASE_URL` in the shell; Compose uses `.env` only for substitution)
@@ -41,7 +42,7 @@ openspec/                OpenSpec config, specs and change proposals
 | `app.api.health` | `router` with `GET /health`, handled by `health()`, returns `HealthResponse` |
 | `app.models.health` | `HealthResponse` schema: `status: Literal["ok"]` |
 | `app.core.config` | `Settings` (pydantic-settings, required `database_url` from `DATABASE_URL`) and cached `get_settings()` |
-| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields), `BugReportRead` (`occurred_at` and `created_at` are timezone-aware) and `BugReportAccepted` (`id`, `status`) |
+| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields and NUL characters in the five text fields), `BugReportRead` (`occurred_at` and `created_at` are timezone-aware) and `BugReportAccepted` (`id`, `status`) |
 | `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`), `get()` and `commit()`; `StorageUnavailable` domain exception |
 | `app.db.base` | `Base` (SQLAlchemy `DeclarativeBase`) |
 | `app.db.models` | `BugReportRow`: ORM table `bug_reports` (strings for kind/source/status, TIMESTAMPTZ timestamps, unique `(source, external_id)`, index on `created_at`); not imported outside `db/` and `adapters/` (except `tests/test_pg_repository.py`) |
@@ -51,7 +52,12 @@ openspec/                OpenSpec config, specs and change proposals
 | `tests/test_health.py` | Test for `GET /health` |
 | `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests (`calls` records `add`/`commit` order) |
 | `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
-| `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
+| `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository results (type and fields, no SQL text) against a stub `Session` (no database) |
+| `tests/test_get_repository.py` | `get_repository`: yields a `PgReportRepository` on the session and closes it after use, on `close()` and on a thrown error |
+| `tests/conftest.py`, `tests/strategies.py`, `tests/test_properties.py` | Hypothesis profiles and strategies (valid `BugReportCreate` with arbitrary Unicode, NUL optional); unit properties on the in-memory fake and the API: JSON and ingest/get roundtrip, ingest idempotence, `f(f(x)) == f(x)` over POST then GET, field bounds 0..10^6 (accepted unchanged or `ValidationError`; API never 5xx, no echoed input) |
+| `tests/test_nul_regression.py` | Pinned regression for the NUL gap found by Hypothesis (`description="\x00"`): each text field gives 422, nothing stored, no echoed input |
+| `tests/test_body_limit.py` | `BodySizeLimitMiddleware` driven directly over ASGI: declared length at and over the limit, rejection before the app runs, unparsable length, streamed bytes, 413 response shape, default 256 KiB limit, non-HTTP pass-through |
+| `tests/integration/test_properties_pg.py` | Roundtrip and `f(f(x)) == f(x)` properties on real PostgreSQL; the NUL-allowed variant expects 422 and nothing stored for a NUL, the roundtrip otherwise |
 | `tests/integration/conftest.py`, `tests/integration/test_postgres.py` | `integration`-marked tests on real PostgreSQL in a temporary schema: POST/GET round trip, idempotency, concurrent duplicates, migration objects, NUL-in-title gap (500) |
 | `tests/test_errors_and_lifespan.py` | 422 does not echo input; lifespan fails/succeeds depending on `DATABASE_URL` |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |
