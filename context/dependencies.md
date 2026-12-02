@@ -2,16 +2,21 @@
 
 ## Internal imports
 
-- `app.main` -> `app.api.health`
+- `app.main` -> `app.api.bug_reports`, `app.api.health`, `app.api.body_limit`, `app.ports`
+- `app.api.bug_reports` -> `app.adapters.pg_repository`, `app.db.session`, `app.models.bug_report`, `app.ports`, `app.services.ingest`, `app.services.retrieval`
+- `app.services.ingest`, `app.services.retrieval` -> `app.models.bug_report`, `app.ports`
 - `app.api.health` -> `app.models.health`
 - `app.ports` -> `app.models.bug_report`
 - `app.db.models` -> `app.db.base`
 - `app.db.session` -> `app.core.config`
 - `app.db.migrations.env` -> `app.core.config`, `app.db.base`, `app.db.models`
-- `app.adapters.pg_repository` -> `app.db.models`, `app.models.bug_report`
+- `app.adapters.pg_repository` -> `app.db.models`, `app.models.bug_report`, `app.ports`
 - `tests/test_db_models.py` -> `app.db.base`
 - `tests/test_pg_repository.py` -> `app.adapters.pg_repository`, `app.db.models`, `app.models.bug_report`
 - `tests/test_health.py` -> `app.main`
+- `tests/test_bug_reports_api.py` -> `app.api.bug_reports`, `app.main`, `app.models.bug_report`, `app.ports`, `tests.fakes`
+- `tests/test_services.py` -> `app.models.bug_report`, `app.services.*`, `tests.fakes`
+- `tests/test_pg_storage_errors.py` -> `app.adapters.pg_repository`, `app.models.bug_report`, `app.ports`
 - `tests/fakes.py` -> `app.models.bug_report`
 - `tests/test_fakes.py` -> `app.models.bug_report`, `app.ports`, `tests.fakes`
 - `tests/test_bug_report_models.py` -> `app.models.bug_report`

@@ -8,8 +8,10 @@ class InMemoryReportRepository:
     def __init__(self) -> None:
         self._by_id: dict[UUID, BugReportRead] = {}
         self._by_external: dict[tuple[str, str], UUID] = {}
+        self.calls: list[str] = []
 
     def add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
+        self.calls.append("add")
         if report.external_id is not None:
             key = (report.source.value, report.external_id)
             existing_id = self._by_external.get(key)
@@ -28,3 +30,6 @@ class InMemoryReportRepository:
 
     def get(self, report_id: UUID) -> BugReportRead | None:
         return self._by_id.get(report_id)
+
+    def commit(self) -> None:
+        self.calls.append("commit")

@@ -1,11 +1,25 @@
+from collections.abc import Callable
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import InterfaceError, InternalError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.db.models import BugReportRow
 from app.models.bug_report import BugReportCreate, BugReportRead, Kind, Source, Status
+from app.ports import StorageUnavailable
+
+
+def _guarded[T](call: Callable[[], T]) -> T:
+    """Run a database call, translating driver errors into StorageUnavailable.
+
+    The original error is not chained: its text may contain SQL parameters (report content).
+    """
+    try:
+        return call()
+    except (OperationalError, InterfaceError, InternalError):
+        raise StorageUnavailable("report storage failed") from None
 
 
 def _to_read(row: BugReportRow) -> BugReportRead:
@@ -25,15 +39,20 @@ def _to_read(row: BugReportRow) -> BugReportRead:
 
 
 class PgReportRepository:
-    """ReportRepository on PostgreSQL. The caller owns the transaction: it commits the session.
+    """ReportRepository on PostgreSQL.
 
-    Database errors propagate unchanged.
+    The repository never commits on its own: `commit()` does, called by the ingest service.
+    Connectivity errors (OperationalError, InterfaceError, InternalError) become
+    StorageUnavailable; DataError, IntegrityError and the like propagate unchanged.
     """
 
     def __init__(self, session: Session) -> None:
         self._session = session
 
     def add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
+        return _guarded(lambda: self._add(report))
+
+    def _add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
         stmt = (
             insert(BugReportRow)
             .values(
@@ -63,5 +82,8 @@ class PgReportRepository:
         return _to_read(existing), False
 
     def get(self, report_id: UUID) -> BugReportRead | None:
-        row = self._session.get(BugReportRow, report_id)
+        row = _guarded(lambda: self._session.get(BugReportRow, report_id))
         return _to_read(row) if row is not None else None
+
+    def commit(self) -> None:
+        _guarded(self._session.commit)

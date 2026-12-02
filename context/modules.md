@@ -32,19 +32,23 @@ openspec/                OpenSpec config, specs and change proposals
 
 | Module | Responsibility |
 |---|---|
-| `app.main` | Creates `app` and includes routers |
+| `app.main` | Creates `app`, adds `BodySizeLimitMiddleware`, registers the `StorageUnavailable` -> 503 handler, includes routers |
+| `app.api.bug_reports` | `router`: `POST /bug-reports` (202 new / 200 duplicate, returns `BugReportAccepted`), `GET /bug-reports/{report_id}` (200 / 404, malformed UUID 422); `get_repository` dependency (session per request, always closed); `storage_unavailable_handler` (503, no content) |
+| `app.api.body_limit` | `BodySizeLimitMiddleware`: pure ASGI, 413 above 256 KB by Content-Length or by counting streamed bytes, before the body is parsed |
+| `app.services.ingest` | `ingest(repo, report)`: `repo.add`, then `repo.commit()` only for a new report; returns `(BugReportRead, created)` |
+| `app.services.retrieval` | `get_report(repo, report_id)`: read-only lookup |
 | `app.api.health` | `router` with `GET /health`, handled by `health()`, returns `HealthResponse` |
 | `app.models.health` | `HealthResponse` schema: `status: Literal["ok"]` |
 | `app.core.config` | `Settings` (pydantic-settings, required `database_url` from `DATABASE_URL`) and cached `get_settings()` |
-| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields) and `BugReportRead` |
-| `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`) and `get()` |
+| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields), `BugReportRead` and `BugReportAccepted` (`id`, `status`) |
+| `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`), `get()` and `commit()`; `StorageUnavailable` domain exception |
 | `app.db.base` | `Base` (SQLAlchemy `DeclarativeBase`) |
 | `app.db.models` | `BugReportRow`: ORM table `bug_reports` (strings for kind/source/status, TIMESTAMPTZ timestamps, unique `(source, external_id)`, index on `created_at`); not imported outside `db/` and `adapters/` |
 | `app.db.session` | `get_engine()` and `get_session_factory()`: created lazily and cached, so importing needs no `DATABASE_URL` |
 | `app.db.migrations` | Alembic `env.py` (offline and online, URL from settings) and `versions/0001_create_bug_reports.py` |
-| `app.adapters.pg_repository` | `PgReportRepository(session)`: `ReportRepository` on PostgreSQL; `add()` uses `INSERT ... ON CONFLICT (source, external_id) DO NOTHING RETURNING`, then selects the existing row; the caller commits |
-| `app.services` | Business logic package (empty) |
+| `app.adapters.pg_repository` | `PgReportRepository(session)`: `ReportRepository` on PostgreSQL; `add()` uses `INSERT ... ON CONFLICT (source, external_id) DO NOTHING RETURNING`, then selects the existing row; `commit()` commits the session; connectivity errors (`OperationalError`, `InterfaceError`, `InternalError`) become `StorageUnavailable`, other DB errors propagate |
 | `tests/test_health.py` | Test for `GET /health` |
-| `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests |
+| `tests/fakes.py` | `InMemoryReportRepository`, fake of `ReportRepository` for unit tests (`calls` records `add`/`commit` order) |
+| `tests/test_bug_reports_api.py`, `tests/test_services.py`, `tests/test_pg_storage_errors.py` | Endpoint scenarios (TestClient + fake via `dependency_overrides`), service tests, and error translation in the Pg adapter |
 | `tests/test_db_models.py`, `tests/test_pg_repository.py` | ORM metadata checks and repository statements against a stub `Session` (no database) |
 | `tests/test_config.py`, `tests/test_bug_report_models.py`, `tests/test_fakes.py` | Tests for settings, DTO limits and the fake repository |

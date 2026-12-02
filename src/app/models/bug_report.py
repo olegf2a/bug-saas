@@ -37,3 +37,8 @@ class BugReportRead(BugReportCreate):
     id: UUID
     status: Status
     created_at: datetime
+
+
+class BugReportAccepted(BaseModel):
+    id: UUID
+    status: Status

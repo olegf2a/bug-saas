@@ -30,8 +30,8 @@ is added; ORM classes are not imported outside `db/` and `adapters/`.
 
 ### 3. Service and endpoints
 
-- [ ] 3.1 Implement the ingest service (insert, return the existing id on conflict, no duplicate rows) and the retrieval service; verify unit tests with the fake for `202`, `200` duplicate, no `external_id`, and not found
-- [ ] 3.2 Add the `POST /bug-reports` and `GET /bug-reports/{id}` routers with `413`/`422`/`404`/`503` mapping and the body-size limit, and register them in `main.py`; verify `TestClient` tests for every scenario in the two specs and that logs contain no report text
+- [x] 3.1 Implement the ingest service (insert, return the existing id on conflict, no duplicate rows) and the retrieval service; verify unit tests with the fake for `202`, `200` duplicate, no `external_id`, and not found
+- [x] 3.2 Add the `POST /bug-reports` and `GET /bug-reports/{id}` routers with `413`/`422`/`404`/`503` mapping and the body-size limit, and register them in `main.py`; verify `TestClient` tests for every scenario in the two specs and that logs contain no report text
 
 ### 4. Integration tests, CI, documentation
 

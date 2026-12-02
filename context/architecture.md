@@ -3,22 +3,25 @@
 ## Layers
 
 - `api/`: HTTP layer (FastAPI routers).
-- `services/`: business logic, independent of HTTP and storage (empty so far).
+- `services/`: business logic (`ingest`, `retrieval`), depends only on the `ReportRepository` port; no FastAPI or SQLAlchemy.
 - `models/`: Pydantic v2 schemas.
 - `db/`: SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
-- `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes. Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session` and does not commit; the caller owns the transaction.
+- `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes. Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session`; it never commits by itself, the ingest service calls `repo.commit()` through the port before the response. `PgReportRepository` raises `StorageUnavailable` on driver errors; the API maps it to 503.
 
 ## Current data flow
 
-`GET /health` -> `app.api.health.health` -> `HealthResponse(status="ok")`.
+- `GET /health` -> `app.api.health.health` -> `HealthResponse(status="ok")`.
+- `POST /bug-reports`: `BodySizeLimitMiddleware` (413 over 256 KB, before parsing) -> body validated as `BugReportCreate` (422) -> `ingest` (`add`, then `commit` if new) -> 202 (new) or 200 (duplicate) with `{id, status}`; `StorageUnavailable` -> 503. Reports stay `queued`; nothing is enqueued yet.
+- `GET /bug-reports/{report_id}` -> `get_report` -> 200, 404 if missing, 422 if not a UUID.
+- `get_repository` builds a `PgReportRepository` on a session from the lazy factory per request and closes it (rollback of anything uncommitted); tests override it with the fake.
 
 ## Planned (not implemented)
 
-- Request handlers validate, insert into PostgreSQL (`status=queued`), enqueue the report `id`, and return `202`.
+- After the insert, enqueue the report `id` (slice 2).
 - PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic).
 - Redis is the Dramatiq broker only; it never holds report data.
 - Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
-- Planned layers still missing: `workers`; wiring of `adapters` into services and routes.
+- Planned layers still missing: `workers`.
 - Full design and contracts: `openspec/changes/add-core-module/` (specs land in `openspec/specs/` on archive).
 - LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`).
 
