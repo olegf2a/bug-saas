@@ -117,3 +117,31 @@ def test_read_model_adds_server_fields() -> None:
         created_at=datetime.now(UTC),
     )
     assert read.status is Status.QUEUED
+
+
+@pytest.mark.parametrize(
+    ("created_at", "valid"),
+    [
+        (datetime(2026, 1, 2), False),
+        (datetime(2026, 1, 2, tzinfo=UTC), True),
+        (datetime.fromisoformat("2026-01-02T00:00:00+02:00"), True),
+    ],
+)
+def test_read_created_at_must_be_timezone_aware(
+    created_at: datetime, valid: bool
+) -> None:
+    kwargs: dict[str, Any] = {
+        "id": uuid4(),
+        "kind": Kind.BUG,
+        "source": Source.SENTRY,
+        "title": "t",
+        "description": "d",
+        "occurred_at": datetime(2026, 1, 1, tzinfo=UTC),
+        "status": Status.QUEUED,
+        "created_at": created_at,
+    }
+    if valid:
+        assert BugReportRead(**kwargs).created_at == created_at
+    else:
+        with pytest.raises(ValidationError):
+            BugReportRead(**kwargs)

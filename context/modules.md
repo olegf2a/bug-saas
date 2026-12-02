@@ -41,7 +41,7 @@ openspec/                OpenSpec config, specs and change proposals
 | `app.api.health` | `router` with `GET /health`, handled by `health()`, returns `HealthResponse` |
 | `app.models.health` | `HealthResponse` schema: `status: Literal["ok"]` |
 | `app.core.config` | `Settings` (pydantic-settings, required `database_url` from `DATABASE_URL`) and cached `get_settings()` |
-| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields), `BugReportRead` and `BugReportAccepted` (`id`, `status`) |
+| `app.models.bug_report` | Enums `Kind`, `Source`, `Status`; DTOs `BugReportCreate` (validated ingest body, rejects unknown fields), `BugReportRead` (`occurred_at` and `created_at` are timezone-aware) and `BugReportAccepted` (`id`, `status`) |
 | `app.ports` | `ReportRepository` Protocol: `add()` (idempotent on `(source, external_id)`), `get()` and `commit()`; `StorageUnavailable` domain exception |
 | `app.db.base` | `Base` (SQLAlchemy `DeclarativeBase`) |
 | `app.db.models` | `BugReportRow`: ORM table `bug_reports` (strings for kind/source/status, TIMESTAMPTZ timestamps, unique `(source, external_id)`, index on `created_at`); not imported outside `db/` and `adapters/` (except `tests/test_pg_repository.py`) |

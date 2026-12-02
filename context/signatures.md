@@ -118,12 +118,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/models/bug_report.py`](../src/app/models/bug_report.py)
 
 ### Classes
-- **`class Kind`** (L8)
-- **`class Source`** (L13)
-- **`class Status`** (L19)
-- **`class BugReportCreate`** (L23)
-- **`class BugReportRead`** (L36)
-- **`class BugReportAccepted`** (L42)
+- **`class Kind`** (L7)
+- **`class Source`** (L12)
+- **`class Status`** (L18)
+- **`class BugReportCreate`** (L22)
+- **`class BugReportRead`** (L35)
+- **`class BugReportAccepted`** (L41)
 
 ## [`src/app/models/health.py`](../src/app/models/health.py)
 
@@ -218,6 +218,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_non_utc_offset_accepted` | `test_non_utc_offset_accepted() -> None` | L84 | 0 |
 | `test_invalid_payloads_rejected` | `test_invalid_payloads_rejected(overrides: dict[str, Any]) -> None` | L107 | 0 |
 | `test_read_model_adds_server_fields` | `test_read_model_adds_server_fields() -> None` | L112 | 0 |
+| `test_read_created_at_must_be_timezone_aware` | `test_read_created_at_must_be_timezone_aware(created_at: datetime, valid: bool) -> None` | L130 | 0 |
 
 ## [`tests/test_bug_reports_api.py`](../tests/test_bug_reports_api.py)
 

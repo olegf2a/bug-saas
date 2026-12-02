@@ -1,4 +1,3 @@
-from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
@@ -36,7 +35,7 @@ class BugReportCreate(BaseModel):
 class BugReportRead(BugReportCreate):
     id: UUID
     status: Status
-    created_at: datetime
+    created_at: AwareDatetime
 
 
 class BugReportAccepted(BaseModel):
