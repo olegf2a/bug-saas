@@ -15,10 +15,10 @@ scripts/crap.py          CRAP gate: radon CC + unit-test line coverage per funct
 tests/                   pytest tests (FastAPI TestClient + fakes; see the rows below)
 alembic.ini              Alembic config at the repo root (`script_location = src/app/db/migrations`; URL comes from `DATABASE_URL`)
 requirements.txt         runtime dependencies
-requirements-dev.txt     dev dependencies (pytest, httpx2, pre-commit); also includes `-r requirements.txt`
+requirements-dev.txt     dev dependencies (pytest, httpx2, hypothesis, radon, coverage, pre-commit); also includes `-r requirements.txt`
 pyproject.toml           project metadata, pytest and mypy config
 .pre-commit-config.yaml  all linters/checkers (ruff, mypy, pre-commit-hooks, pytest on push)
-Makefile                 entry point for install / lint / typecheck / test / test-integration / check
+Makefile                 entry point for install / lint / typecheck / test / test-integration / crap / check
 Dockerfile               container image for the app (uvicorn on port 8000)
 docker-compose.yml       app + PostgreSQL + Redis for local development (project name bug-triage)
 .env.example             sample values for .env: Compose credentials, host ports and `DATABASE_URL`; the app does not read `.env` (export `DATABASE_URL` in the shell; Compose uses `.env` only for substitution)

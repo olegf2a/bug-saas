@@ -66,5 +66,8 @@ Basic rules for the AI Incident & Bug Triage service (see `README.md` and `AGENT
      ```bash
      python3 $S/verify_context.py --root .
      ```
+- After creating or changing code in `src/app/`, run `make crap` (CRAP = CC^2 * (1 - coverage)^3 + CC per
+  function, unit-test line coverage, must stay <= 10). If a function exceeds 10, add tests or reduce its
+  complexity before reporting the task as done; do not raise the threshold.
 - Run `make check` before reporting a task as done.
 - Work on a feature branch; keep commits small and focused.
