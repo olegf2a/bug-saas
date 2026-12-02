@@ -67,11 +67,53 @@ def test_valid_report_accepted(
     assert repo.get(UUID(data["id"])) is not None
 
 
-def test_commit_happened_before_response(
-    client: TestClient, repo: InMemoryReportRepository
+class _EventRepository(InMemoryReportRepository):
+    """Fake that records commit() into a list shared with the ASGI wrapper."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__()
+        self.events = events
+
+    def commit(self) -> None:
+        super().commit()
+        self.events.append("commit")
+
+
+def _recording_client(events: list[str], repo: InMemoryReportRepository) -> TestClient:
+    """Client whose ASGI wrapper appends "response.start" when the response begins."""
+
+    async def wrapper(scope: Any, receive: Any, send: Any) -> None:
+        async def recording_send(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                events.append("response.start")
+            await send(message)
+
+        await app(scope, receive, recording_send)
+
+    app.dependency_overrides[get_repository] = lambda: repo
+    return TestClient(wrapper)
+
+
+def test_commit_runs_before_response_starts(repo: InMemoryReportRepository) -> None:
+    events: list[str] = []
+    client = _recording_client(events, _EventRepository(events))
+    response = client.post("/bug-reports", json=_body())
+    assert response.status_code == 202
+    assert events == ["commit", "response.start"]
+
+
+def test_duplicate_has_no_commit_before_response(
+    repo: InMemoryReportRepository,
 ) -> None:
-    client.post("/bug-reports", json=_body())
-    assert repo.calls == ["add", "commit"]
+    events: list[str] = []
+    client = _recording_client(events, _EventRepository(events))
+    assert (
+        client.post("/bug-reports", json=_body(external_id="BUG-7")).status_code == 202
+    )
+    events.clear()
+    response = client.post("/bug-reports", json=_body(external_id="BUG-7"))
+    assert response.status_code == 200
+    assert events == ["response.start"]
 
 
 def test_client_supplied_id_rejected(

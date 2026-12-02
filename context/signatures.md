@@ -13,11 +13,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_guarded` | `_guarded(call: Callable[[], T]) -> T` | L14 | 3 |
 | `_to_read` | `_to_read(row: BugReportRow) -> BugReportRead` | L25 | 2 |
-| `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 0 |
+| `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
 | `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
 | `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 21 |
-| `PgReportRepository.commit` | `commit(self) -> None` | L88 | 6 |
+| `PgReportRepository.commit` | `commit(self) -> None` | L88 | 7 |
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
 
@@ -28,7 +28,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `BodySizeLimitMiddleware.__init__` | `__init__(self, app: ASGIApp, max_bytes: int) -> None` | L15 | 0 |
+| `BodySizeLimitMiddleware.__init__` | `__init__(self, app: ASGIApp, max_bytes: int) -> None` | L15 | 1 |
 | `BodySizeLimitMiddleware.__call__` | `__call__(self, scope: Scope, receive: Receive, send: Send) -> None` | L19 | 0 |
 | `BodySizeLimitMiddleware._reject` | `_reject(self, send: Send) -> None` | L57 | 1 |
 
@@ -142,7 +142,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
 | `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 22 |
-| `ReportRepository.commit` | `commit(self) -> None` | L25 | 6 |
+| `ReportRepository.commit` | `commit(self) -> None` | L25 | 7 |
 
 ## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
 
@@ -166,10 +166,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 0 |
+| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 1 |
 | `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
 | `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 21 |
-| `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 6 |
+| `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 7 |
 
 ## [`tests/test_bug_report_models.py`](../tests/test_bug_report_models.py)
 
@@ -196,39 +196,45 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - **`class CommitFailingRepository`** (L19)
 - **`class GetFailingRepository`** (L25)
 - **`class FailingRepository`** (L30)
+- **`class _EventRepository`** (L70)
+  *Fake that records commit() into a list shared with the ASGI wrapper.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L36 | 0 |
 | `client` | `client(repo: InMemoryReportRepository) -> TestClient` | L44 | 0 |
-| `_body` | `_body() -> dict[str, Any]` | L48 | 16 |
+| `_body` | `_body() -> dict[str, Any]` | L48 | 17 |
 | `test_valid_report_accepted` | `test_valid_report_accepted(client: TestClient, repo: InMemoryReportRepository) -> None` | L60 | 0 |
-| `test_commit_happened_before_response` | `test_commit_happened_before_response(client: TestClient, repo: InMemoryReportRepository) -> None` | L70 | 0 |
-| `test_client_supplied_id_rejected` | `test_client_supplied_id_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L77 | 0 |
-| `test_oversized_title_rejected` | `test_oversized_title_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L85 | 0 |
-| `test_unknown_source_rejected` | `test_unknown_source_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L93 | 0 |
-| `test_oversized_body_with_content_length` | `test_oversized_body_with_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L100 | 0 |
-| `test_oversized_body_without_content_length` | `test_oversized_body_without_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L108 | 0 |
-| `_sized_body` | `_sized_body(size: int) -> bytes` | L122 | 2 |
-| `test_body_exactly_at_limit_accepted` | `test_body_exactly_at_limit_accepted(client: TestClient) -> None` | L130 | 0 |
-| `test_body_one_byte_over_limit_rejected` | `test_body_one_byte_over_limit_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L139 | 0 |
-| `test_external_id_bounds` | `test_external_id_bounds(client: TestClient, repo: InMemoryReportRepository, external_id: str, status: int) -> None` | L154 | 0 |
-| `test_duplicate_returns_200_with_original_id` | `test_duplicate_returns_200_with_original_id(client: TestClient, repo: InMemoryReportRepository) -> None` | L164 | 0 |
-| `test_same_external_id_other_source_is_new` | `test_same_external_id_other_source_is_new(client: TestClient) -> None` | L175 | 0 |
-| `test_no_external_id_twice_creates_two` | `test_no_external_id_twice_creates_two(client: TestClient) -> None` | L184 | 0 |
-| `test_storage_failure_returns_503_without_leak` | `test_storage_failure_returns_503_without_leak() -> None` | L191 | 0 |
-| `test_commit_failure_returns_503_not_202` | `test_commit_failure_returns_503_not_202() -> None` | L202 | 0 |
-| `test_get_storage_failure_returns_503` | `test_get_storage_failure_returns_503() -> None` | L215 | 0 |
-| `test_get_existing` | `test_get_existing(client: TestClient) -> None` | L225 | 0 |
-| `test_get_unknown_404` | `test_get_unknown_404(client: TestClient) -> None` | L235 | 0 |
-| `test_get_malformed_id_422` | `test_get_malformed_id_422(client: TestClient) -> None` | L239 | 0 |
-| `test_get_is_read_only` | `test_get_is_read_only(client: TestClient, repo: InMemoryReportRepository) -> None` | L243 | 0 |
-| `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L252 | 0 |
-| `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L260 | 0 |
-| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 5 |
+| `_recording_client` | `_recording_client(events: list[str], repo: InMemoryReportRepository) -> TestClient` | L82 | 2 |
+| `test_commit_runs_before_response_starts` | `test_commit_runs_before_response_starts(repo: InMemoryReportRepository) -> None` | L97 | 0 |
+| `test_duplicate_has_no_commit_before_response` | `test_duplicate_has_no_commit_before_response(repo: InMemoryReportRepository) -> None` | L105 | 0 |
+| `test_client_supplied_id_rejected` | `test_client_supplied_id_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L119 | 0 |
+| `test_oversized_title_rejected` | `test_oversized_title_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L127 | 0 |
+| `test_unknown_source_rejected` | `test_unknown_source_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L135 | 0 |
+| `test_oversized_body_with_content_length` | `test_oversized_body_with_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L142 | 0 |
+| `test_oversized_body_without_content_length` | `test_oversized_body_without_content_length(client: TestClient, repo: InMemoryReportRepository) -> None` | L150 | 0 |
+| `_sized_body` | `_sized_body(size: int) -> bytes` | L164 | 2 |
+| `test_body_exactly_at_limit_accepted` | `test_body_exactly_at_limit_accepted(client: TestClient) -> None` | L172 | 0 |
+| `test_body_one_byte_over_limit_rejected` | `test_body_one_byte_over_limit_rejected(client: TestClient, repo: InMemoryReportRepository) -> None` | L181 | 0 |
+| `test_external_id_bounds` | `test_external_id_bounds(client: TestClient, repo: InMemoryReportRepository, external_id: str, status: int) -> None` | L196 | 0 |
+| `test_duplicate_returns_200_with_original_id` | `test_duplicate_returns_200_with_original_id(client: TestClient, repo: InMemoryReportRepository) -> None` | L206 | 0 |
+| `test_same_external_id_other_source_is_new` | `test_same_external_id_other_source_is_new(client: TestClient) -> None` | L217 | 0 |
+| `test_no_external_id_twice_creates_two` | `test_no_external_id_twice_creates_two(client: TestClient) -> None` | L226 | 0 |
+| `test_storage_failure_returns_503_without_leak` | `test_storage_failure_returns_503_without_leak() -> None` | L233 | 0 |
+| `test_commit_failure_returns_503_not_202` | `test_commit_failure_returns_503_not_202() -> None` | L244 | 0 |
+| `test_get_storage_failure_returns_503` | `test_get_storage_failure_returns_503() -> None` | L257 | 0 |
+| `test_get_existing` | `test_get_existing(client: TestClient) -> None` | L267 | 0 |
+| `test_get_unknown_404` | `test_get_unknown_404(client: TestClient) -> None` | L277 | 0 |
+| `test_get_malformed_id_422` | `test_get_malformed_id_422(client: TestClient) -> None` | L281 | 0 |
+| `test_get_is_read_only` | `test_get_is_read_only(client: TestClient, repo: InMemoryReportRepository) -> None` | L285 | 0 |
+| `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
+| `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
+| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 6 |
 | `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 22 |
 | `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
+| `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
+| `_EventRepository.commit` | `commit(self) -> None` | L77 | 6 |
 
 ### Types & Interfaces
 - `type_alias TITLE` (L16)
@@ -318,10 +324,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L136 | 0 |
 | `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L148 | 0 |
 | `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L161 | 0 |
-| `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L18 | 0 |
+| `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L18 | 1 |
 | `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L21 | 1 |
 | `_Result.one` | `one(self) -> BugReportRow` | L24 | 1 |
-| `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 0 |
+| `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L33 | 1 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L40 | 1 |
 | `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L44 | 22 |
 
