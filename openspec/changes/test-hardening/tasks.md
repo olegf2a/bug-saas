@@ -26,15 +26,15 @@
 
 ## 4. Mutation check
 
-- [ ] 4.1 Manual mutant gate. Apply each mutant to the real file one at a time, run `make test` (the command from `AGENTS.md`), require a failure, then undo it (`git diff` empty between mutants). Mutants:
+- [x] 4.1 Manual mutant gate. Apply each mutant to the real file one at a time, run `make test` (the command from `AGENTS.md`), require a failure, then undo it (`git diff` empty between mutants). Mutants:
   - `body_limit.py`: `declared > self.max_bytes` to `>=`; `received > self.max_bytes` to `>=`; `MAX_BODY_BYTES` 256 to 255 KB.
   - `models/bug_report.py`: `title` `max_length` 200 to 201; `min_length=1` to `0`; `external_id` `max_length` 255 to 256; `description` 20000 to 20001.
   - `services/ingest.py`: `if created:` to `if not created:`; remove `repo.commit()`.
   - `api/bug_reports.py`: remove `response.status_code = 200` for duplicates; `404` to `200` for a missing report.
   - `adapters/pg_repository.py`: swap `title` and `description` in `_to_read`; drop the `source` filter in the duplicate lookup; remove `session.close()` in `get_repository`.
   Verify: a table in `mutation.md` (mutant, file, killed by which test, or SURVIVED).
-- [ ] 4.2 For every surviving mutant, add the missing assert or test first, confirm it kills the mutant, then restore the code. Verify: re-run the survivor, now killed.
-- [ ] 4.3 Optional: run `mutmut run` on `services/`, `models/` and `api/body_limit.py` outside pre-commit (not committed as a dependency). Record the Mutation Score and the remaining survivors in `mutation.md`; kill meaningful ones. Verify: score recorded before and after.
+- [x] 4.2 For every surviving mutant, add the missing assert or test first, confirm it kills the mutant, then restore the code. Verify: re-run the survivor, now killed.
+- [x] 4.3 Optional: run `mutmut run` on `services/`, `models/` and `api/body_limit.py` outside pre-commit (not committed as a dependency). Record the Mutation Score and the remaining survivors in `mutation.md`; kill meaningful ones. Verify: score recorded before and after.
 
 ## 5. Wrap-up
 
