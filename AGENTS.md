@@ -60,7 +60,7 @@ make install     # install dev dependencies
 make hooks       # install git hooks (pre-commit and pre-push)
 make lint        # ruff check + ruff format
 make typecheck   # mypy (strict)
-make test        # pytest (python -m pytest -q)
+make test        # pytest (python -m pytest -q); one file: python -m pytest tests/test_health.py
 make test-integration   # integration tests on real PostgreSQL (needs DATABASE_URL)
 make check       # all hooks, including pytest; CI runs the same command
 
@@ -72,6 +72,8 @@ python -m uvicorn app.main:app --app-dir src --reload
 
 # run app + PostgreSQL + Redis (REDIS_URL is not used yet); host ports are set in .env (APP_PORT, POSTGRES_PORT, REDIS_PORT)
 docker compose up --build
+# then create the schema from the host (the image has no alembic.ini):
+# DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage alembic upgrade head   # use POSTGRES_PORT from .env
 ```
 
 Run `make check` before reporting a task as done.
