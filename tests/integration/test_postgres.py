@@ -33,6 +33,11 @@ def _count(engine: Engine, **where: str) -> int:
     return int(value)
 
 
+def _count_all(engine: Engine) -> int:
+    with engine.connect() as conn:
+        return int(conn.execute(text("select count(*) from bug_reports")).scalar_one())
+
+
 def test_post_then_get_round_trip(client: TestClient) -> None:
     body = _body()
     posted = client.post("/bug-reports", json=body)
@@ -77,6 +82,17 @@ def test_same_external_id_different_source_makes_two_rows(
     )
     assert first.status_code == second.status_code == 202
     assert first.json()["id"] != second.json()["id"]
+    assert _count(engine, external_id=external_id) == 2
+    again = client.post(
+        "/bug-reports", json=_body(external_id=external_id, source="sentry")
+    )
+    assert again.status_code == 200
+    assert again.json()["id"] == second.json()["id"]
+    again_jira = client.post(
+        "/bug-reports", json=_body(external_id=external_id, source="jira")
+    )
+    assert again_jira.status_code == 200
+    assert again_jira.json()["id"] == first.json()["id"]
     assert _count(engine, external_id=external_id) == 2
 
 
@@ -140,9 +156,13 @@ def test_migration_creates_table_constraint_and_index(engine: Engine) -> None:
     assert any(i["column_names"] == ["created_at"] for i in indexes)
 
 
-def test_nul_character_in_title_is_currently_500(pg_schema: str) -> None:
-    # Known gap, tracked for a later validator: PostgreSQL rejects NUL (DataError). It is not
-    # a "retry later" condition, so it must not become 503; today it surfaces as 500.
+def test_nul_character_in_title_is_rejected_with_422_and_not_stored(
+    pg_schema: str, engine: Engine
+) -> None:
+    # PostgreSQL cannot hold NUL, so it is rejected at the input boundary (validation, 422)
+    # instead of failing in the driver (500).
     client = TestClient(app, raise_server_exceptions=False)
+    before = _count_all(engine)
     response = client.post("/bug-reports", json=_body(title="bad\x00title"))
-    assert response.status_code == 500
+    assert response.status_code == 422
+    assert _count_all(engine) == before

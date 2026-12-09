@@ -29,7 +29,7 @@ repos:
         args: [--strict, src, tests]
         pass_filenames: false
         additional_dependencies:
-          [pytest, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
+          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
 
   - repo: local
     hooks:
@@ -44,7 +44,16 @@ repos:
         entry: pytest -q
         language: python
         additional_dependencies:
-          [pytest, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
+          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: crap
+        name: CRAP gate (CC^2 * (1 - cov)^3 + CC <= 10)
+        entry: python scripts/crap.py
+        language: python
+        additional_dependencies:
+          [radon, coverage, pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
         pass_filenames: false
         always_run: true
         stages: [pre-push]
