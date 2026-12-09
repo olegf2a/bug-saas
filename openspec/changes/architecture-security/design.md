@@ -179,6 +179,25 @@ rejected because it duplicates most of what `S` already checks while adding a se
 maintain and a second place findings can be suppressed; `ruff-check` is already in the hook chain
 and already has `--fix` wired in for auto-fixable findings.
 
+**Amendment (2026-12-09): `bandit` added after all, scoped to `src/app`.** The duplication
+reasoning above was not wrong — `bandit -r src/app` was run and came back clean (`ruff`'s `S`
+rules had already found and fixed the one real issue, the `assert` in
+`src/app/api/errors.py`), confirming the two tools do cover the same ground on this codebase.
+`bandit` is added anyway, as the official `PyCQA/bandit` pre-commit hook (pinned to the
+`1.9.4` release tag), for a reason the original decision didn't weigh: this is a study project
+whose course material names `bandit` specifically, by its literal tool name, as a SAST tool to
+know. Satisfying that requirement equivalently (via `ruff`'s `S` ruleset) is not the same as
+satisfying it literally for a learner who needs to recognize and operate the named tool itself,
+and running both side by side — one ruleset reimplemented inside a linter, one standalone
+reference implementation — has its own pedagogical value in seeing where they agree. To keep the
+duplication cost the original decision warned about as small as possible, the new hook is scoped
+to production code only (`files: ^src/app/` in `.pre-commit-config.yaml`), matching the Risks
+note below that any finding under `src/app` must be fixed, not ignored; it does not re-scan
+`tests/`, where `ruff`'s `S` findings are already handled via `# noqa`, avoiding a second
+suppression convention over the same fixtures for no added safety benefit. `bandit` is added to
+`requirements-dev.txt` and to the `mypy`/`pytest` hooks' `additional_dependencies` lists per the
+Workflow rule, same as `import-linter` and `detect-secrets` before it.
+
 **10. Secrets scanner.** Add the `Yelp/detect-secrets` pre-commit hook (an official hook repo, the
 same pattern as `ruff-pre-commit` and `mirrors-mypy`) with a generated `.secrets.baseline` committed
 at the repo root. `detect-secrets` also goes into `requirements-dev.txt` so a contributor can run
