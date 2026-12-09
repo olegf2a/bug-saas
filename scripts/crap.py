@@ -42,9 +42,12 @@ def run_coverage(tmp: str) -> dict[str, Any]:
         "pytest",
         "-q",
     ]
-    if subprocess.run([sys.executable, *run], check=False).returncode != 0:
+    # Fixed argument list (no shell, no untrusted input).
+    result = subprocess.run([sys.executable, *run], check=False)  # noqa: S603
+    if result.returncode != 0:
         sys.exit("unit tests failed; CRAP not computed")
-    subprocess.run(
+    # Fixed argument list (no shell, no untrusted input).
+    subprocess.run(  # noqa: S603
         [
             sys.executable,
             "-m",

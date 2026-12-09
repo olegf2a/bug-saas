@@ -10,8 +10,10 @@ from app.core.config import get_settings
 from app.main import app, lifespan
 from tests.fakes import InMemoryReportRepository
 
-SECRET_TITLE = "Distinctive-Secret-Title-QQ"
-SECRET_DESC = "Distinctive-Secret-Description-ZZ"
+# Distinctive fixture values (not real secrets) used only to assert they never
+# get echoed back in a validation-error response.
+SECRET_TITLE = "Distinctive-Secret-Title-QQ"  # noqa: S105
+SECRET_DESC = "Distinctive-Secret-Description-ZZ"  # noqa: S105
 
 
 @pytest.fixture

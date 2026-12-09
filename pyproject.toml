@@ -11,3 +11,25 @@ markers = ["integration: needs a real PostgreSQL (DATABASE_URL); run with `make 
 
 [tool.mypy]
 mypy_path = "src"
+
+[tool.ruff.lint]
+extend-select = ["S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "services depend only on ports"
+type = "forbidden"
+source_modules = ["app.services"]
+forbidden_modules = ["app.adapters", "app.db", "app.api", "fastapi", "sqlalchemy", "psycopg", "alembic"]
+
+[[tool.importlinter.contracts]]
+name = "ports has no inward dependency on the rest of the app"
+type = "forbidden"
+source_modules = ["app.ports"]
+forbidden_modules = ["app.services", "app.adapters", "app.db", "app.api"]

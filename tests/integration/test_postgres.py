@@ -27,8 +27,11 @@ def _body(**overrides: Any) -> dict[str, Any]:
 def _count(engine: Engine, **where: str) -> int:
     clause = " and ".join(f"{column} = :{column}" for column in where)
     with engine.connect() as conn:
+        # Column names come only from hardcoded kwargs at the call sites below
+        # (never from untrusted input); values are bound parameters, not interpolated.
         value = conn.execute(
-            text(f"select count(*) from bug_reports where {clause}"), where
+            text(f"select count(*) from bug_reports where {clause}"),  # noqa: S608
+            where,
         ).scalar_one()
     return int(value)
 

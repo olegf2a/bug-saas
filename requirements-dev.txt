@@ -5,3 +5,6 @@ hypothesis
 radon
 coverage
 pre-commit
+import-linter
+detect-secrets
+bandit
