@@ -90,10 +90,12 @@ AssertionError: assert 'super-secret-password' not in '1 validatio.../string_typ
 Restoring the setting made it pass again, with the real error message confirmed to read only
 `Input should be a valid string [type=string_type]`.
 
-SAST (`ruff`'s bandit-equivalent `S` rules) and a secrets scan (`Yelp/detect-secrets`, with a
-reviewed `.secrets.baseline`) were also added; all findings were resolved (one real fix in
-`src/app/api/errors.py`, the rest targeted false-positive suppressions reviewed individually — no
-blanket ignores).
+SAST (`ruff`'s bandit-equivalent `S` rules, repo-wide) **and** `bandit` itself (scoped to `src/app`,
+added as a second, literally-named tool for this study project's pedagogical value, deliberately
+overlapping with `ruff`'s `S` rules — `bandit -r src/app` runs clean, no findings) and a secrets
+scan (`Yelp/detect-secrets`, with a reviewed `.secrets.baseline`) were also added; all `ruff`
+findings were resolved (one real fix in `src/app/api/errors.py`, the rest targeted false-positive
+suppressions reviewed individually — no blanket ignores).
 
 ## 4. Лог верификации
 
@@ -108,6 +110,7 @@ detect private key.......................................................Passed
 Detect secrets...........................................................Passed
 ruff check...............................................................Passed
 ruff format...............................................................Passed
+bandit (SAST on src/app, in addition to ruff's S rules)..................Passed
 mypy......................................................................Passed
 block .env files.....................................(no files to check)Skipped
 pytest....................................................................Passed
