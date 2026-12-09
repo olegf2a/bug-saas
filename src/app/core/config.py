@@ -1,10 +1,13 @@
 from functools import lru_cache
 
-from pydantic_settings import BaseSettings
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
+
+    database_url: SecretStr
 
 
 @lru_cache

@@ -9,7 +9,9 @@ from app.core.config import get_settings
 @lru_cache
 def get_engine() -> Engine:
     """Create the engine on first use, so importing app.db needs no DATABASE_URL."""
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    return create_engine(
+        get_settings().database_url.get_secret_value(), pool_pre_ping=True
+    )
 
 
 @lru_cache
