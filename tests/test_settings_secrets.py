@@ -7,7 +7,7 @@ from app.core.config import Settings
 
 # Dummy value (not a real secret) used only to verify Settings redacts it
 # from repr/str/logs.
-SECRET = "super-secret-password"  # noqa: S105
+SECRET = "super-secret-password"  # noqa: S105  # pragma: allowlist secret
 
 
 def test_secret_not_in_repr_str_or_logs(caplog: pytest.LogCaptureFixture) -> None:

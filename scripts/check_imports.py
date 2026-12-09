@@ -11,7 +11,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(SRC))
 
-from importlinter.cli import lint_imports  # noqa: E402
+from importlinter.cli import lint_imports
 
 
 def main() -> int:
