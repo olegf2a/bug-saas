@@ -48,6 +48,23 @@ body larger than 256 KB. The system SHALL NOT truncate or silently alter oversiz
 - **WHEN** a client posts `source` set to a value outside the allowed set
 - **THEN** the system responds `422`
 
+### Requirement: Text fields reject NUL characters
+The system SHALL reject, with `422`, a report in which `title`, `description`, `severity`,
+`stack_trace` or `external_id` contains a NUL character (U+0000). The system SHALL NOT strip the
+character, and SHALL NOT answer `500` for such input. A rejected report SHALL NOT be stored.
+
+#### Scenario: NUL in title
+- **WHEN** a client posts a report whose `title` contains a NUL character
+- **THEN** the system responds `422` and stores nothing
+
+#### Scenario: NUL in an optional field
+- **WHEN** a client posts a report whose `stack_trace` contains a NUL character
+- **THEN** the system responds `422` and stores nothing
+
+#### Scenario: Validation error does not echo input
+- **WHEN** the system rejects a report for a NUL character
+- **THEN** the `422` body does not contain the submitted text
+
 ### Requirement: External id has a bounded length
 When `external_id` is present, the system SHALL reject it with `422` if it is empty or longer than 255 characters. An empty `external_id` SHALL NOT be treated as a deduplication key.
 
