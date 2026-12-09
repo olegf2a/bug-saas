@@ -21,6 +21,15 @@ AI Incident & Bug Triage: a FastAPI backend that will accept bug reports and ale
 
 - Touch only what the task requires. No drive-by refactors, reformatting, or renames; keep diffs small and easy to review.
 
+## Security constraints
+
+- Never install a new package (`pip install`, `npm install`, etc.) without first checking with the user and confirming the package actually exists, how old it is, and that it has real adoption — hallucinated package names are a known supply-chain attack vector (slopsquatting).
+- Never read or commit `.env` (or any non-`.env.example` env file), and never hardcode a secret, API key, or credential in code, tests, or logs.
+- Never write `shell=True` in a `subprocess` call, never use `eval`/`exec` on untrusted input, and never use unsafe deserialization (`yaml.load` instead of `yaml.safe_load`, `pickle.loads` on untrusted data) on untrusted input.
+- Never suppress or weaken a real SAST/secret-scanner finding (a `noqa`, a baseline entry, a disabled rule) to make a check pass — fix the underlying issue, or escalate to the user if you believe the finding is a false positive, rather than silencing it unilaterally.
+
+See also [.claude/rules/project.md](./.claude/rules/project.md) for the project's stack, data, and destructive-command guardrails.
+
 ## Planning before work
 
 - When asked to develop a feature, plan first with OpenSpec: the plan is the change in `openspec/changes/<name>/` (`proposal.md`, `specs/`, `design.md`) and the todo list is its `tasks.md`.
@@ -47,6 +56,8 @@ For in-depth architectural details, refer to the documentation in the [`context/
 - [**context/signatures.md**](./context/signatures.md): Searchable index of all function signatures, parameters, and return types.
 - [**context/dependencies.md**](./context/dependencies.md): Internal call graphs and third-party dependencies.
 - [**context/conventions.md**](./context/conventions.md): Tooling and tests.
+- [**docs/adr/**](./docs/adr/): Architecture Decision Records — why the current layer boundaries and the AI-module port exist, what was rejected.
+- [**docs/security/threat-model.md**](./docs/security/threat-model.md): OWASP LLM Top 10 threats relevant to this project, trust boundaries, and the Lethal Trifecta analysis.
 
 ## Architecture constraints
 
@@ -54,6 +65,8 @@ For in-depth architectural details, refer to the documentation in the [`context/
 - Read [`.claude/rules/project.md`](./.claude/rules/project.md) before changing code. It holds the mandatory rules for the stack, code, data, tests, and workflow.
 
 ## Verification commands
+
+`make check` now also runs the architecture-boundary check (`import-linter`, via `make check-imports`) and SAST/secret scans (`ruff` with bandit-equivalent `S` rules, `bandit` itself on `src/app`, plus `detect-secrets`) alongside lint/typecheck/tests/CRAP.
 
 ```bash
 make install     # install dev dependencies
