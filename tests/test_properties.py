@@ -1,5 +1,6 @@
 """Property-based tests (Hypothesis) on the in-memory fake repository: no network, no database."""
 
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -174,9 +175,10 @@ def test_model_accepts_unchanged_or_rejects(case: tuple[str, int, str]) -> None:
             BugReportCreate.model_validate(body)
 
 
-# The API run posts bodies of up to ~300 KB through the full stack per example, so it uses
-# fewer examples than the 200 default to keep `make test` fast.
-@settings(max_examples=60)
+# The API run posts bodies of up to ~300 KB through the full stack per example, so the
+# "default" profile uses fewer examples than the 200 default to keep `make test` fast;
+# the "ci" profile (HYPOTHESIS_PROFILE=ci) runs the full 200 for maximum large-payload coverage.
+@settings(max_examples=200 if os.environ.get("HYPOTHESIS_PROFILE") == "ci" else 60)
 @given(_length_case(75_000))
 @example(("description", 20000, "a"))
 @example(("description", 20001, "a"))

@@ -96,8 +96,9 @@ def main() -> int:
     bad = [r for r in rows if r[0] > limit]
     for crap, name, *_ in bad:
         print(f"FAIL: {name} CRAP {crap:.2f} > {limit:g}")
+    max_crap = max((r[0] for r in rows), default=0.0)
     print(
-        f"{len(rows)} functions, max CRAP {rows[0][0]:.2f}, threshold {limit:g}: {'FAIL' if bad else 'OK'}"
+        f"{len(rows)} functions, max CRAP {max_crap:.2f}, threshold {limit:g}: {'FAIL' if bad else 'OK'}"
     )
     return 1 if bad else 0
 
