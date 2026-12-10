@@ -2,6 +2,7 @@ from typing import Protocol
 from uuid import UUID
 
 from app.models.bug_report import BugReportCreate, BugReportRead
+from app.models.triage import TicketMetadata, TriageResult
 
 
 class StorageUnavailable(Exception):
@@ -24,4 +25,14 @@ class ReportRepository(Protocol):
 
     def commit(self) -> None:
         """Make everything added so far durable. Raises StorageUnavailable on failure."""
+        ...
+
+
+class TriageClassifierPort(Protocol):
+    def classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult:
+        """Classify a report. `ticket_text` is untrusted free text; `metadata` is trusted,
+        already-known structured data. Returns a closed, typed result — never free text.
+        Implementations MUST NOT make tool calls or network requests as a side effect of
+        classification beyond calling the LLM/model itself.
+        """
         ...

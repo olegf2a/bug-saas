@@ -65,7 +65,9 @@ def test_unique_constraint_and_index() -> None:
 def test_importing_db_needs_no_database_url() -> None:
     code = "import app.db, app.db.models, app.db.session, app.adapters.pg_repository"
     env = {"PYTHONPATH": "src", "PATH": ""}
-    result = subprocess.run(
+    # Fixed argv list (no shell, no untrusted input): verifies these modules import
+    # without needing DATABASE_URL in the process environment.
+    result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
         env=env,
         capture_output=True,

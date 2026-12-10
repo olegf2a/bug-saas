@@ -3,7 +3,7 @@
 VENV ?= .venv
 PYTHON ?= $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
 
-.PHONY: install lint typecheck test test-integration check crap hooks
+.PHONY: install lint typecheck test test-integration check crap check-imports hooks
 
 install:
 	$(PYTHON) -m pip install -r requirements-dev.txt
@@ -23,6 +23,9 @@ test-integration:
 
 crap:
 	$(PYTHON) scripts/crap.py
+
+check-imports:
+	$(PYTHON) scripts/check_imports.py
 
 check:
 	$(PYTHON) -m pre_commit run --all-files --hook-stage pre-push

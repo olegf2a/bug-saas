@@ -6,7 +6,10 @@ from app.core.config import Settings, get_settings
 
 def test_loads_database_url_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
-    assert Settings().database_url == "postgresql+psycopg://u:p@localhost/db"  # type: ignore[call-arg]
+    assert (
+        Settings().database_url.get_secret_value()  # type: ignore[call-arg]
+        == "postgresql+psycopg://u:p@localhost/db"
+    )
 
 
 def test_missing_database_url_raises(monkeypatch: pytest.MonkeyPatch) -> None:

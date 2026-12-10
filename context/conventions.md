@@ -6,7 +6,9 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 
 - Local Python 3.12 virtualenv at `.venv/`; JetBrains project files in `.idea/` (gitignored).
 - `Makefile`: `install`, `hooks`, `lint`, `typecheck`, `test`, `test-integration`, `crap`, `check`. It uses `.venv/bin/python` if present, otherwise `python3` from PATH (override with `PYTHON=...`).
-- ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`.
+- ruff (check + format) and mypy (strict) run only via pre-commit hooks from their official repos (`.pre-commit-config.yaml`), not from `.venv`. `ruff check` now also includes bandit-equivalent `S` rules (`[tool.ruff.lint]` `extend-select = ["S"]`); `per-file-ignores` scopes `S101` (assert) to `tests/**` only, so production code uses `typing.cast` or an explicit check instead of `assert` for type narrowing, and a `# noqa: S603` with a one-line reason is used for the few fixed-argument, no-shell `subprocess.run` calls (`scripts/crap.py`).
+- `make check-imports` (`scripts/check_imports.py`, calling `importlinter.cli.lint_imports()`) runs the `[tool.importlinter]` contracts from `pyproject.toml` that enforce the layering in `architecture.md`; it is also a pre-commit hook (`import-linter`, local) and part of `make check`.
+- `detect-secrets` (pre-commit hook "Detect secrets", `Yelp/detect-secrets`) scans against `.secrets.baseline` and is part of `make check`.
 - `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
 - OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
 - Alembic: config in `alembic.ini`, env and versions in `src/app/db/migrations/`; the URL comes from `DATABASE_URL`. Preview SQL without a database: `DATABASE_URL=... alembic upgrade head --sql`. Migrations are typed and pass mypy strict.

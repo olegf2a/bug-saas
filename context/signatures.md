@@ -2,6 +2,16 @@
 
 Quick-reference catalog of function and method signatures, arguments, and return types.
 
+## [`scripts/check_imports.py`](../scripts/check_imports.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `main` | `main() -> int` | L17 | 2 |
+
+### Types & Interfaces
+- `type_alias SRC` (L11)
+
 ## [`scripts/crap.py`](../scripts/crap.py)
 
 ### Functions & Methods
@@ -9,7 +19,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `flatten` | `flatten(blocks: list[Any]) -> Iterator[Any]` | L22 | 1 |
 | `run_coverage` | `run_coverage(tmp: str) -> dict[str, Any]` | L32 | 1 |
-| `main` | `main() -> int` | L43 | 1 |
+| `main` | `main() -> int` | L67 | 2 |
 
 ### Types & Interfaces
 - `type_alias MAX_CRAP` (L18)
@@ -29,7 +39,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
 | `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 12 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 31 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 32 |
 | `PgReportRepository.commit` | `commit(self) -> None` | L88 | 7 |
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
@@ -79,12 +89,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/core/config.py`](../src/app/core/config.py)
 
 ### Classes
-- **`class Settings`** (L6)
+- **`class Settings`** (L7)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_settings` | `get_settings() -> Settings` | L11 | 5 |
+| `get_settings` | `get_settings() -> Settings` | L14 | 5 |
 
 ## [`src/app/db/base.py`](../src/app/db/base.py)
 
@@ -119,7 +129,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `get_engine` | `get_engine() -> Engine` | L10 | 4 |
-| `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L16 | 1 |
+| `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L18 | 1 |
 
 ## [`src/app/main.py`](../src/app/main.py)
 
@@ -148,19 +158,29 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Classes
 - **`class HealthResponse`** (L6)
 
+## [`src/app/models/triage.py`](../src/app/models/triage.py)
+
+### Classes
+- **`class TicketMetadata`** (L9)
+  *Trusted, already-known structured fields about a ticket.*
+- **`class TriageCategory`** (L20)
+- **`class TriageResult`** (L28)
+
 ## [`src/app/ports.py`](../src/app/ports.py)
 
 ### Classes
-- **`class StorageUnavailable`** (L7)
+- **`class StorageUnavailable`** (L8)
   *The report store is unreachable or failed; the message never carries report content.*
-- **`class ReportRepository`** (L11)
+- **`class ReportRepository`** (L12)
+- **`class TriageClassifierPort`** (L31)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L12 | 12 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L21 | 32 |
-| `ReportRepository.commit` | `commit(self) -> None` | L25 | 7 |
+| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L22 | 33 |
+| `ReportRepository.commit` | `commit(self) -> None` | L26 | 7 |
+| `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L32 | 1 |
 
 ## [`src/app/services/ingest.py`](../src/app/services/ingest.py)
 
@@ -184,15 +204,18 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/fakes.py`](../tests/fakes.py)
 
 ### Classes
-- **`class InMemoryReportRepository`** (L7)
+- **`class InMemoryReportRepository`** (L8)
+- **`class FakeTriageClassifier`** (L39)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L8 | 1 |
-| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L13 | 12 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L31 | 31 |
-| `InMemoryReportRepository.commit` | `commit(self) -> None` | L34 | 7 |
+| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L9 | 1 |
+| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L14 | 12 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L32 | 32 |
+| `InMemoryReportRepository.commit` | `commit(self) -> None` | L35 | 7 |
+| `FakeTriageClassifier.__init__` | `__init__(self, result: TriageResult \| None) -> None` | L40 | 1 |
+| `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L46 | 1 |
 
 ## [`tests/integration/conftest.py`](../tests/integration/conftest.py)
 
@@ -214,15 +237,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_body` | `_body() -> dict[str, Any]` | L15 | 27 |
 | `_count` | `_count(engine: Engine) -> int` | L27 | 4 |
-| `_count_all` | `_count_all(engine: Engine) -> int` | L36 | 1 |
-| `test_post_then_get_round_trip` | `test_post_then_get_round_trip(client: TestClient) -> None` | L41 | 0 |
-| `test_repeated_external_id_returns_original_with_one_row` | `test_repeated_external_id_returns_original_with_one_row(client: TestClient, engine: Engine) -> None` | L61 | 0 |
-| `test_same_external_id_different_source_makes_two_rows` | `test_same_external_id_different_source_makes_two_rows(client: TestClient, engine: Engine) -> None` | L73 | 0 |
-| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L99 | 0 |
-| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L110 | 0 |
-| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L146 | 0 |
-| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L150 | 0 |
-| `test_nul_character_in_title_is_rejected_with_422_and_not_stored` | `test_nul_character_in_title_is_rejected_with_422_and_not_stored(pg_schema: str, engine: Engine) -> None` | L159 | 0 |
+| `_count_all` | `_count_all(engine: Engine) -> int` | L39 | 1 |
+| `test_post_then_get_round_trip` | `test_post_then_get_round_trip(client: TestClient) -> None` | L44 | 0 |
+| `test_repeated_external_id_returns_original_with_one_row` | `test_repeated_external_id_returns_original_with_one_row(client: TestClient, engine: Engine) -> None` | L64 | 0 |
+| `test_same_external_id_different_source_makes_two_rows` | `test_same_external_id_different_source_makes_two_rows(client: TestClient, engine: Engine) -> None` | L76 | 0 |
+| `test_no_external_id_twice_makes_two_rows` | `test_no_external_id_twice_makes_two_rows(client: TestClient, engine: Engine) -> None` | L102 | 0 |
+| `test_concurrent_duplicate_posts_create_one_row` | `test_concurrent_duplicate_posts_create_one_row(pg_schema: str, engine: Engine) -> None` | L113 | 0 |
+| `test_get_unknown_id_is_404` | `test_get_unknown_id_is_404(client: TestClient) -> None` | L149 | 0 |
+| `test_migration_creates_table_constraint_and_index` | `test_migration_creates_table_constraint_and_index(engine: Engine) -> None` | L153 | 0 |
+| `test_nul_character_in_title_is_rejected_with_422_and_not_stored` | `test_nul_character_in_title_is_rejected_with_422_and_not_stored(pg_schema: str, engine: Engine) -> None` | L162 | 0 |
 
 ## [`tests/integration/test_properties_pg.py`](../tests/integration/test_properties_pg.py)
 
@@ -354,7 +377,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
 | `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 6 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 32 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 33 |
 | `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 12 |
 | `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
 | `_EventRepository.commit` | `commit(self) -> None` | L77 | 6 |
@@ -368,8 +391,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `test_loads_database_url_from_env` | `test_loads_database_url_from_env(monkeypatch: pytest.MonkeyPatch) -> None` | L7 | 0 |
-| `test_missing_database_url_raises` | `test_missing_database_url_raises(monkeypatch: pytest.MonkeyPatch) -> None` | L12 | 0 |
-| `test_get_settings_is_cached` | `test_get_settings_is_cached(monkeypatch: pytest.MonkeyPatch) -> None` | L18 | 0 |
+| `test_missing_database_url_raises` | `test_missing_database_url_raises(monkeypatch: pytest.MonkeyPatch) -> None` | L15 | 0 |
+| `test_get_settings_is_cached` | `test_get_settings_is_cached(monkeypatch: pytest.MonkeyPatch) -> None` | L21 | 0 |
 
 ## [`tests/test_db_models.py`](../tests/test_db_models.py)
 
@@ -390,20 +413,20 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `client` | `client() -> Iterator[TestClient]` | L18 | 0 |
-| `_payload` | `_payload() -> dict[str, object]` | L24 | 3 |
-| `test_422_does_not_echo_input` | `test_422_does_not_echo_input(client: TestClient) -> None` | L36 | 0 |
-| `test_422_keeps_loc_and_type` | `test_422_keeps_loc_and_type(client: TestClient) -> None` | L46 | 0 |
-| `test_422_cases_still_422` | `test_422_cases_still_422(client: TestClient) -> None` | L56 | 0 |
-| `test_openapi_still_documents_422` | `test_openapi_still_documents_422(client: TestClient) -> None` | L64 | 0 |
-| `_run_lifespan` | `_run_lifespan() -> None` | L69 | 2 |
-| `clean_settings` | `clean_settings() -> Iterator[None]` | L75 | 0 |
-| `test_lifespan_fails_without_database_url` | `test_lifespan_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L82 | 0 |
-| `test_lifespan_ok_with_database_url` | `test_lifespan_ok_with_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L90 | 0 |
+| `client` | `client() -> Iterator[TestClient]` | L20 | 0 |
+| `_payload` | `_payload() -> dict[str, object]` | L26 | 3 |
+| `test_422_does_not_echo_input` | `test_422_does_not_echo_input(client: TestClient) -> None` | L38 | 0 |
+| `test_422_keeps_loc_and_type` | `test_422_keeps_loc_and_type(client: TestClient) -> None` | L48 | 0 |
+| `test_422_cases_still_422` | `test_422_cases_still_422(client: TestClient) -> None` | L58 | 0 |
+| `test_openapi_still_documents_422` | `test_openapi_still_documents_422(client: TestClient) -> None` | L66 | 0 |
+| `_run_lifespan` | `_run_lifespan() -> None` | L71 | 2 |
+| `clean_settings` | `clean_settings() -> Iterator[None]` | L77 | 0 |
+| `test_lifespan_fails_without_database_url` | `test_lifespan_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L84 | 0 |
+| `test_lifespan_ok_with_database_url` | `test_lifespan_ok_with_database_url(monkeypatch: pytest.MonkeyPatch) -> None` | L92 | 0 |
 
 ### Types & Interfaces
-- `type_alias SECRET_TITLE` (L13)
-- `type_alias SECRET_DESC` (L14)
+- `type_alias SECRET_TITLE` (L15)
+- `type_alias SECRET_DESC` (L16)
 
 ## [`tests/test_fakes.py`](../tests/test_fakes.py)
 
@@ -431,7 +454,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_closes_session_when_generator_is_closed` | `test_closes_session_when_generator_is_closed(session: _Session) -> None` | L54 | 0 |
 | `test_closes_session_when_error_is_thrown_in` | `test_closes_session_when_error_is_thrown_in(session: _Session) -> None` | L61 | 0 |
 | `_Session.__init__` | `__init__(self) -> None` | L19 | 1 |
-| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 32 |
+| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 33 |
 | `_Session.close` | `close(self) -> None` | L26 | 2 |
 
 ## [`tests/test_health.py`](../tests/test_health.py)
@@ -483,7 +506,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_Result.one` | `one(self) -> BugReportRow` | L21 | 1 |
 | `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L30 | 1 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L36 | 1 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 32 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 33 |
 
 ## [`tests/test_pg_storage_errors.py`](../tests/test_pg_storage_errors.py)
 
@@ -509,22 +532,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `fake_api` | `fake_api() -> Iterator[InMemoryReportRepository]` | L37 | 3 |
-| `_base` | `_base() -> dict[str, Any]` | L47 | 2 |
-| `test_strategy_output_is_valid` | `test_strategy_output_is_valid(report: BugReportCreate) -> None` | L61 | 0 |
-| `test_json_roundtrip` | `test_json_roundtrip(report: BugReportCreate) -> None` | L71 | 0 |
-| `test_ingest_then_get_returns_input_fields` | `test_ingest_then_get_returns_input_fields(report: BugReportCreate) -> None` | L76 | 0 |
-| `test_repeated_ingest_with_external_id_is_idempotent` | `test_repeated_ingest_with_external_id_is_idempotent(report: BugReportCreate, n: int) -> None` | L91 | 0 |
-| `test_repeated_ingest_without_external_id_makes_distinct_reports` | `test_repeated_ingest_without_external_id_makes_distinct_reports(report: BugReportCreate, n: int) -> None` | L102 | 0 |
-| `_f` | `_f(report: BugReportCreate) -> BugReportCreate` | L112 | 2 |
-| `test_post_get_is_idempotent_f_of_f_equals_f` | `test_post_get_is_idempotent_f_of_f_equals_f(report: BugReportCreate) -> None` | L129 | 0 |
-| `_length_case` | `_length_case(draw: st.DrawFn, max_length: int) -> tuple[str, int, str]` | L141 | 2 |
-| `test_model_accepts_unchanged_or_rejects` | `test_model_accepts_unchanged_or_rejects(case: tuple[str, int, str]) -> None` | L163 | 0 |
-| `test_api_never_5xx_and_never_echoes_input` | `test_api_never_5xx_and_never_echoes_input(case: tuple[str, int, str]) -> None` | L184 | 0 |
-| `test_nul_anywhere_is_422_otherwise_accepted_unchanged` | `test_nul_anywhere_is_422_otherwise_accepted_unchanged(payload: dict[str, Any]) -> None` | L217 | 0 |
+| `fake_api` | `fake_api() -> Iterator[InMemoryReportRepository]` | L38 | 3 |
+| `_base` | `_base() -> dict[str, Any]` | L48 | 2 |
+| `test_strategy_output_is_valid` | `test_strategy_output_is_valid(report: BugReportCreate) -> None` | L62 | 0 |
+| `test_json_roundtrip` | `test_json_roundtrip(report: BugReportCreate) -> None` | L72 | 0 |
+| `test_ingest_then_get_returns_input_fields` | `test_ingest_then_get_returns_input_fields(report: BugReportCreate) -> None` | L77 | 0 |
+| `test_repeated_ingest_with_external_id_is_idempotent` | `test_repeated_ingest_with_external_id_is_idempotent(report: BugReportCreate, n: int) -> None` | L92 | 0 |
+| `test_repeated_ingest_without_external_id_makes_distinct_reports` | `test_repeated_ingest_without_external_id_makes_distinct_reports(report: BugReportCreate, n: int) -> None` | L103 | 0 |
+| `_f` | `_f(report: BugReportCreate) -> BugReportCreate` | L113 | 2 |
+| `test_post_get_is_idempotent_f_of_f_equals_f` | `test_post_get_is_idempotent_f_of_f_equals_f(report: BugReportCreate) -> None` | L130 | 0 |
+| `_length_case` | `_length_case(draw: st.DrawFn, max_length: int) -> tuple[str, int, str]` | L142 | 2 |
+| `test_model_accepts_unchanged_or_rejects` | `test_model_accepts_unchanged_or_rejects(case: tuple[str, int, str]) -> None` | L164 | 0 |
+| `test_api_never_5xx_and_never_echoes_input` | `test_api_never_5xx_and_never_echoes_input(case: tuple[str, int, str]) -> None` | L186 | 0 |
+| `test_nul_anywhere_is_422_otherwise_accepted_unchanged` | `test_nul_anywhere_is_422_otherwise_accepted_unchanged(payload: dict[str, Any]) -> None` | L219 | 0 |
 
 ### Types & Interfaces
-- `type_alias CHARS` (L33)
+- `type_alias CHARS` (L34)
 
 ## [`tests/test_services.py`](../tests/test_services.py)
 
@@ -539,3 +562,21 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_ingest_without_external_id_twice_creates_two` | `test_ingest_without_external_id_twice_creates_two() -> None` | L69 | 0 |
 | `test_get_report_found_and_missing` | `test_get_report_found_and_missing() -> None` | L77 | 0 |
 | `test_commit_failure_propagates_from_ingest` | `test_commit_failure_propagates_from_ingest() -> None` | L84 | 0 |
+
+## [`tests/test_settings_secrets.py`](../tests/test_settings_secrets.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_secret_not_in_repr_str_or_logs` | `test_secret_not_in_repr_str_or_logs(caplog: pytest.LogCaptureFixture) -> None` | L13 | 0 |
+| `test_invalid_database_url_does_not_leak_into_error` | `test_invalid_database_url_does_not_leak_into_error() -> None` | L30 | 0 |
+
+### Types & Interfaces
+- `type_alias SECRET` (L10)
+
+## [`tests/test_triage_port.py`](../tests/test_triage_port.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_fake_classifier_returns_configured_result_and_records_call` | `test_fake_classifier_returns_configured_result_and_records_call() -> None` | L8 | 0 |

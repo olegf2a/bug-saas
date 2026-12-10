@@ -15,12 +15,25 @@ repos:
       - id: check-merge-conflict
       - id: detect-private-key
 
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: "1.9.4"
+    hooks:
+      - id: bandit
+        name: bandit (SAST on src/app, in addition to ruff's S rules)
+        files: ^src/app/
 
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.4.1
@@ -29,7 +42,7 @@ repos:
         args: [--strict, src, tests]
         pass_filenames: false
         additional_dependencies:
-          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
+          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings, import-linter, detect-secrets, bandit]
 
   - repo: local
     hooks:
@@ -44,7 +57,7 @@ repos:
         entry: pytest -q
         language: python
         additional_dependencies:
-          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings]
+          [pytest, hypothesis, fastapi, httpx2, sqlalchemy>=2, "psycopg[binary]>=3", alembic, pydantic-settings, import-linter, detect-secrets, bandit]
         pass_filenames: false
         always_run: true
         stages: [pre-push]
@@ -57,3 +70,10 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+      - id: import-linter
+        name: import-linter (architecture boundaries)
+        entry: python scripts/check_imports.py
+        language: python
+        additional_dependencies: [import-linter]
+        pass_filenames: false
+        always_run: true

@@ -7,6 +7,8 @@
 - `models/`: Pydantic v2 schemas.
 - `db/`: PostgreSQL is the only store of reports (SQLAlchemy 2.0 + psycopg 3, Alembic): SQLAlchemy ORM table, lazy engine/session factory, Alembic migrations (`alembic.ini` at the root; run `alembic upgrade head` with `DATABASE_URL` set).
 - `adapters/`: port implementations (`PgReportRepository`); with `db/` the only code that sees ORM classes (tests excepted). Direction: `services` -> `ports` <- `adapters` -> `db`. The repository takes a `Session`; it never commits by itself, the ingest service calls `repo.commit()` through the port before the response. `PgReportRepository` raises `StorageUnavailable` on driver errors; the API maps it to 503.
+- This layering is now enforced, not just documented: `[tool.importlinter]` in `pyproject.toml` defines two `forbidden` contracts (`app.services` must not reach `app.adapters`, `app.db`, `app.api` or the FastAPI/SQLAlchemy/psycopg/Alembic frameworks; `app.ports` must not reach inward into `app.services`, `app.adapters`, `app.db` or `app.api`), run by `scripts/check_imports.py` via `make check-imports` (also part of `make check`) and the pre-commit hook `import-linter`.
+- `Settings.database_url` (`app.core.config`) is a `pydantic.SecretStr`, not `str`, with `model_config = SettingsConfigDict(hide_input_in_errors=True)`: the credential never appears in a validation error, `repr()`, `str()` or a log line. Code that needs the raw value calls `.get_secret_value()` at the point of use (`app.db.session.get_engine`, `app.db.migrations.env`'s offline/online runners) — it never flows further than `create_engine`/`context.configure`.
 
 ## Current data flow
 
@@ -23,7 +25,7 @@
 - Dramatiq workers group reports deterministically (fingerprint, canonical/duplicate) and do slow and AI work; a sweeper re-enqueues stale `queued` reports.
 - Planned layers still missing: `workers`.
 - Contracts of what is implemented: `openspec/specs/` (`bug-ingestion`, `bug-report-retrieval`). Full target design: `openspec/changes/archive/2026-12-02-add-core-module/design.md`. Queue, worker and grouping are specified in the open changes `add-report-processing` and `add-error-grouping`.
-- LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`).
+- LLM provider, vector search, and MCP server are TBD (see the roadmap in `README.md`). `app.ports.TriageClassifierPort` (`classify(ticket_text, metadata) -> TriageResult`) now exists as the seam for this future AI/LLM triage module (Week 3), alongside `ReportRepository`; nothing in production code calls it yet, only `tests/test_triage_port.py` exercises the stub `tests.fakes.FakeTriageClassifier`. ADR: `docs/adr/0001-architecture-and-ai-boundary.md`; threat model: `docs/security/threat-model.md`.
 
 ## Runtime and infrastructure
 

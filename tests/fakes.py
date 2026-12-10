@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from app.models.bug_report import BugReportCreate, BugReportRead, Status
+from app.models.triage import TicketMetadata, TriageCategory, TriageResult
 
 
 class InMemoryReportRepository:
@@ -33,3 +34,15 @@ class InMemoryReportRepository:
 
     def commit(self) -> None:
         self.calls.append("commit")
+
+
+class FakeTriageClassifier:
+    def __init__(self, result: TriageResult | None = None) -> None:
+        self._result = result or TriageResult(
+            category=TriageCategory.UNKNOWN, confidence=0.0, priority="low"
+        )
+        self.calls: list[tuple[str, TicketMetadata]] = []
+
+    def classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult:
+        self.calls.append((ticket_text, metadata))
+        return self._result
