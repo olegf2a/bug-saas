@@ -235,3 +235,7 @@ no suppressing security findings) is added as its own subsection, cross-referenc
 - [The threat model names a vertex as "broken" based on today's code, not a hypothetical future
   worker] -> explicit non-goal above: a later change that adds a real external-mutation channel must
   re-examine this claim; it is not meant to survive untouched past Week 3/4.
+- [classify is synchronous; a future async-route caller would block the event loop] -> deliberately
+  deferred: nothing calls the port yet, so there's no async/threadpool decision to make prematurely;
+  Week 3's first real adapter must choose an async port variant or threadpool/worker execution
+  before wiring classify into an async route.

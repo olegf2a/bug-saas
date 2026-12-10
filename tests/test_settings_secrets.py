@@ -27,9 +27,7 @@ def test_secret_not_in_repr_str_or_logs(caplog: pytest.LogCaptureFixture) -> Non
     assert SECRET not in caplog.text
 
 
-def test_invalid_database_url_does_not_leak_into_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_invalid_database_url_does_not_leak_into_error() -> None:
     """Proves hide_input_in_errors=True keeps the bad input out of the error text.
 
     The invalid input is a dict (not coercible to SecretStr) whose own text

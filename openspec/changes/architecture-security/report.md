@@ -11,8 +11,8 @@ the existing `ReportRepository` port. Its supporting types live in a new module,
 `src/app/models/triage.py` (`TicketMetadata`, `TriageCategory`, `TriageResult`). A stub
 implementation, `FakeTriageClassifier`, was added to `tests/fakes.py` for tests only.
 
-The port is exercised exclusively by `tests/test_triage_port.py`: **8/8 passing** when run together
-with `tests/test_services.py`. No production code calls the port yet — this is intentional per the
+The port is exercised exclusively by `tests/test_triage_port.py` (1 test, passing — confirmed
+together with the unrelated `tests/test_services.py` suite: 8 passed). No production code calls the port yet — this is intentional per the
 ADR, which scopes this change to the boundary and interface, not to wiring an LLM call into the
 request path.
 

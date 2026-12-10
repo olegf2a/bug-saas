@@ -42,6 +42,9 @@ access beyond calling the LLM/model itself.
   call exists.
 - (-) The exact shape of `TriageResult` is a guess until Week 3's real
   requirements are known and may need to change.
+- (-) `classify` is synchronous; if Week 3 calls it from an async route, it
+  will need an async port variant or a threadpool/worker, not an inline
+  blocking call on the event loop.
 
 ## Rejected Alternatives
 

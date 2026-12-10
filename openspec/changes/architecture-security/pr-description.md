@@ -16,7 +16,8 @@ That port is `TriageClassifierPort` (`src/app/ports.py`, a `typing.Protocol`), a
 existing `ReportRepository` port. Its request/response types live in a new module,
 `src/app/models/triage.py` (`TicketMetadata`, `TriageCategory`, `TriageResult`). A stub,
 `FakeTriageClassifier`, was added to `tests/fakes.py` and is exercised by a new test module,
-`tests/test_triage_port.py` (8/8 passing). No production code calls the port yet — that is
+`tests/test_triage_port.py` (1 test, passing — confirmed together with the unrelated
+`tests/test_services.py` suite: 8 passed). No production code calls the port yet — that is
 intentional; this change fixes the boundary and interface, not the integration itself.
 
 ## 2. Проверка границ
