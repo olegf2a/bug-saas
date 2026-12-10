@@ -569,7 +569,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `test_secret_not_in_repr_str_or_logs` | `test_secret_not_in_repr_str_or_logs(caplog: pytest.LogCaptureFixture) -> None` | L13 | 0 |
-| `test_invalid_database_url_does_not_leak_into_error` | `test_invalid_database_url_does_not_leak_into_error(monkeypatch: pytest.MonkeyPatch) -> None` | L30 | 0 |
+| `test_invalid_database_url_does_not_leak_into_error` | `test_invalid_database_url_does_not_leak_into_error() -> None` | L30 | 0 |
 
 ### Types & Interfaces
 - `type_alias SECRET` (L10)
