@@ -91,4 +91,7 @@ def test_lifespan_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.usefixtures("clean_settings")
 def test_lifespan_ok_with_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:topsecret@localhost/db")
+    monkeypatch.setenv("LLM_API_KEY", "sk-ant-test-not-real")
+    monkeypatch.setenv("LLM_MODEL", "claude-haiku-4-5")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "30")
     asyncio.run(_run_lifespan())

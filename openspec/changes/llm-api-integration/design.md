@@ -67,18 +67,55 @@ unverified until the Step 5 manual run; if it does not hold up, the fallback is 
 instruction-plus-manual-`json.loads` path behind the same `classify`/`classify_stream` contract — an
 implementation-time swap, not a port change.
 
+**Amendment (2026-12-11): `client.messages.create`, not `.parse()`, plus the private schema
+transform it relies on.** The implemented adapter calls `client.messages.create` directly, not
+`client.messages.parse(... output_format=TriageResult)` as this decision originally described —
+`.parse()`'s automatic schema validation raises synchronously while building its return value, which
+would hide `response.stop_reason` exactly in the refusal/truncation cases Decision 3 needs to
+distinguish from a genuinely invalid JSON body; `.create()` lets the adapter inspect `stop_reason`
+first. The tradeoff: `.create()` does not get `.parse()`'s automatic schema sanitization for free, so
+`_OUTPUT_CONFIG`'s schema was built by passing `TriageResult.model_json_schema()` to
+`output_config.format.schema` as-is — which is exactly what the original text above said the SDK would
+strip for us. A live-model smoke test against the real Anthropic API found this raw-schema approach
+actually breaks every real call: `output_config.format.schema: For 'array' type, property 'maxItems'
+is not supported` (from `suggested_actions`' `Field(max_length=5)`, which Pydantic renders as
+`maxItems` in `model_json_schema()`). The fix reuses `anthropic.lib._parse._transform.transform_schema`
+— a private, underscore-prefixed SDK module, not meant for external reuse — because it is the exact
+same transform `.parse()` applies internally, i.e. the SDK's own canonical knowledge of which
+JSON-Schema keywords Anthropic's structured-output feature actually supports (for `array` types: keep
+`items` recursively transformed and `minItems` only if 0 or 1, always drop `maxItems`; similar
+treatment for `minLength`/`maxLength`/`minimum`/`maximum`/`pattern` elsewhere — anything unrecognized
+is demoted into the field's `description` as a human-readable hint instead of a hard constraint).
+Hand-rolling an equivalent filter instead of reusing the SDK's own transform would silently drift from
+Anthropic's real, undocumented-outside-the-SDK accepted-keyword set — which is exactly how this bug
+was introduced in the first place, so it is rejected as the alternative here. Accepted risk: `_transform`
+is private SDK internals with no public stability guarantee, and `requirements.txt` pins no exact
+`anthropic` version, so a routine SDK upgrade could move, rename, or remove it without a deprecation
+notice — if that happens, the fix is to re-locate the equivalent helper in the new version (or vendor
+the transform logic), not to revert to the raw, unsanitized schema. This loosening is wire-format only:
+it does not weaken this app's actual validation, since `validate_triage_result` still runs every
+response through the full, unmodified `TriageResult` Pydantic model (real `max_length=5` on
+`suggested_actions` included) regardless of what the model saw as a schema hint versus a hard
+constraint.
+
 **2. `TriageResult` shape.** Six fields, `model_config = ConfigDict(extra="forbid")`:
 
 ```python
 class Severity(StrEnum):
-    LOW = "low"; MEDIUM = "medium"; HIGH = "high"; CRITICAL = "critical"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
 
 class TriageResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     severity: Severity
-    category: TriageCategory                                   # unchanged enum from HW4
+    category: TriageCategory  # unchanged enum from HW4
     summary: str = Field(min_length=1, max_length=280)
-    suggested_actions: list[Annotated[str, Field(max_length=200)]] = Field(min_length=1, max_length=5)
+    suggested_actions: list[Annotated[str, Field(max_length=200)]] = Field(
+        min_length=1, max_length=5
+    )
     confidence: float = Field(ge=0, le=1)
     reasoning: str = Field(min_length=1, max_length=1000)
 
@@ -176,8 +213,12 @@ across runs; giving it a counter would make it per-run state disguised as a shar
 
 ```python
 class TriageEventKind(StrEnum):
-    TOOL_START = "tool_start"; TOOL_RESULT = "tool_result"
-    DELTA = "delta"; DONE = "done"; ERROR = "error"
+    TOOL_START = "tool_start"
+    TOOL_RESULT = "tool_result"
+    DELTA = "delta"
+    DONE = "done"
+    ERROR = "error"
+
 
 class TriageEvent(BaseModel):
     kind: TriageEventKind
@@ -185,7 +226,7 @@ class TriageEvent(BaseModel):
     tool_args: dict[str, str | int] | None = None
     tool_result_summary: str | None = None
     delta_text: str | None = None
-    result: TriageResult | None = None          # set only when kind is DONE
+    result: TriageResult | None = None  # set only when kind is DONE
 ```
 
 `TriageClassifierPort` gains `classify_stream(self, ticket_text: str, metadata: TicketMetadata) ->

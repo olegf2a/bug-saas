@@ -25,7 +25,7 @@ against logs, documentation, and the codebase, and suggests:
 | Settings / env config | pydantic-settings |
 | App container | Docker (`Dockerfile`) |
 | Local infrastructure | Docker Compose (PostgreSQL, Redis) |
-| LLM provider | TBD (week 3)  |
+| LLM provider | Anthropic (cloud, official SDK) or Ollama (local, OpenAI-compatible), selected by `LLM_PROVIDER` |
 | Vector search / embeddings | TBD (week 3)  |
 | MCP server | TBD (week 4) |
 | Evals / monitoring | TBD (evals week 4, monitoring week 5) |
@@ -84,6 +84,8 @@ The API runs at <http://localhost:8000>:
 - health check: <http://localhost:8000/health> returns `{"status": "ok"}`;
 - `POST /bug-reports`: 202 for a new report, 200 for a duplicate (needs the migrated database);
 - `GET /bug-reports/{id}`: read a stored report (needs the migrated database);
+- `POST /bug-reports/{id}/triage` and `GET /bug-reports/{id}/triage/stream`: classify a stored
+  report with an LLM adapter (sync and streaming); see "Triage (LLM classification)" below;
 - interactive API docs: <http://localhost:8000/docs>.
 
 ## Running with Docker Compose
@@ -112,6 +114,105 @@ To run only the app container:
 docker build -t bug-triage .
 docker run --rm -p 8000:8000 -e DATABASE_URL=<your PostgreSQL URL> bug-triage
 ```
+
+## Triage (LLM classification)
+
+`POST /bug-reports/{id}/triage` (sync) and `GET /bug-reports/{id}/triage/stream` (SSE) classify a
+stored report with an LLM. Two adapters implement the same port; `LLM_PROVIDER` (`.env.example`)
+picks which one the app wires up:
+
+- `anthropic` (default) — the Anthropic Messages API, via `LLM_API_KEY`/`LLM_MODEL`/
+  `LLM_TIMEOUT_SECONDS`;
+- `ollama` — a local Ollama instance's OpenAI-compatible endpoint, via `OLLAMA_BASE_URL`/
+  `OLLAMA_MODEL`.
+
+As with `DATABASE_URL`, the app does not read `.env`: export the variables you need in your shell.
+
+### Against Ollama (local, no API key)
+
+Requirements: Ollama running locally, with the model pulled:
+
+```bash
+ollama serve                 # if it isn't already running
+ollama pull qwen2.5:7b       # one-time; matches OLLAMA_MODEL's default
+```
+
+`OLLAMA_BASE_URL` and `OLLAMA_MODEL` already default to `http://localhost:11434/v1` and
+`qwen2.5:7b` (see `.env.example`), so only `LLM_PROVIDER` needs to change:
+
+```bash
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+export LLM_PROVIDER=ollama
+python -m uvicorn app.main:app --app-dir src --reload
+```
+
+Ingest a report to get a real `id`, then triage it (sync endpoint):
+
+```bash
+curl -s -X POST http://localhost:8000/bug-reports \
+  -H "Content-Type: application/json" \
+  -d '{
+        "kind": "bug",
+        "source": "sentry",
+        "title": "Checkout fails with 500 on payment confirm",
+        "description": "Users report a 500 error when confirming payment after adding a promo code.",
+        "occurred_at": "2026-12-11T10:00:00Z"
+      }'
+# -> {"id":"<uuid>","status":"queued"}
+
+curl -s -X POST http://localhost:8000/bug-reports/<uuid>/triage
+```
+
+Run against a real local Ollama (`qwen2.5:7b`), this returned:
+
+```json
+{"severity":"medium","category":"bug","summary":"500 error on payment confirm with promo code","suggested_actions":["Review promo code application logic","Check for missing promo_code in order data"],"confidence":0.85,"reasoning":"The error message indicates a KeyError for 'promo_code' ..."}
+```
+
+The streaming endpoint takes the same `id` (`-N` disables curl's output buffering so SSE frames
+appear as they arrive):
+
+```bash
+curl -N -s --max-time 30 http://localhost:8000/bug-reports/<uuid>/triage/stream
+```
+
+which, for the same report, streamed:
+
+```
+event: done
+data: {"kind":"done","result":{"severity":"medium","category":"bug", ...}}
+```
+
+(a run with tool calls also streams `tool_start`/`tool_result` events before the final `done`).
+
+### Against the cloud adapter (Anthropic)
+
+`LLM_PROVIDER=anthropic` is the default; it additionally needs a real `LLM_API_KEY`. Get one at
+<https://console.anthropic.com/settings/keys> and set it alongside the other variables named in
+`.env.example`:
+
+```bash
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+export LLM_PROVIDER=anthropic
+export LLM_API_KEY=sk-ant-...
+python -m uvicorn app.main:app --app-dir src --reload
+```
+
+The ingest/triage/stream requests are exactly the ones shown above for Ollama — only the
+`LLM_PROVIDER` (and the key) differ, since both adapters implement the same port.
+
+Run against the real Anthropic API (`claude-haiku-4-5`), this returned:
+
+```json
+{"severity":"critical","category":"bug","summary":"Checkout page returning 500 error when processing payments after recent deploy, affecting transaction completion.","suggested_actions":["Immediately page on-call engineer to investigate payment processing error","Check recent deploy changes to checkout/payment service","Review Sentry error logs for detailed exception traces and affected user count","Consider rollback if no quick fix identified","Contact payment provider to verify no API issues on their end"],"confidence":0.95,"reasoning":"This is a critical production issue affecting revenue-generating checkout functionality. Multiple duplicate reports in Sentry confirm widespread impact. The 500 error occurs consistently after a deploy, indicating a regression. Users cannot complete purchases, making this a high-priority bug requiring immediate attention. The fact that multiple similar reports exist in the recent queue reinforces the severity and reproducibility of the issue."}
+```
+
+### `make check` / `make test` need neither a real key nor a running Ollama
+
+Every test in `tests/` runs against `FakeTriageClassifier` or a mocked SDK client (`tests/fakes.py`
+and the adapter unit tests) — no real network call, no real `LLM_API_KEY`, no Ollama instance.
+`make check PYTHON=.venv/bin/python` (lint, typecheck, the full pytest suite, the CRAP gate,
+import-linter) passes with nothing of the above configured or running.
 
 ## Development commands
 

@@ -1,0 +1,348 @@
+<title>The Triage Boundary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#f5f6fa;
+    --surface:#ffffff;
+    --surface-2:#eef0f6;
+    --border:#d8dce6;
+    --text:#1b2230;
+    --muted:#5b6678;
+    --accent:#2f4bd6;
+    --accent-soft:#e8ebfb;
+    --danger:#c23b3b;
+    --danger-soft:#fbe9e9;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0f131a;
+      --surface:#161c26;
+      --surface-2:#1c2330;
+      --border:#2c3444;
+      --text:#e8ecf3;
+      --muted:#93a0b4;
+      --accent:#7b93ff;
+      --accent-soft:#1b2345;
+      --danger:#e2746e;
+      --danger-soft:#3a1f20;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f131a;
+    --surface:#161c26;
+    --surface-2:#1c2330;
+    --border:#2c3444;
+    --text:#e8ecf3;
+    --muted:#93a0b4;
+    --accent:#7b93ff;
+    --accent-soft:#1b2345;
+    --danger:#e2746e;
+    --danger-soft:#3a1f20;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+    padding:40px 24px 56px;
+    display:flex;
+    justify-content:center;
+  }
+  .page{
+    width:100%;
+    max-width:1140px;
+    display:flex;
+    flex-direction:column;
+    gap:28px;
+  }
+  header{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    border-bottom:1px solid var(--border);
+    padding-bottom:20px;
+  }
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:12px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+  }
+  h1{
+    margin:0;
+    font-size:clamp(28px,4vw,38px);
+    font-weight:700;
+    letter-spacing:-.01em;
+    text-wrap:balance;
+  }
+  .dek{
+    margin:0;
+    max-width:68ch;
+    color:var(--muted);
+    font-size:15.5px;
+    line-height:1.55;
+  }
+  .meta{
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+  .meta span b{color:var(--text);font-weight:500;}
+
+  figure{
+    margin:0;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 20px 8px;
+  }
+  .diagram-scroll{overflow-x:auto;}
+  svg{display:block;width:100%;height:auto;min-width:920px;}
+  figcaption{
+    padding:16px 6px 14px;
+    font-size:14px;
+    line-height:1.6;
+    color:var(--muted);
+    border-top:1px solid var(--border);
+    margin-top:8px;
+  }
+  figcaption code, .dek code, .footnote code{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:.92em;
+    background:var(--surface-2);
+    padding:1px 5px;
+    border-radius:4px;
+    color:var(--text);
+  }
+  figcaption strong{color:var(--text);font-weight:600;}
+
+  .footnote{
+    font-size:13.5px;
+    color:var(--muted);
+    line-height:1.6;
+    padding-top:2px;
+  }
+
+  .svg-text{font-family:"IBM Plex Sans",sans-serif;}
+  .svg-mono{font-family:"IBM Plex Mono",monospace;}
+  .fill-surface{fill:var(--surface);}
+  .fill-surface2{fill:var(--surface-2);}
+  .stroke-border{stroke:var(--border);}
+  .stroke-accent{stroke:var(--accent);}
+  .stroke-danger{stroke:var(--danger);}
+  .stroke-muted{stroke:var(--muted);}
+  .text-main{fill:var(--text);}
+  .text-muted{fill:var(--muted);}
+  .text-accent{fill:var(--accent);}
+  .text-danger{fill:var(--danger);}
+</style>
+
+<div class="page">
+  <header>
+    <div class="eyebrow">Architecture map</div>
+    <h1>The Triage Boundary</h1>
+    <p class="dek">
+      How <code>bug-saas</code> is actually wired now that homework 5 landed: the same hexagonal split
+      between <code>api/</code>, <code>services/</code>, <code>ports.py</code> and
+      <code>adapters/</code>+<code>db/</code> — except <code>TriageClassifierPort</code> is no longer a
+      signature waiting for an implementation. It has two: a real Anthropic adapter and a real Ollama
+      adapter, chosen at runtime by one setting. The one edge that two <code>import-linter</code>
+      contracts make impossible to add by accident is unchanged.
+    </p>
+    <div class="meta">
+      <span>branch <b>feature/llm-api-integration</b></span>
+      <span>homework 5, task group 8</span>
+      <span><b>2026-12-11</b></span>
+    </div>
+  </header>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 1100 870" role="img" aria-label="Layered diagram of bug-saas: api layer calls services and also constructs adapters for dependency injection; services depend only on ports.py (ReportRepository, RecentReportsPort, TriageClassifierPort); PgReportRepository and PgRecentReportsRepository implement their ports against PostgreSQL; TriageClassifierPort now has two real implementations, AnthropicTriageClassifier and OllamaTriageClassifier, selected by the LLM_PROVIDER setting, calling the real Anthropic API and a local Ollama instance respectively; import-linter still blocks any direct import from services into adapters, db, api, or their frameworks.">
+        <defs>
+          <marker id="arrowAccent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/>
+          </marker>
+          <marker id="arrowDanger" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill:var(--danger)"/>
+          </marker>
+        </defs>
+
+        <!-- API layer -->
+        <rect x="130" y="30" width="625" height="150" rx="10" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="150" y="56" class="svg-text text-main" font-size="15" font-weight="600">api/</text>
+        <text x="193" y="56" class="svg-text text-muted" font-size="13">— HTTP layer, composition root</text>
+        <text x="150" y="78" class="svg-mono text-muted" font-size="11.5">GET /health</text>
+        <text x="150" y="96" class="svg-mono text-muted" font-size="11.5">POST /bug-reports → 202 / 200 / 413 / 422 / 503</text>
+        <text x="150" y="114" class="svg-mono text-muted" font-size="11.5">GET /bug-reports/{report_id} → 200 / 404 / 422 / 503</text>
+        <text x="150" y="132" class="svg-mono text-muted" font-size="11.5">POST /bug-reports/{report_id}/triage → 200 / 404 / 502 / 503</text>
+        <text x="150" y="150" class="svg-mono text-muted" font-size="11.5">GET …/triage/stream → text/event-stream (SSE), 404 before streaming</text>
+        <text x="150" y="168" class="svg-text text-muted" font-size="10.5" font-style="italic">main.py — lifespan, BodySizeLimitMiddleware, exception handlers</text>
+
+        <!-- Arrow: API -> Services -->
+        <line x1="440" y1="180" x2="440" y2="203" class="stroke-accent" stroke-width="1.8" marker-end="url(#arrowAccent)"/>
+        <text x="452" y="196" class="svg-text text-accent" font-size="11.5">calls</text>
+
+        <!-- Services layer -->
+        <rect x="130" y="205" width="625" height="100" rx="10" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="150" y="231" class="svg-text text-main" font-size="15" font-weight="600">services/</text>
+        <text x="235" y="231" class="svg-text text-muted" font-size="13">— business logic</text>
+        <text x="150" y="253" class="svg-mono text-muted" font-size="11.5">ingest.py — ingest(repo, report)</text>
+        <text x="150" y="271" class="svg-mono text-muted" font-size="11.5">retrieval.py — get_report(repo, id)</text>
+        <text x="150" y="289" class="svg-mono text-muted" font-size="11.5">triage.py — run_triage() / run_triage_stream()</text>
+
+        <!-- Ports outer band -->
+        <rect x="130" y="330" width="625" height="135" rx="10" class="fill-surface2 stroke-border" stroke-width="1.4"/>
+        <text x="148" y="349" class="svg-mono text-muted" font-size="12">ports.py</text>
+
+        <!-- ReportRepository sub-box -->
+        <rect x="145" y="358" width="185" height="90" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="157" y="377" class="svg-mono text-main" font-size="12" font-weight="500">ReportRepository</text>
+        <text x="157" y="394" class="svg-mono text-muted" font-size="10">add() · get()</text>
+        <text x="157" y="409" class="svg-mono text-muted" font-size="10">commit()</text>
+        <text x="157" y="425" class="svg-text text-muted" font-size="9.5" font-style="italic">raises StorageUnavailable</text>
+
+        <!-- RecentReportsPort sub-box -->
+        <rect x="348" y="358" width="185" height="90" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="360" y="377" class="svg-mono text-main" font-size="12" font-weight="500">RecentReportsPort</text>
+        <text x="360" y="394" class="svg-mono text-muted" font-size="10">list_recent(source,</text>
+        <text x="360" y="409" class="svg-mono text-muted" font-size="10">limit)</text>
+        <text x="360" y="425" class="svg-text text-muted" font-size="9.5" font-style="italic">raises StorageUnavailable</text>
+
+        <!-- TriageClassifierPort sub-box -->
+        <rect x="551" y="358" width="185" height="90" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="563" y="377" class="svg-mono text-main" font-size="12" font-weight="500">TriageClassifierPort</text>
+        <text x="563" y="394" class="svg-mono text-muted" font-size="10">classify() /</text>
+        <text x="563" y="409" class="svg-mono text-muted" font-size="10">classify_stream()</text>
+        <text x="563" y="425" class="svg-text text-muted" font-size="9.5" font-style="italic">2 real adapters below</text>
+
+        <!-- Arrows: Services -> each port -->
+        <line x1="237" y1="305" x2="237" y2="356" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <line x1="440" y1="305" x2="440" y2="356" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <line x1="643" y1="305" x2="643" y2="356" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <text x="440" y="322" text-anchor="middle" class="svg-text text-accent" font-size="11">depends on (ports only)</text>
+
+        <!-- Arrows: each port -> its adapter(s) -->
+        <line x1="237" y1="448" x2="237" y2="518" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <line x1="440" y1="448" x2="440" y2="518" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <line x1="643" y1="448" x2="643" y2="518" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <text x="237" y="470" text-anchor="middle" class="svg-text text-accent" font-size="10.5">implements</text>
+        <text x="440" y="470" text-anchor="middle" class="svg-text text-accent" font-size="10.5">implements</text>
+        <text x="643" y="470" text-anchor="middle" class="svg-text text-accent" font-size="10.5">implements (×2)</text>
+
+        <!-- Adapters outer band -->
+        <rect x="130" y="490" width="625" height="150" rx="10" class="fill-surface2 stroke-border" stroke-width="1.4"/>
+        <text x="148" y="509" class="svg-mono text-muted" font-size="12">adapters/ + db/</text>
+
+        <!-- PgReportRepository sub-box -->
+        <rect x="145" y="518" width="185" height="112" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="157" y="536" class="svg-mono text-main" font-size="11.5" font-weight="500">PgReportRepository</text>
+        <text x="157" y="553" class="svg-mono text-muted" font-size="9.5">INSERT … ON CONFLICT</text>
+        <text x="157" y="567" class="svg-mono text-muted" font-size="9.5">… RETURNING</text>
+        <text x="157" y="583" class="svg-mono text-muted" font-size="9.5">db/session.py</text>
+        <text x="157" y="597" class="svg-mono text-muted" font-size="9.5">db/models.py</text>
+        <text x="157" y="614" class="svg-text text-muted" font-size="9" font-style="italic">OperationalError → StorageUnavailable</text>
+
+        <!-- PgRecentReportsRepository sub-box -->
+        <rect x="348" y="518" width="185" height="112" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="360" y="536" class="svg-mono text-main" font-size="11.5" font-weight="500">PgRecentReports-</text>
+        <text x="360" y="550" class="svg-mono text-main" font-size="11.5" font-weight="500">Repository</text>
+        <text x="360" y="568" class="svg-mono text-muted" font-size="9.5">SELECT … WHERE source</text>
+        <text x="360" y="582" class="svg-mono text-muted" font-size="9.5">= … ORDER BY created_at</text>
+        <text x="360" y="596" class="svg-mono text-muted" font-size="9.5">DESC LIMIT …</text>
+
+        <!-- adapters/llm/ group box -->
+        <rect x="551" y="518" width="185" height="112" rx="8" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="563" y="536" class="svg-mono text-main" font-size="11" font-weight="500">adapters/llm/</text>
+        <text x="563" y="552" class="svg-mono text-muted" font-size="9.5">AnthropicTriageClassifier</text>
+        <text x="563" y="566" class="svg-mono text-muted" font-size="9.5">OllamaTriageClassifier</text>
+        <text x="563" y="582" class="svg-text text-muted" font-size="9" font-style="italic">retry.py, tools.py,</text>
+        <text x="563" y="594" class="svg-text text-muted" font-size="9" font-style="italic">source_owners.py shared</text>
+        <text x="563" y="610" class="svg-text text-muted" font-size="9" font-style="italic">selected by LLM_PROVIDER</text>
+
+        <!-- Arrows: adapters -> external systems -->
+        <line x1="237" y1="630" x2="339" y2="670" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <line x1="440" y1="630" x2="339" y2="670" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <text x="339" y="655" text-anchor="middle" class="svg-text text-accent" font-size="10.5">SQL via psycopg</text>
+
+        <line x1="595" y1="630" x2="560" y2="668" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <text x="520" y="655" text-anchor="middle" class="svg-text text-accent" font-size="10">HTTP, local</text>
+
+        <line x1="695" y1="630" x2="760" y2="668" class="stroke-accent" stroke-width="1.6" marker-end="url(#arrowAccent)"/>
+        <text x="775" y="655" text-anchor="middle" class="svg-text text-accent" font-size="10">HTTPS, cloud</text>
+
+        <!-- PostgreSQL cylinder -->
+        <path d="M269,680 a70,12 0 0 1 140,0 v53 a70,12 0 0 1 -140,0 z" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <ellipse cx="339" cy="680" rx="70" ry="12" class="fill-surface2 stroke-accent" stroke-width="1.6"/>
+        <text x="339" y="720" text-anchor="middle" class="svg-text text-main" font-size="12.5" font-weight="600">PostgreSQL</text>
+        <text x="339" y="735" text-anchor="middle" class="svg-mono text-muted" font-size="10">bug_reports</text>
+
+        <!-- Ollama box -->
+        <rect x="490" y="668" width="140" height="68" rx="10" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="560" y="692" text-anchor="middle" class="svg-text text-main" font-size="12.5" font-weight="600">Ollama</text>
+        <text x="560" y="708" text-anchor="middle" class="svg-mono text-muted" font-size="10">localhost:11434</text>
+        <text x="560" y="722" text-anchor="middle" class="svg-mono text-muted" font-size="10">qwen2.5:7b</text>
+
+        <!-- Anthropic box -->
+        <rect x="690" y="668" width="140" height="68" rx="10" class="fill-surface stroke-accent" stroke-width="1.6"/>
+        <text x="760" y="692" text-anchor="middle" class="svg-text text-main" font-size="12.5" font-weight="600">Anthropic</text>
+        <text x="760" y="708" text-anchor="middle" class="svg-mono text-muted" font-size="10">api.anthropic.com</text>
+        <text x="760" y="722" text-anchor="middle" class="svg-mono text-muted" font-size="10">claude-haiku-4-5</text>
+
+        <!-- DI exception 1: api -> PgReportRepository -->
+        <polyline points="755,70 980,70 980,480 237,480 237,516" fill="none" class="stroke-accent" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+        <text x="790" y="62" class="svg-text text-accent" font-size="10.5">get_repository() — per-request DI</text>
+
+        <!-- DI exception 2: api -> adapters/llm/ + PgRecentReportsRepository -->
+        <polyline points="700,180 790,180 790,485 645,485 645,516" fill="none" class="stroke-accent" stroke-width="1.5" marker-end="url(#arrowAccent)"/>
+        <text x="798" y="300" class="svg-text text-accent" font-size="10.5" transform="rotate(90 798 300)" text-anchor="middle">get_classifier() — also builds PgRecentReportsRepository</text>
+
+        <!-- Forbidden: services -> adapters -->
+        <polyline points="755,255 1055,255 1055,565 755,565" fill="none" class="stroke-danger" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#arrowDanger)"/>
+        <line x1="1046" y1="402" x2="1064" y2="418" class="stroke-danger" stroke-width="2"/>
+        <line x1="1064" y1="402" x2="1046" y2="418" class="stroke-danger" stroke-width="2"/>
+        <text x="900" y="245" text-anchor="middle" class="svg-text text-danger" font-size="11">blocked — import-linter forbidden contract</text>
+
+        <!-- Legend -->
+        <line x1="150" y1="800" x2="190" y2="800" class="stroke-accent" stroke-width="2"/>
+        <text x="198" y="804" class="svg-text text-muted" font-size="12">real, tested dependency</text>
+        <line x1="450" y1="800" x2="490" y2="800" class="stroke-danger" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="498" y="804" class="svg-text text-muted" font-size="12">forbidden, enforced by import-linter in CI</text>
+      </svg>
+    </div>
+    <figcaption>
+      Everything in this diagram is now solid blue — real, tested, committed code. <strong>ports.py</strong>
+      holds three Protocols: the original <strong>ReportRepository</strong>, the new
+      <strong>RecentReportsPort</strong> (backing the <code>lookup_recent_reports</code> tool), and
+      <strong>TriageClassifierPort</strong>, which used to have zero adapters and now has two —
+      <code>AnthropicTriageClassifier</code> (native structured output via the Anthropic Messages API,
+      with tool-calling, transport retries, and a validation-retry loop) and
+      <code>OllamaTriageClassifier</code> (the same contract against a local Ollama instance's
+      OpenAI-compatible endpoint). <code>Settings.llm_provider</code> picks which one
+      <code>api/triage.py</code>'s <code>get_classifier</code> dependency constructs per request; both
+      share the same <code>ToolDispatcher</code>, allowlist, and round limit, defined once in
+      <code>adapters/llm/retry.py</code> and <code>tools.py</code> rather than duplicated. The red path
+      is still the one edge that must never exist: the same two <code>import-linter</code> <code>forbidden</code>
+      contracts from homework 4 (<code>pyproject.toml</code>'s <code>[tool.importlinter]</code>) still fail
+      <code>make check</code> the instant <code>services/</code> imports <code>adapters</code>, <code>db</code>,
+      <code>api</code>, <code>anthropic</code>, or <code>openai</code> directly — unchanged by this
+      homework, confirmed by re-checking the contract file's diff against the branch it started from.
+    </figcaption>
+  </figure>
+
+  <p class="footnote">
+    Not drawn: <code>tests/fakes.py</code>'s <code>FakeTriageClassifier</code> and
+    <code>InMemoryReportRepository</code> implement all three ports for offline tests — scripted
+    <code>outcomes</code>/<code>tool_turns</code> sequences dispatched through the same real
+    <code>ToolDispatcher</code>, so <code>make check</code> needs neither a real API key nor a running
+    Ollama instance. Also not drawn: Redis, still defined in <code>docker-compose.yml</code> as the
+    future Dramatiq queue broker, still untouched by any code path.
+  </p>
+</div>
