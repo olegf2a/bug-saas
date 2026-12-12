@@ -12,7 +12,10 @@ SECRET = "super-secret-password"  # noqa: S105  # pragma: allowlist secret
 
 def test_secret_not_in_repr_str_or_logs(caplog: pytest.LogCaptureFixture) -> None:
     settings = Settings(
-        database_url=f"postgresql://user:{SECRET}@host/db"  # type: ignore[arg-type]
+        database_url=f"postgresql://user:{SECRET}@host/db",  # type: ignore[arg-type]
+        llm_api_key="sk-ant-test-key",  # type: ignore[arg-type]
+        llm_model="claude-haiku-4-5",
+        llm_timeout_seconds=30,
     )
 
     assert SECRET not in repr(settings)
@@ -35,6 +38,11 @@ def test_invalid_database_url_does_not_leak_into_error() -> None:
     back into the error message, this test would catch it.
     """
     with pytest.raises(ValidationError) as exc_info:
-        Settings(database_url={"bad": SECRET})  # type: ignore[arg-type]
+        Settings(
+            database_url={"bad": SECRET},  # type: ignore[arg-type]
+            llm_api_key="sk-ant-test-key",  # type: ignore[arg-type]
+            llm_model="claude-haiku-4-5",
+            llm_timeout_seconds=30,
+        )
 
     assert SECRET not in str(exc_info.value)

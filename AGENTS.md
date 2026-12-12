@@ -35,6 +35,10 @@ See also [.claude/rules/project.md](./.claude/rules/project.md) for the project'
 - When asked to develop a feature, plan first with OpenSpec: the plan is the change in `openspec/changes/<name>/` (`proposal.md`, `specs/`, `design.md`) and the todo list is its `tasks.md`.
 - Do not write code until the user approves the plan.
 - Mark each task `[x]` in `tasks.md` when it is done.
+- When opening a pull request for a completed OpenSpec change, proactively ask the user whether to
+  sync its delta spec into `openspec/specs/` and archive the change folder into
+  `openspec/changes/archive/` once that PR merges — don't wait for the user to bring it up. Do the
+  actual sync/archive only after the user confirms the merge and gives the go-ahead.
 
 ## CLI tools
 

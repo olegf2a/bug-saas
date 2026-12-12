@@ -12,7 +12,8 @@ Mandatory rules are in `.claude/rules/project.md`. This file describes the tooli
 - `.claude/skills/` and `.agents/skills/` are excluded from all pre-commit hooks.
 - OpenSpec (spec-driven changes) lives in `openspec/`; its CLI is a standalone binary installed outside the repo (see https://github.com/Fission-AI/OpenSpec). Its skills are in `.agents/skills/`, linked from `.claude/skills/`.
 - Alembic: config in `alembic.ini`, env and versions in `src/app/db/migrations/`; the URL comes from `DATABASE_URL`. Preview SQL without a database: `DATABASE_URL=... alembic upgrade head --sql`. Migrations are typed and pass mypy strict.
-- Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev).
+- Dependencies: `requirements.txt` (runtime), `requirements-dev.txt` (dev). `anthropic` and `openai` (for `AnthropicTriageClassifier`/`OllamaTriageClassifier` in `src/app/adapters/llm/`) are the first runtime dependencies in this repo making real outbound HTTP calls to an external service — previously only PostgreSQL was ever called. Both are also in the `additional_dependencies` of the `mypy` and `pytest` pre-commit hooks (`.pre-commit-config.yaml`), per the rule above.
+- LLM adapter tests (`tests/test_anthropic_classifier.py`, `tests/test_ollama_classifier.py`) are unit tests: they mock the `anthropic`/`openai` SDK clients (`unittest.mock.MagicMock`) and make no real network call, so `make test`/`make check` need no API key or running Ollama. `tests/test_triage_api.py` and the rest of the triage test suite exercise the same code paths through `tests.fakes.FakeTriageClassifier` instead. Verifying against a real Anthropic/Ollama endpoint is a separate, manual step, not part of `make check` or CI.
 
 ## Tests
 

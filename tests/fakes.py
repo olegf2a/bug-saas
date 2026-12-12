@@ -1,8 +1,31 @@
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
-from app.models.bug_report import BugReportCreate, BugReportRead, Status
-from app.models.triage import TicketMetadata, TriageCategory, TriageResult
+from pydantic import ValidationError
+
+from app.adapters.llm.retry import (
+    MAX_TOOL_ROUNDS,
+    MAX_VALIDATION_ATTEMPTS,
+    coerce_tool_args,
+    summarize,
+)
+from app.adapters.llm.tools import ToolDispatcher
+from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
+from app.models.triage import (
+    Severity,
+    TicketMetadata,
+    TriageCategory,
+    TriageEvent,
+    TriageEventKind,
+    TriageResult,
+)
+from app.ports import LLMContractError, RecentReportsPort
+
+# One (tool_name, raw_args) pair per proposed tool call, several of which may be
+# "proposed" within a single scripted round (turn) before the terminal outcome.
+ScriptedTurn = list[tuple[str, dict[str, object]]]
 
 
 class InMemoryReportRepository:
@@ -35,14 +58,107 @@ class InMemoryReportRepository:
     def commit(self) -> None:
         self.calls.append("commit")
 
+    def list_recent(self, source: Source, limit: int) -> list[BugReportRead]:
+        """Satisfies `RecentReportsPort`: reports matching `source`, newest first.
+
+        "Newest" is by `created_at` (set at `add()` time), mirroring the ordering
+        `PgRecentReportsRepository` uses in production.
+        """
+        matching = [r for r in self._by_id.values() if r.source is source]
+        matching.sort(key=lambda r: r.created_at, reverse=True)
+        return matching[:limit]
+
 
 class FakeTriageClassifier:
-    def __init__(self, result: TriageResult | None = None) -> None:
-        self._result = result or TriageResult(
-            category=TriageCategory.UNKNOWN, confidence=0.0, priority="low"
+    """`TriageClassifierPort` double scripted by two independent, orthogonal inputs.
+
+    - `outcomes`: consumed in order by `classify_stream`'s own retry loop, capped at
+      `MAX_VALIDATION_ATTEMPTS`. An `"invalid"` entry constructs a `TriageResult` that
+      violates the model's business invariant (`severity=CRITICAL` with a too-low
+      `confidence`), which raises `pydantic.ValidationError`; the fake catches that
+      internally and moves to the next entry, exactly mirroring the *observable*
+      contract a real adapter provides (succeed, or raise `LLMContractError` once
+      attempts are exhausted) without reimplementing an SDK call.
+    - `tool_turns`: each entry is a round of zero or more `(tool_name, raw_args)` pairs
+      "proposed" before the outcome loop runs. Every pair is dispatched through a real
+      `ToolDispatcher` (built from the `recent_reports`/`owners` passed in, same shape as
+      the real adapters' constructors), so allowlist/validation/truncation behavior is
+      the genuine shared code, not fake-specific logic. Rounds beyond `MAX_TOOL_ROUNDS`
+      are never dispatched.
+
+    `self.attempts` counts how many `outcomes` entries were consumed, for tests that
+    assert retry counts (e.g. `fake.attempts == 2` for `["invalid", <valid>]`).
+    """
+
+    def __init__(
+        self,
+        outcomes: Sequence[TriageResult | Literal["invalid"]],
+        tool_turns: Sequence[ScriptedTurn] = (),
+        recent_reports: RecentReportsPort | None = None,
+        owners: dict[Source, str] | None = None,
+    ) -> None:
+        self._outcomes = outcomes
+        self._tool_turns = tool_turns
+        self._dispatcher = ToolDispatcher(
+            recent_reports
+            if recent_reports is not None
+            else InMemoryReportRepository(),
+            owners if owners is not None else {},
         )
         self.calls: list[tuple[str, TicketMetadata]] = []
+        self.attempts = 0
 
     def classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult:
+        for event in self.classify_stream(ticket_text, metadata):
+            if event.kind is TriageEventKind.DONE:
+                if event.result is None:  # pragma: no cover - defensive
+                    raise LLMContractError("DONE event carried no result")
+                return event.result
+        raise LLMContractError(
+            "classification stream ended without a terminal DONE event"
+        )
+
+    def classify_stream(
+        self, ticket_text: str, metadata: TicketMetadata
+    ) -> Iterator[TriageEvent]:
         self.calls.append((ticket_text, metadata))
-        return self._result
+
+        for tool_round, turn in enumerate(self._tool_turns):
+            if tool_round >= MAX_TOOL_ROUNDS:
+                break
+            for tool_name, raw_args in turn:
+                yield TriageEvent(
+                    kind=TriageEventKind.TOOL_START,
+                    tool_name=tool_name,
+                    tool_args=coerce_tool_args(raw_args),
+                )
+                result = self._dispatcher.invoke(tool_name, raw_args)
+                yield TriageEvent(
+                    kind=TriageEventKind.TOOL_RESULT,
+                    tool_name=tool_name,
+                    tool_result_summary=summarize(result),
+                )
+
+        for outcome in self._outcomes:
+            if self.attempts >= MAX_VALIDATION_ATTEMPTS:
+                break
+            self.attempts += 1
+            if outcome == "invalid":
+                try:
+                    TriageResult(
+                        severity=Severity.CRITICAL,
+                        category=TriageCategory.UNKNOWN,
+                        summary="forced invalid outcome",
+                        suggested_actions=["none"],
+                        confidence=0.1,
+                        reasoning="scripted invalid outcome for testing",
+                    )
+                except ValidationError:
+                    continue
+            else:
+                yield TriageEvent(kind=TriageEventKind.DONE, result=outcome)
+                return
+
+        raise LLMContractError(
+            f"LLM response failed validation after {self.attempts} attempts"
+        )
