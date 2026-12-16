@@ -26,7 +26,7 @@ against logs, documentation, and the codebase, and suggests:
 | App container | Docker (`Dockerfile`) |
 | Local infrastructure | Docker Compose (PostgreSQL, Redis) |
 | LLM provider | Anthropic (cloud, official SDK) or Ollama (local, OpenAI-compatible), selected by `LLM_PROVIDER` |
-| Vector search / embeddings | TBD (week 3)  |
+| Vector search / embeddings | PostgreSQL `pgvector` (HNSW, cosine) + full-text search (`tsvector`/GIN), fused with Reciprocal Rank Fusion; embeddings via Ollama (`nomic-embed-text`) or OpenAI, selected by `EMBEDDING_PROVIDER` |
 | MCP server | TBD (week 4) |
 | Evals / monitoring | TBD (evals week 4, monitoring week 5) |
 | Dev tooling | pytest, ruff, mypy (strict), pre-commit |
@@ -86,6 +86,9 @@ The API runs at <http://localhost:8000>:
 - `GET /bug-reports/{id}`: read a stored report (needs the migrated database);
 - `POST /bug-reports/{id}/triage` and `GET /bug-reports/{id}/triage/stream`: classify a stored
   report with an LLM adapter (sync and streaming); see "Triage (LLM classification)" below;
+- `POST /knowledge/query`: a grounded, cited answer to a free-text question over indexed
+  incidents and runbooks (needs the migrated database and an indexed knowledge base); see
+  "Knowledge retrieval (hybrid RAG)" below;
 - interactive API docs: <http://localhost:8000/docs>.
 
 ## Running with Docker Compose
@@ -213,6 +216,98 @@ Every test in `tests/` runs against `FakeTriageClassifier` or a mocked SDK clien
 and the adapter unit tests) — no real network call, no real `LLM_API_KEY`, no Ollama instance.
 `make check PYTHON=.venv/bin/python` (lint, typecheck, the full pytest suite, the CRAP gate,
 import-linter) passes with nothing of the above configured or running.
+
+## Knowledge retrieval (hybrid RAG)
+
+`POST /knowledge/query` answers a free-text question from this system's own knowledge: stored
+`bug_reports` ("incidents") plus a small first-party runbook corpus (`docs/runbooks/*.md`). It
+runs hybrid search (PostgreSQL full-text search + `pgvector` similarity, fused by Reciprocal Rank
+Fusion), then an LLM adapter answers only from the retrieved chunks, with every claim citing a
+`chunk_id` that was actually retrieved and an explicit `insufficient_evidence: true` when nothing
+relevant was found. `EMBEDDING_PROVIDER` (`.env.example`) picks the embedding adapter — independent
+of `LLM_PROVIDER`, which still picks the chat/answering adapter, same as for triage:
+
+- `ollama` (default) — a local Ollama instance's embeddings endpoint, via `OLLAMA_BASE_URL`/
+  `OLLAMA_EMBED_MODEL`;
+- `openai` — the official OpenAI SDK, via `OPENAI_API_KEY`/`OPENAI_EMBED_MODEL`.
+
+As with the other settings, the app does not read `.env`: export what you need in your shell.
+
+### Indexing: `scripts/index_knowledge.py`
+
+The indexer is a script, not an endpoint (see `design.md`'s Out of Scope): it chunks and
+idempotently (re)indexes every stored `bug_reports` row plus every `*.md` file under
+`KNOWLEDGE_RUNBOOKS_DIR` (`.env.example` default: `docs/runbooks`). Re-running it is a no-op for
+unchanged documents (content-hashed per document), updates a changed document's chunks, and removes
+chunks for a document no longer present in its source.
+
+Requirements: the real Postgres database, migrated (`alembic upgrade head`, which also runs the
+`pgvector`-enabling migration), and — for the `ollama` provider — Ollama running locally with the
+embedding model pulled:
+
+```bash
+ollama pull nomic-embed-text   # one-time; matches OLLAMA_EMBED_MODEL's default
+```
+
+```bash
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+export EMBEDDING_PROVIDER=ollama
+python scripts/index_knowledge.py
+```
+
+(`KNOWLEDGE_RUNBOOKS_DIR` only needs setting if the runbooks live somewhere other than
+`docs/runbooks`; for the `openai` provider export `OPENAI_API_KEY`/`OPENAI_EMBED_MODEL` instead.)
+
+Run against a real local Ollama (`nomic-embed-text`) with the five runbooks plus the incidents
+already stored, this printed:
+
+```
+Indexed 396 incident(s) and 5 runbook(s) using embedding_model='ollama:nomic-embed-text' in 0.1s.
+```
+
+(a from-scratch run over all 396+5 documents took ~16s; the 0.1s re-run above is the idempotency
+fast path — every document's content hash already matched, so nothing was re-chunked or
+re-embedded.)
+
+### Querying, against a real embedding provider and a real LLM
+
+```bash
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+export LLM_PROVIDER=ollama
+export EMBEDDING_PROVIDER=ollama
+python -m uvicorn app.main:app --app-dir src --reload
+```
+
+```bash
+curl -s -X POST http://localhost:8000/knowledge/query \
+  -H "Content-Type: application/json" \
+  -d '{
+        "question": "We are seeing 503 Storage unavailable errors from /bug-reports under load. What is the likely cause and what should we check first?"
+      }'
+```
+
+Run against the real Ollama embedding (`nomic-embed-text`) and chat (`qwen2.5:7b`) adapters, with
+the real indexed runbooks, this returned:
+
+```json
+{"answer":"The likely cause of the 503 Storage unavailable errors from /bug-reports under load is postgreSQL connection-pool exhaustion. The symptoms include `OperationalError`/`InterfaceError`/`InternalError` raised from `PgReportRepository` and re-raised as `StorageUnavailable`, leading to a `503` response. The first thing to check is whether `SELECT count(*) FROM pg_stat_activity;` on the `DATABASE_URL` target is near or at Postgres's `max_connections`. This is based on the symptoms described in the runbook with the chunk id of 1e15d6c8-69e8-4d47-87d7-a969433236b9.","citations":[{"chunk_id":"1e15d6c8-69e8-4d47-87d7-a969433236b9","quote":"OperationalError"}],"insufficient_evidence":false}
+```
+
+A question with nothing relevant in the corpus (e.g. a baguette recipe) instead comes back
+`insufficient_evidence: true` with empty `citations` — see
+`openspec/changes/hybrid-rag/report.md` for that run, the incident-citing run, and the
+prompt-injection guardrail demonstration (an indexed chunk containing an embedded "ignore
+previous instructions" attempt, and the grounded answer that stayed on-contract instead of
+obeying it).
+
+### `make check` / `make test` need neither a real key, a running Ollama, nor a running PostgreSQL
+
+As for triage: every test in `tests/` runs against fakes (`InMemoryKnowledgeIndexRepository`,
+`FakeRetriever`, `FakeEmbeddingAdapter`, `FakeGroundedAnswerer` in `tests/fakes.py`) or a mocked SDK
+client — no real network call, no real `DATABASE_URL`, `OLLAMA_*`, `OPENAI_API_KEY`, or `LLM_*`
+value. Verified for this section: with every `DATABASE_URL`/`OLLAMA_*`/`LLM_*`/`EMBEDDING_*`
+variable unset and nothing external running, `make check PYTHON=.venv/bin/python` (lint,
+typecheck, the full pytest suite, the CRAP gate, import-linter) still passes.
 
 ## Development commands
 
