@@ -53,6 +53,14 @@ class GroundedAnswer(BaseModel):
     insufficient_evidence: bool
 
 
+class KnowledgeQuery(BaseModel):
+    """`POST /knowledge/query`'s request body (`design.md` Decision 10)."""
+
+    question: str = Field(min_length=1)
+    filters: SearchFilter = SearchFilter()
+    top_k: int = Field(ge=1, le=20, default=5)
+
+
 class ChunkRecord(BaseModel):
     """One chunk produced by a chunker, ready to be embedded and indexed.
 

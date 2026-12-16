@@ -97,9 +97,11 @@ def validate_grounded_answer(
             return (
                 StopSignal.INVALID_JSON,
                 None,
-                f"citation named chunk_id={citation.chunk_id!r}, which is not among the "
-                "retrieved_chunk ids given in this prompt. Cite only chunk_id values that "
-                "appear in the <retrieved_chunk> blocks given above.",
+                (
+                    f"citation named chunk_id={citation.chunk_id!r}, which is not among "
+                    "the retrieved_chunk ids given in this prompt. Cite only chunk_id "
+                    "values that appear in the <retrieved_chunk> blocks given above."
+                ),
             )
 
     return StopSignal.COMPLETE, result, ""

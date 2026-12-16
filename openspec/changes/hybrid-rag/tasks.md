@@ -105,14 +105,14 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 6. Service orchestration, endpoint, runbook corpus (Decision 10)
 
-- [ ] 6.1 Add `src/app/services/knowledge.py:ask(question, filters, retriever, answerer) ->
+- [x] 6.1 Add `src/app/services/knowledge.py:ask(question, filters, retriever, answerer) ->
   GroundedAnswer` (retrieve, wrap chunks as `<retrieved_chunk trust="untrusted">`, call `answer`).
   Verify: unit tests with `FakeRetriever`/`FakeGroundedAnswerer` — a query with
   `source_type="runbook"` against a fixture where only `incident` chunks are relevant returns an
   empty/`insufficient_evidence=True` result, never a wrong-source chunk (the pre-filtering proof
   promised in `design.md` Decision 6); an empty retrieval result sets `insufficient_evidence=True`
   without calling the answerer's underlying model-call path (asserted via the fake's call count).
-- [ ] 6.2 Add `src/app/api/knowledge.py`: `POST /knowledge/query` (`200`/`422`/`503`/`502` per
+- [x] 6.2 Add `src/app/api/knowledge.py`: `POST /knowledge/query` (`200`/`422`/`503`/`502` per
   `design.md` Decision 10); register in `main.py`. Verify: `TestClient` tests for every scenario in
   `specs/knowledge-retrieval/spec.md`; a log-content test confirming no question text, chunk
   content, or credential appears in logs.
