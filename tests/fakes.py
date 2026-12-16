@@ -13,6 +13,7 @@ from app.adapters.llm.retry import (
 )
 from app.adapters.llm.tools import ToolDispatcher
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
+from app.models.knowledge import ChunkRecord
 from app.models.triage import (
     Severity,
     TicketMetadata,
@@ -162,3 +163,53 @@ class FakeTriageClassifier:
         raise LLMContractError(
             f"LLM response failed validation after {self.attempts} attempts"
         )
+
+
+class InMemoryKnowledgeIndexRepository:
+    """`KnowledgeIndexPort` double over plain dicts: no DB, no transaction, no real failure
+    injection (nothing in `services/indexing.py`'s tests needs a simulated `StorageUnavailable`
+    for this fake; add one the same way `InMemoryReportRepository`/`FakeTriageClassifier` would
+    if a later test needs it).
+
+    `self.replace_calls` records one `(document_id, source_type, doc_hash)` entry per
+    `replace_document_chunks` call, in order, so a test can assert an unchanged document's
+    second `index_all` pass did not call it again (`len(fake.replace_calls) == 1`).
+    """
+
+    def __init__(self) -> None:
+        self._hashes: dict[str, str] = {}
+        self._source_types: dict[str, str] = {}
+        self._chunks: dict[str, list[ChunkRecord]] = {}
+        self.replace_calls: list[tuple[str, str, str]] = []
+
+    def get_document_hash(self, document_id: str) -> str | None:
+        return self._hashes.get(document_id)
+
+    def chunks_for(self, document_id: str) -> list[ChunkRecord]:
+        """Test helper, not part of `KnowledgeIndexPort`: the chunks currently stored for
+        `document_id`, or an empty list if it is not indexed.
+        """
+        return self._chunks.get(document_id, [])
+
+    def replace_document_chunks(
+        self,
+        document_id: str,
+        source_type: str,
+        doc_hash: str,
+        chunks: list[ChunkRecord],
+    ) -> None:
+        self.replace_calls.append((document_id, source_type, doc_hash))
+        self._hashes[document_id] = doc_hash
+        self._source_types[document_id] = source_type
+        self._chunks[document_id] = list(chunks)
+
+    def delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None:
+        stale_ids = [
+            document_id
+            for document_id, stored_source_type in self._source_types.items()
+            if stored_source_type == source_type and document_id not in document_ids
+        ]
+        for document_id in stale_ids:
+            del self._hashes[document_id]
+            del self._source_types[document_id]
+            del self._chunks[document_id]

@@ -3,8 +3,9 @@ from typing import Any
 from uuid import uuid4
 
 from app.models.bug_report import BugReportCreate, Kind, Source, Status
-from app.ports import ReportRepository
-from tests.fakes import InMemoryReportRepository
+from app.models.knowledge import ChunkRecord
+from app.ports import KnowledgeIndexPort, ReportRepository
+from tests.fakes import InMemoryKnowledgeIndexRepository, InMemoryReportRepository
 
 
 def make(**overrides: Any) -> BugReportCreate:
@@ -55,3 +56,31 @@ def test_no_external_id_is_not_deduplicated() -> None:
 
 def test_get_missing_returns_none() -> None:
     assert InMemoryReportRepository().get(uuid4()) is None
+
+
+def _chunk() -> ChunkRecord:
+    return ChunkRecord(chunk_index=0, content="c", content_hash="h", metadata={})
+
+
+def test_knowledge_index_repository_satisfies_the_port() -> None:
+    port: KnowledgeIndexPort = InMemoryKnowledgeIndexRepository()
+
+    assert port.get_document_hash("doc-1") is None
+    port.replace_document_chunks("doc-1", "incident", "hash-1", [_chunk()])
+    assert port.get_document_hash("doc-1") == "hash-1"
+    port.delete_documents_not_in("incident", set())
+    assert port.get_document_hash("doc-1") is None
+
+
+def test_knowledge_index_repository_delete_only_affects_matching_source_type() -> None:
+    fake = InMemoryKnowledgeIndexRepository()
+    fake.replace_document_chunks("incident-1", "incident", "h1", [_chunk()])
+    fake.replace_document_chunks("runbook-1", "runbook", "h2", [_chunk()])
+
+    fake.delete_documents_not_in("incident", set())
+
+    # The runbook document is untouched: delete_documents_not_in only ever drops documents
+    # of the source_type it was called with.
+    assert fake.get_document_hash("incident-1") is None
+    assert fake.get_document_hash("runbook-1") == "h2"
+    assert fake.chunks_for("runbook-1") != []

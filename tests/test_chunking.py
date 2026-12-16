@@ -63,14 +63,18 @@ def test_three_headed_sections_yield_three_chunks_with_own_breadcrumb_each() -> 
 
 
 def test_runbook_with_no_heading_is_a_single_chunk_titled_only() -> None:
-    chunks = chunk_runbook("Standalone Note", "Just a plain paragraph, no headings at all.")
+    chunks = chunk_runbook(
+        "Standalone Note", "Just a plain paragraph, no headings at all."
+    )
 
     assert len(chunks) == 1
     assert chunks[0].content.startswith("[Runbook: Standalone Note]")
     assert "Section:" not in chunks[0].content.splitlines()[0]
 
 
-def test_naive_slicing_separates_heading_from_body_but_structural_chunking_does_not() -> None:
+def test_naive_slicing_separates_heading_from_body_but_structural_chunking_does_not() -> (
+    None
+):
     # Enough filler before the second heading that a naive `text[i:i+500]` slice boundary
     # falls between the heading line and the sentence that belongs to its section.
     overview_filler = "Connection pool metrics are described below in detail. " * 8
@@ -83,7 +87,8 @@ def test_naive_slicing_separates_heading_from_body_but_structural_chunking_does_
     )
 
     naive_slices = [
-        markdown[i : i + NAIVE_SLICE_SIZE] for i in range(0, len(markdown), NAIVE_SLICE_SIZE)
+        markdown[i : i + NAIVE_SLICE_SIZE]
+        for i in range(0, len(markdown), NAIVE_SLICE_SIZE)
     ]
     heading_slices = {i for i, s in enumerate(naive_slices) if heading_line in s}
     sentence_slices = {i for i, s in enumerate(naive_slices) if key_sentence in s}
@@ -105,7 +110,10 @@ def test_chunk_runbook_content_hash_covers_full_prefixed_content() -> None:
     chunks = chunk_runbook("Postgres Pool Exhaustion", RUNBOOK_MD)
 
     for chunk in chunks:
-        assert chunk.content_hash == hashlib.sha256(chunk.content.encode("utf-8")).hexdigest()
+        assert (
+            chunk.content_hash
+            == hashlib.sha256(chunk.content.encode("utf-8")).hexdigest()
+        )
 
 
 # -- chunk_incident -------------------------------------------------------------------------

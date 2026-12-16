@@ -49,9 +49,9 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 3. Write-side indexing pipeline, offline-testable (Decision 3)
 
-- [ ] 3.1 Add `InMemoryKnowledgeIndexRepository` to `tests/fakes.py` implementing
+- [x] 3.1 Add `InMemoryKnowledgeIndexRepository` to `tests/fakes.py` implementing
   `KnowledgeIndexPort` over plain dicts. Verify: it satisfies the Protocol under `mypy --strict`.
-- [ ] 3.2 Add `src/app/services/indexing.py:index_all(sources, chunker, embedder, index_port)` per
+- [x] 3.2 Add `src/app/services/indexing.py:index_all(sources, chunker, embedder, index_port)` per
   `design.md` Decision 3 (hash-skip, chunk+embed+replace on change, delete-not-in after each source).
   Verify: `tests/test_indexing_idempotency.py` — re-indexing unchanged content is a no-op (asserts
   the fake's write methods are not called a second time); editing a document's text produces new

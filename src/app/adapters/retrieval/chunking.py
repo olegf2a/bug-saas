@@ -155,9 +155,7 @@ def chunk_incident(report: BugReportRead) -> list[ChunkRecord]:
     if report.stack_trace:
         text += f"\n{report.stack_trace}"
 
-    header = (
-        f"[Incident {report.id} | source={report.source.value} | kind={report.kind.value}]\n\n"
-    )
+    header = f"[Incident {report.id} | source={report.source.value} | kind={report.kind.value}]\n\n"
     chunks: list[ChunkRecord] = []
     for piece in _split_with_overlap(text):
         content = header + piece
