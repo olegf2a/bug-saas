@@ -174,16 +174,16 @@ class InMemoryKnowledgeIndexRepository:
     for this fake; add one the same way `InMemoryReportRepository`/`FakeTriageClassifier` would
     if a later test needs it).
 
-    `self.replace_calls` records one `(document_id, source_type, doc_hash)` entry per
-    `replace_document_chunks` call, in order, so a test can assert an unchanged document's
-    second `index_all` pass did not call it again (`len(fake.replace_calls) == 1`).
+    `self.replace_calls` records one `(document_id, source_type, doc_hash, embedding_model)`
+    entry per `replace_document_chunks` call, in order, so a test can assert an unchanged
+    document's second `index_all` pass did not call it again (`len(fake.replace_calls) == 1`).
     """
 
     def __init__(self) -> None:
         self._hashes: dict[str, str] = {}
         self._source_types: dict[str, str] = {}
         self._chunks: dict[str, list[ChunkRecord]] = {}
-        self.replace_calls: list[tuple[str, str, str]] = []
+        self.replace_calls: list[tuple[str, str, str, str]] = []
 
     def get_document_hash(self, document_id: str) -> str | None:
         return self._hashes.get(document_id)
@@ -200,8 +200,9 @@ class InMemoryKnowledgeIndexRepository:
         source_type: str,
         doc_hash: str,
         chunks: list[ChunkRecord],
+        embedding_model: str,
     ) -> None:
-        self.replace_calls.append((document_id, source_type, doc_hash))
+        self.replace_calls.append((document_id, source_type, doc_hash, embedding_model))
         self._hashes[document_id] = doc_hash
         self._source_types[document_id] = source_type
         self._chunks[document_id] = list(chunks)

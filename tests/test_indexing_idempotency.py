@@ -41,10 +41,10 @@ def test_reindexing_unchanged_content_is_a_noop() -> None:
         IndexSource(source_type="incident", documents=[("doc-1", "same content")])
     ]
 
-    index_all(sources, _trivial_chunker, _trivial_embedder, index_port)
+    index_all(sources, _trivial_chunker, _trivial_embedder, index_port, "test-model")
     first_chunks = index_port.chunks_for("doc-1")
 
-    index_all(sources, _trivial_chunker, _trivial_embedder, index_port)
+    index_all(sources, _trivial_chunker, _trivial_embedder, index_port, "test-model")
     second_chunks = index_port.chunks_for("doc-1")
 
     # replace_document_chunks was called exactly once: the second index_all pass skipped
@@ -62,12 +62,14 @@ def test_editing_a_document_replaces_its_chunks_with_no_stale_leftovers() -> Non
         _trivial_chunker,
         _trivial_embedder,
         index_port,
+        "test-model",
     )
     index_all(
         [IndexSource(source_type="incident", documents=[("doc-1", "new content")])],
         _trivial_chunker,
         _trivial_embedder,
         index_port,
+        "test-model",
     )
 
     assert len(index_port.replace_calls) == 2
@@ -90,6 +92,7 @@ def test_removing_a_document_from_its_source_deletes_its_chunks() -> None:
         _trivial_chunker,
         _trivial_embedder,
         index_port,
+        "test-model",
     )
     assert index_port.chunks_for("doc-2") != []
 
@@ -98,6 +101,7 @@ def test_removing_a_document_from_its_source_deletes_its_chunks() -> None:
         _trivial_chunker,
         _trivial_embedder,
         index_port,
+        "test-model",
     )
 
     assert index_port.get_document_hash("doc-2") is None
@@ -121,9 +125,9 @@ def test_unchanged_document_never_invokes_chunker_or_embedder() -> None:
 
     sources = [IndexSource(source_type="incident", documents=[("doc-1", "unchanging")])]
 
-    index_all(sources, counting_chunker, counting_embedder, index_port)
+    index_all(sources, counting_chunker, counting_embedder, index_port, "test-model")
     assert calls == ["chunk", "embed"]
 
     calls.clear()
-    index_all(sources, counting_chunker, counting_embedder, index_port)
+    index_all(sources, counting_chunker, counting_embedder, index_port, "test-model")
     assert calls == []

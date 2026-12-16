@@ -60,6 +60,7 @@ def index_all(
     chunker: Chunker,
     embedder: Embedder,
     index_port: KnowledgeIndexPort,
+    embedding_model: str,
 ) -> None:
     """Idempotently (re)index every source, per `design.md` Decision 3.
 
@@ -67,9 +68,12 @@ def index_all(
     `sha256(raw_content)` and compare it to `index_port.get_document_hash(document_id)`; an
     unchanged document is skipped entirely (no `chunker`/`embedder` call, no write). A new or
     changed document is chunked, its chunks' texts are embedded in one bulk call, and
-    `index_port.replace_document_chunks` is called with the new hash and chunks. After every
-    document in a source has been processed, `index_port.delete_documents_not_in` drops
-    whatever that source's `source_type` used to have indexed that was not just enumerated.
+    `index_port.replace_document_chunks` is called with the new hash, chunks and
+    `embedding_model` (recorded per `design.md` Decision 1 so a provider/model switch is
+    visible and forces a full reindex rather than silently comparing incomparable vectors).
+    After every document in a source has been processed, `index_port.delete_documents_not_in`
+    drops whatever that source's `source_type` used to have indexed that was not just
+    enumerated.
     """
     for source in sources:
         seen_ids: set[str] = set()
@@ -87,7 +91,7 @@ def index_all(
                     for chunk, embedding in zip(chunks, embeddings, strict=True)
                 ]
             index_port.replace_document_chunks(
-                document_id, source.source_type, doc_hash, chunks
+                document_id, source.source_type, doc_hash, chunks, embedding_model
             )
 
         index_port.delete_documents_not_in(source.source_type, seen_ids)

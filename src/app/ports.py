@@ -114,11 +114,13 @@ class KnowledgeIndexPort(Protocol):
         source_type: str,
         doc_hash: str,
         chunks: list[ChunkRecord],
+        embedding_model: str,
     ) -> None:
-        """Atomically replace every chunk of `document_id` with `chunks` and record `doc_hash`
-        as its new content hash. Deletes any chunks the document previously had that are not
-        among `chunks` (a document that shrinks must not leave stale tail chunks behind).
-        Raises StorageUnavailable when the store fails.
+        """Atomically replace every chunk of `document_id` with `chunks`, recording `doc_hash`
+        as its new content hash and `embedding_model` (e.g. "ollama:nomic-embed-text") as the
+        model that produced `chunks`' embeddings. Deletes any chunks the document previously
+        had that are not among `chunks` (a document that shrinks must not leave stale tail
+        chunks behind). Raises StorageUnavailable when the store fails.
         """
         ...
 

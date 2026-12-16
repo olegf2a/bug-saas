@@ -70,7 +70,9 @@ def test_knowledge_index_repository_satisfies_the_port() -> None:
     port: KnowledgeIndexPort = InMemoryKnowledgeIndexRepository()
 
     assert port.get_document_hash("doc-1") is None
-    port.replace_document_chunks("doc-1", "incident", "hash-1", [_chunk()])
+    port.replace_document_chunks(
+        "doc-1", "incident", "hash-1", [_chunk()], "fake-model"
+    )
     assert port.get_document_hash("doc-1") == "hash-1"
     port.delete_documents_not_in("incident", set())
     assert port.get_document_hash("doc-1") is None
@@ -78,8 +80,10 @@ def test_knowledge_index_repository_satisfies_the_port() -> None:
 
 def test_knowledge_index_repository_delete_only_affects_matching_source_type() -> None:
     fake = InMemoryKnowledgeIndexRepository()
-    fake.replace_document_chunks("incident-1", "incident", "h1", [_chunk()])
-    fake.replace_document_chunks("runbook-1", "runbook", "h2", [_chunk()])
+    fake.replace_document_chunks(
+        "incident-1", "incident", "h1", [_chunk()], "fake-model"
+    )
+    fake.replace_document_chunks("runbook-1", "runbook", "h2", [_chunk()], "fake-model")
 
     fake.delete_documents_not_in("incident", set())
 
