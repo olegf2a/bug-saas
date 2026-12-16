@@ -21,6 +21,17 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_model: str = "qwen2.5:7b"
 
+    # Embedding provider (hybrid-rag): independent of llm_provider above — embeddings and
+    # chat generation are separate provider choices (design.md Decision 1/8).
+    embedding_provider: Literal["ollama", "openai"] = "ollama"
+    # Fixed regardless of provider so a single pgvector column width works for both.
+    embedding_dim: int = 768
+    ollama_embed_model: str = "nomic-embed-text"
+    # Same "fails loudly at first real call, not at startup" rationale as llm_api_key above.
+    openai_api_key: SecretStr = SecretStr("not-configured")
+    openai_embed_model: str = "text-embedding-3-small"
+    knowledge_runbooks_dir: str = "docs/runbooks"
+
 
 @lru_cache
 def get_settings() -> Settings:

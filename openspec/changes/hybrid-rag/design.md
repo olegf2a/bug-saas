@@ -164,6 +164,7 @@ class Citation(BaseModel):
     chunk_id: str
     quote: str = Field(min_length=1, max_length=400)
 
+
 class GroundedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answer: str = Field(min_length=1, max_length=2000)

@@ -3,7 +3,11 @@ from sqlalchemy import create_engine
 
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.models import BugReportRow  # noqa: F401  (registers the table on Base.metadata)
+from app.db.models import (  # noqa: F401  (registers the tables on Base.metadata)
+    BugReportRow,
+    KnowledgeChunkRow,
+    KnowledgeDocumentRow,
+)
 
 target_metadata = Base.metadata
 

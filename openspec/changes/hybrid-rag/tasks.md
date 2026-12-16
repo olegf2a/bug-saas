@@ -7,20 +7,20 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 1. Settings, domain models, ports, migration (Decisions 1-2, 10)
 
-- [ ] 1.1 Add to `Settings` (`src/app/core/config.py`): `embedding_provider: Literal["ollama",
+- [x] 1.1 Add to `Settings` (`src/app/core/config.py`): `embedding_provider: Literal["ollama",
   "openai"] = "ollama"`, `embedding_dim: int = 768`, `ollama_embed_model: str = "nomic-embed-text"`,
   `openai_api_key: SecretStr = SecretStr("not-configured")`, `openai_embed_model: str =
   "text-embedding-3-small"`, `knowledge_runbooks_dir: str = "docs/runbooks"`. Add all to
   `.env.example` with safe placeholders, alongside (not replacing) the existing LLM variables.
   Verify: a unit test loading defaults and env overrides for each; `mypy --strict` passes.
-- [ ] 1.2 Add `src/app/models/knowledge.py`: `SearchFilter` (`source_type: Literal["incident",
+- [x] 1.2 Add `src/app/models/knowledge.py`: `SearchFilter` (`source_type: Literal["incident",
   "runbook"] | None = None`), `SearchQuery` (`text: str`, `top_k: int = Field(ge=1, le=20,
   default=5)`, `filters: SearchFilter`), `RetrievedChunk` (`chunk_id: str`, `document_id: str`,
   `source_type: str`, `content: str`, `score: float`, `metadata: dict[str, str]`), `Citation`,
   `GroundedAnswer` (Decision 9), `ChunkRecord` (`chunk_index: int`, `content: str`,
   `content_hash: str`, `metadata: dict[str, str]`, `embedding: list[float] | None`). Verify: unit
   tests constructing valid and boundary-violating instances of each.
-- [ ] 1.3 Extend `src/app/ports.py`: `RetrieverPort.retrieve(query: SearchQuery) ->
+- [x] 1.3 Extend `src/app/ports.py`: `RetrieverPort.retrieve(query: SearchQuery) ->
   list[RetrievedChunk]`; `EmbeddingPort.embed_query(text: str) -> list[float]` /
   `embed_documents(texts: list[str]) -> list[list[float]]`; `KnowledgeIndexPort.get_document_hash
   (document_id: str) -> str | None` / `replace_document_chunks(document_id, source_type, doc_hash,
@@ -29,7 +29,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
   GroundedAnswer`. All raise `StorageUnavailable`/`LLMContractError`/`LLMTransportError` per the
   existing precedent. Verify: `mypy --strict` passes; `grep -n 'import' src/app/ports.py` shows no
   `psycopg`/`pgvector`/`anthropic`/`openai`/FastAPI/SQLAlchemy import.
-- [ ] 1.4 Add Alembic migration `0002_knowledge_chunks.py`: `CREATE EXTENSION IF NOT EXISTS vector`,
+- [x] 1.4 Add Alembic migration `0002_knowledge_chunks.py`: `CREATE EXTENSION IF NOT EXISTS vector`,
   `knowledge_documents` and `knowledge_chunks` tables per `design.md` Decision 2 (GIN index on
   `tsv`, HNSW cosine index on `embedding`). Verify: `alembic upgrade head` then `alembic downgrade
   base` both succeed against a real local Postgres with `pgvector` installed (manual check, recorded
