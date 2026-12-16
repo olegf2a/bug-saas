@@ -37,13 +37,13 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 2. Chunking and the pure RRF function (Decisions 4-5)
 
-- [ ] 2.1 Add `src/app/adapters/retrieval/chunking.py`: `chunk_runbook`, `chunk_incident` per
+- [x] 2.1 Add `src/app/adapters/retrieval/chunking.py`: `chunk_runbook`, `chunk_incident` per
   `design.md` Decision 4 (contextual header, overlap, per-chunk `content_hash`). Verify: unit tests
   — a runbook with three headed sections yields three chunks each carrying the right breadcrumb; a
   long incident body is split with the configured overlap and no chunk exceeds the size target; a
   naive-vs-structural comparison test (mirrors Live Demo #1) showing the naive `text[i:i+N]` slice
   would split a heading from its body while the structural chunker does not.
-- [ ] 2.2 Add `src/app/adapters/retrieval/rrf.py:fuse`. Verify: `tests/test_rrf.py` — a chunk present
+- [x] 2.2 Add `src/app/adapters/retrieval/rrf.py:fuse`. Verify: `tests/test_rrf.py` — a chunk present
   in both input lists outranks one present in only one list even when individually lower-ranked; a
   chunk absent from both lists never appears in the output; stable ordering on a tie.
 
