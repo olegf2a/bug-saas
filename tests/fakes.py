@@ -16,7 +16,7 @@ from app.adapters.llm.retry import (
 )
 from app.adapters.llm.tools import ToolDispatcher
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
-from app.models.knowledge import ChunkRecord
+from app.models.knowledge import ChunkRecord, RetrievedChunk, SearchQuery
 from app.models.triage import (
     Severity,
     TicketMetadata,
@@ -257,3 +257,31 @@ class FakeEmbeddingAdapter:
         if norm == 0.0:
             return vector
         return [component / norm for component in vector]
+
+
+class FakeRetriever:
+    """`RetrieverPort` double over a fixed, in-memory list of `RetrievedChunk` fixtures.
+
+    Applies the exact same pre-filter-before-truncate semantics `PgHybridRetriever` applies in
+    SQL (design.md Decision 6): `query.filters.source_type` first excludes every chunk of the
+    other source, and only THEN is the remaining (already fixture-ordered) list truncated to
+    `query.top_k` — never the reverse. This is what proves the pre-filtering contract at the
+    service/API layer (a later task) without a real database: a fixture can put the globally
+    "best" chunk in the wrong source_type first, and this fake must still never return it for a
+    filtered query, the same way the real adapter's SQL `WHERE` (not a Python post-filter)
+    must not either.
+    """
+
+    def __init__(self, chunks: Sequence[RetrievedChunk]) -> None:
+        self._chunks = list(chunks)
+        self.queries: list[SearchQuery] = []
+
+    def retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
+        self.queries.append(query)
+        source_type = query.filters.source_type
+        matching = (
+            self._chunks
+            if source_type is None
+            else [chunk for chunk in self._chunks if chunk.source_type == source_type]
+        )
+        return matching[: query.top_k]

@@ -76,7 +76,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 5. Hybrid retrieval adapter and grounded answerer adapters (Decisions 2, 6-9)
 
-- [ ] 5.1 Add `src/app/adapters/retrieval/pg_knowledge_index.py` (`PgKnowledgeIndexRepository`,
+- [x] 5.1 Add `src/app/adapters/retrieval/pg_knowledge_index.py` (`PgKnowledgeIndexRepository`,
   `KnowledgeIndexPort` on real PostgreSQL, the delete-then-insert transaction from Decision 3) and
   `src/app/adapters/retrieval/pg_hybrid_retriever.py` (`PgHybridRetriever`, `RetrieverPort`:
   `plainto_tsquery`/`ts_rank_cd` lexical channel, `pgvector` cosine channel, both pre-filtered by
@@ -85,7 +85,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
   the lexical channel even when phrased with punctuation the fused result still surfaces it on top;
   pre-filtering by `source_type` never returns the other source's chunks even when its embedding is
   closer; re-running the same query is deterministic.
-- [ ] 5.2 Add `FakeRetriever` to `tests/fakes.py`: an in-memory `RetrieverPort` applying the same
+- [x] 5.2 Add `FakeRetriever` to `tests/fakes.py`: an in-memory `RetrieverPort` applying the same
   `SearchFilter` semantics (pre-filter before truncating to `top_k`) over a fixture chunk list, for
   services/API tests that do not need real Postgres. Verify: a unit test proving the pre-filtering
   anti-pattern cannot happen through this fake either (task 6.1 reuses it for the real proof).

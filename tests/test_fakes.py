@@ -3,10 +3,11 @@ from typing import Any
 from uuid import uuid4
 
 from app.models.bug_report import BugReportCreate, Kind, Source, Status
-from app.models.knowledge import ChunkRecord
-from app.ports import EmbeddingPort, KnowledgeIndexPort, ReportRepository
+from app.models.knowledge import ChunkRecord, RetrievedChunk, SearchFilter, SearchQuery
+from app.ports import EmbeddingPort, KnowledgeIndexPort, ReportRepository, RetrieverPort
 from tests.fakes import (
     FakeEmbeddingAdapter,
+    FakeRetriever,
     InMemoryKnowledgeIndexRepository,
     InMemoryReportRepository,
 )
@@ -138,3 +139,69 @@ def test_embedding_adapter_near_duplicate_text_is_closer_than_unrelated_text() -
     assert near_duplicate_similarity > 0.7
     assert unrelated_similarity < 0.1
     assert near_duplicate_similarity > unrelated_similarity + 0.5
+
+
+def _retrieved(chunk_id: str, source_type: str, score: float) -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk_id=chunk_id,
+        document_id=f"doc-{chunk_id}",
+        source_type=source_type,
+        content=f"content for {chunk_id}",
+        score=score,
+        metadata={},
+    )
+
+
+def test_fake_retriever_excludes_other_source_types_even_when_ranked_first() -> None:
+    """The anti-pattern proof (design.md Decision 6): the single best-ranked chunk in the
+    fixture is the OTHER source_type from the one requested. Filtering before truncating
+    means it must never leak through, and a same-source_type chunk ranked lower in the
+    fixture is returned instead.
+    """
+    best_runbook = _retrieved("runbook-1", "runbook", score=0.99)
+    lesser_incident = _retrieved("incident-1", "incident", score=0.40)
+    retriever: RetrieverPort = FakeRetriever([best_runbook, lesser_incident])
+
+    result = retriever.retrieve(
+        SearchQuery(text="anything", filters=SearchFilter(source_type="incident"))
+    )
+
+    assert result == [lesser_incident]
+
+
+def test_fake_retriever_returns_empty_when_nothing_matches_the_filter() -> None:
+    retriever: RetrieverPort = FakeRetriever([_retrieved("runbook-1", "runbook", 0.9)])
+
+    result = retriever.retrieve(
+        SearchQuery(text="anything", filters=SearchFilter(source_type="incident"))
+    )
+
+    assert result == []
+
+
+def test_fake_retriever_filters_before_truncating_to_top_k() -> None:
+    """Pre-filter-then-truncate, not the reverse: with `top_k=1`, a naive
+    truncate-then-filter implementation would keep only the first fixture entry (the
+    other source_type) and then filter it away, losing the matching chunk entirely.
+    """
+    other_source_first = _retrieved("runbook-1", "runbook", 0.9)
+    matching_second = _retrieved("incident-1", "incident", 0.5)
+    retriever: RetrieverPort = FakeRetriever([other_source_first, matching_second])
+
+    result = retriever.retrieve(
+        SearchQuery(
+            text="anything", top_k=1, filters=SearchFilter(source_type="incident")
+        )
+    )
+
+    assert result == [matching_second]
+
+
+def test_fake_retriever_no_filter_returns_chunks_in_fixture_order() -> None:
+    first = _retrieved("runbook-1", "runbook", 0.9)
+    second = _retrieved("incident-1", "incident", 0.5)
+    retriever: RetrieverPort = FakeRetriever([first, second])
+
+    result = retriever.retrieve(SearchQuery(text="anything"))
+
+    assert result == [first, second]
