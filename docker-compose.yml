@@ -15,7 +15,9 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres:17-alpine
+    # pgvector's own image: Postgres 17 with the `vector` extension pre-built (no alpine
+    # variant is published for it), needed by the knowledge_chunks migration (0002).
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-bugtriage}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bugtriage}

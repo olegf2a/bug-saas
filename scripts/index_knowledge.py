@@ -79,7 +79,9 @@ def _load_incidents(
     return incidents_by_id, IndexSource(source_type="incident", documents=documents)
 
 
-def _load_runbooks(runbooks_dir: Path) -> tuple[dict[str, tuple[str, str]], IndexSource]:
+def _load_runbooks(
+    runbooks_dir: Path,
+) -> tuple[dict[str, tuple[str, str]], IndexSource]:
     """Read every `*.md` file under `runbooks_dir`: first `# ` line is the title, the rest is
     the markdown body. `runbooks_by_id` maps a stable id (`runbook:<filename stem>`) to
     `(title, markdown_body)` for the chunker closure below."""
@@ -102,7 +104,9 @@ def _build_chunker(
     incidents_by_id: dict[str, BugReportRead],
     runbooks_by_id: dict[str, tuple[str, str]],
 ) -> Chunker:
-    def chunker(document_id: str, source_type: str, raw_content: str) -> list[ChunkRecord]:
+    def chunker(
+        document_id: str, source_type: str, raw_content: str
+    ) -> list[ChunkRecord]:
         if source_type == "incident":
             return chunk_incident(incidents_by_id[document_id])
         if source_type == "runbook":
@@ -139,7 +143,9 @@ def main() -> int:
     session = get_session_factory()()
     try:
         incidents_by_id, incident_source = _load_incidents(session)
-        runbooks_by_id, runbook_source = _load_runbooks(Path(settings.knowledge_runbooks_dir))
+        runbooks_by_id, runbook_source = _load_runbooks(
+            Path(settings.knowledge_runbooks_dir)
+        )
         chunker = _build_chunker(incidents_by_id, runbooks_by_id)
         embedder, embedding_model = _build_embedder(settings)
 
