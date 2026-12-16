@@ -1,3 +1,6 @@
+import hashlib
+import math
+import re
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from typing import Literal
@@ -213,3 +216,43 @@ class InMemoryKnowledgeIndexRepository:
             del self._hashes[document_id]
             del self._source_types[document_id]
             del self._chunks[document_id]
+
+
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+class FakeEmbeddingAdapter:
+    """`EmbeddingPort` double with no network call: a deterministic, content-derived
+    hashed bag-of-words vector (the "hashing trick"), not a random-but-deterministic one.
+
+    Each lowercased word in the text is hashed (SHA-256, not the randomized builtin
+    `hash()`, so results are stable across processes/runs) into one of `dim` buckets, with
+    a hash-derived sign (+1/-1) added to reduce bucket-collision bias; the resulting vector
+    is L2-normalized. Two texts sharing many words land in overlapping buckets and end up
+    with high cosine similarity; texts with disjoint vocabulary land in disjoint buckets and
+    end up with cosine similarity near zero. This is what later groups (hybrid retrieval,
+    grounded-answering tests) rely on for realistic-looking ranking without a real embedding
+    call: the same input text always produces the exact same vector, and near-duplicate text
+    is measurably closer than unrelated text.
+    """
+
+    def __init__(self, dim: int = 768) -> None:
+        self._dim = dim
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed(text)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed(text) for text in texts]
+
+    def _embed(self, text: str) -> list[float]:
+        vector = [0.0] * self._dim
+        for word in _WORD_RE.findall(text.lower()):
+            digest = hashlib.sha256(word.encode("utf-8")).digest()
+            index = int.from_bytes(digest[:4], "big") % self._dim
+            sign = 1.0 if digest[4] % 2 == 0 else -1.0
+            vector[index] += sign
+        norm = math.sqrt(sum(component * component for component in vector))
+        if norm == 0.0:
+            return vector
+        return [component / norm for component in vector]

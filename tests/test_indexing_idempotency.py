@@ -17,7 +17,9 @@ from tests.fakes import InMemoryKnowledgeIndexRepository
 _EMBEDDING_DIM = 4
 
 
-def _trivial_chunker(document_id: str, source_type: str, raw_content: str) -> list[ChunkRecord]:
+def _trivial_chunker(
+    document_id: str, source_type: str, raw_content: str
+) -> list[ChunkRecord]:
     """One chunk per document: its whole `raw_content`, hashed, tagged with `source_type`."""
     return [
         ChunkRecord(
@@ -117,9 +119,7 @@ def test_unchanged_document_never_invokes_chunker_or_embedder() -> None:
         calls.append("embed")
         return _trivial_embedder(texts)
 
-    sources = [
-        IndexSource(source_type="incident", documents=[("doc-1", "unchanging")])
-    ]
+    sources = [IndexSource(source_type="incident", documents=[("doc-1", "unchanging")])]
 
     index_all(sources, counting_chunker, counting_embedder, index_port)
     assert calls == ["chunk", "embed"]

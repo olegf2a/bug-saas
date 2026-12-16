@@ -61,13 +61,13 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
 
 ## 4. Embedding adapters (Decision 1)
 
-- [ ] 4.1 Add `src/app/adapters/retrieval/embeddings.py`: `OllamaEmbeddingAdapter` and
+- [x] 4.1 Add `src/app/adapters/retrieval/embeddings.py`: `OllamaEmbeddingAdapter` and
   `OpenAIEmbeddingAdapter`, both via the existing `openai.OpenAI` client (different `base_url`/
   `api_key`/`model`), both requesting `EMBEDDING_DIM` dimensions; reuse `adapters/llm/retry.py`'s
   transport-retry helper. Verify: unit tests against a mocked SDK client (429/5xx retried,
   401/403 not) mirroring the existing `test_ollama_classifier.py` pattern; a real-call smoke test is
   manual (group 8), not part of `make check`.
-- [ ] 4.2 Add `FakeEmbeddingAdapter` to `tests/fakes.py`: deterministic, content-derived
+- [x] 4.2 Add `FakeEmbeddingAdapter` to `tests/fakes.py`: deterministic, content-derived
   `EMBEDDING_DIM`-length vectors (e.g. a seeded hash of the text mapped into `[-1, 1]`) so identical
   text always embeds identically and near-duplicate text embeds closer than unrelated text — good
   enough for the offline tests in groups 3, 5 and 6 to exercise real ranking behavior without a
