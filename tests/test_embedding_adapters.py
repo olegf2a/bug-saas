@@ -7,7 +7,10 @@ import openai
 import pytest
 from pydantic import SecretStr
 
-from app.adapters.retrieval.embeddings import OllamaEmbeddingAdapter, OpenAIEmbeddingAdapter
+from app.adapters.retrieval.embeddings import (
+    OllamaEmbeddingAdapter,
+    OpenAIEmbeddingAdapter,
+)
 from app.ports import LLMTransportError
 
 EMBEDDING_DIM = 768
@@ -224,16 +227,16 @@ def test_ollama_logging_includes_fields_and_excludes_secrets(
 ) -> None:
     adapter = _make_ollama_adapter()
     _patch_client(adapter, [_embedding_response([_vector(0.1)])])
-    secret_text = "SECRET_CHUNK_MARKER: database connection pool exhausted"
+    embedded_text = "DO_NOT_LOG_THIS_MARKER: database connection pool exhausted"
 
     with caplog.at_level(logging.INFO, logger="app.adapters.retrieval.embeddings"):
-        adapter.embed_query(secret_text)
+        adapter.embed_query(embedded_text)
 
     full_text = caplog.text
     assert "nomic-embed-text" in full_text
     assert "latency_ms" in full_text
     assert "num_texts" in full_text
-    assert secret_text not in full_text
+    assert embedded_text not in full_text
 
 
 def test_openai_logging_excludes_api_key(caplog: pytest.LogCaptureFixture) -> None:

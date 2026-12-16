@@ -31,7 +31,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from functools import partial
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar
 
 import openai
 from pydantic import SecretStr
@@ -50,7 +50,9 @@ _T = TypeVar("_T")
 def _ordered_vectors(response: Any) -> list[list[float]]:
     """`embeddings.create`'s `data` is not guaranteed to come back in input order; sort by
     each item's `index` (its position in the request's `input` list) before returning."""
-    return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
+    return [
+        item.embedding for item in sorted(response.data, key=lambda item: item.index)
+    ]
 
 
 class OllamaEmbeddingAdapter:
@@ -187,4 +189,3 @@ class OpenAIEmbeddingAdapter:
             latency_ms,
             num_texts,
         )
-
