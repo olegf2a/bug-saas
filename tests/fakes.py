@@ -8,15 +8,26 @@ from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 
+from app.adapters.llm.grounded_answerer import (
+    empty_evidence_answer,
+    validate_grounded_answer,
+)
 from app.adapters.llm.retry import (
     MAX_TOOL_ROUNDS,
     MAX_VALIDATION_ATTEMPTS,
+    StopSignal,
     coerce_tool_args,
     summarize,
 )
 from app.adapters.llm.tools import ToolDispatcher
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
-from app.models.knowledge import ChunkRecord, RetrievedChunk, SearchQuery
+from app.models.knowledge import (
+    ChunkRecord,
+    Citation,
+    GroundedAnswer,
+    RetrievedChunk,
+    SearchQuery,
+)
 from app.models.triage import (
     Severity,
     TicketMetadata,
@@ -285,3 +296,61 @@ class FakeRetriever:
             else [chunk for chunk in self._chunks if chunk.source_type == source_type]
         )
         return matching[: query.top_k]
+
+
+class FakeGroundedAnswerer:
+    """`GroundedAnswererPort` double scripted by `outcomes`, consumed in order and capped at
+    `MAX_VALIDATION_ATTEMPTS` -- the same `outcomes` pattern `FakeTriageClassifier` uses.
+
+    A `"bad_citation"` entry constructs a `GroundedAnswer` that cites a `chunk_id` guaranteed
+    not to be among the `chunks` actually passed to that `answer()` call, then runs its
+    serialized JSON through the real `validate_grounded_answer` (the exact citation check
+    `AnthropicGroundedAnswerer`/`OllamaGroundedAnswerer` run) to decide whether to move on to
+    the next scripted entry -- exactly mirroring how `FakeTriageClassifier`'s `"invalid"`
+    outcome constructs a real invalid `TriageResult` and lets real Pydantic validation reject
+    it, rather than hand-rolling a fake-only rejection path.
+
+    Mirrors the real adapters' empty-`chunks` short-circuit too: when `chunks` is empty,
+    `answer()` returns `empty_evidence_answer()` directly without consuming an `outcomes`
+    entry, the same way a real adapter returns it without calling the model.
+
+    `self.attempts` counts how many `outcomes` entries were consumed, for tests that assert
+    retry counts (e.g. `fake.attempts == 2` for `["bad_citation", <valid>]`).
+    """
+
+    def __init__(
+        self, outcomes: Sequence[GroundedAnswer | Literal["bad_citation"]]
+    ) -> None:
+        self._outcomes = outcomes
+        self.calls: list[tuple[str, tuple[str, ...]]] = []
+        self.attempts = 0
+
+    def answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer:
+        self.calls.append((question, tuple(chunk.chunk_id for chunk in chunks)))
+        if not chunks:
+            return empty_evidence_answer()
+
+        allowed_chunk_ids = {chunk.chunk_id for chunk in chunks}
+        for outcome in self._outcomes:
+            if self.attempts >= MAX_VALIDATION_ATTEMPTS:
+                break
+            self.attempts += 1
+            if outcome == "bad_citation":
+                bogus = GroundedAnswer(
+                    answer="scripted bad-citation outcome for testing",
+                    citations=[
+                        Citation(chunk_id="chunk-id-not-in-the-prompt", quote="n/a")
+                    ],
+                    insufficient_evidence=False,
+                )
+                signal, _, _ = validate_grounded_answer(
+                    bogus.model_dump_json(), allowed_chunk_ids
+                )
+                if signal is not StopSignal.COMPLETE:
+                    continue
+            else:
+                return outcome
+
+        raise LLMContractError(
+            f"LLM response failed validation after {self.attempts} attempts"
+        )

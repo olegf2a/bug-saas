@@ -2,11 +2,28 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+import pytest
+
 from app.models.bug_report import BugReportCreate, Kind, Source, Status
-from app.models.knowledge import ChunkRecord, RetrievedChunk, SearchFilter, SearchQuery
-from app.ports import EmbeddingPort, KnowledgeIndexPort, ReportRepository, RetrieverPort
+from app.models.knowledge import (
+    ChunkRecord,
+    Citation,
+    GroundedAnswer,
+    RetrievedChunk,
+    SearchFilter,
+    SearchQuery,
+)
+from app.ports import (
+    EmbeddingPort,
+    GroundedAnswererPort,
+    KnowledgeIndexPort,
+    LLMContractError,
+    ReportRepository,
+    RetrieverPort,
+)
 from tests.fakes import (
     FakeEmbeddingAdapter,
+    FakeGroundedAnswerer,
     FakeRetriever,
     InMemoryKnowledgeIndexRepository,
     InMemoryReportRepository,
@@ -205,3 +222,61 @@ def test_fake_retriever_no_filter_returns_chunks_in_fixture_order() -> None:
     result = retriever.retrieve(SearchQuery(text="anything"))
 
     assert result == [first, second]
+
+
+def _valid_answer(chunk_id: str = "c1") -> GroundedAnswer:
+    return GroundedAnswer(
+        answer="The pool was exhausted.",
+        citations=[Citation(chunk_id=chunk_id, quote="pool exhausted")],
+        insufficient_evidence=False,
+    )
+
+
+def test_fake_grounded_answerer_satisfies_the_port() -> None:
+    port: GroundedAnswererPort = FakeGroundedAnswerer(outcomes=[_valid_answer()])
+    assert port.answer("why did it fail?", [_retrieved("c1", "incident", 0.9)])
+
+
+def test_fake_grounded_answerer_returns_valid_outcome_on_first_attempt() -> None:
+    valid = _valid_answer()
+    answerer = FakeGroundedAnswerer(outcomes=[valid])
+
+    result = answerer.answer("why did it fail?", [_retrieved("c1", "incident", 0.9)])
+
+    assert result == valid
+    assert answerer.attempts == 1
+
+
+def test_fake_grounded_answerer_bad_citation_then_valid_retries_and_succeeds() -> None:
+    valid = _valid_answer()
+    answerer = FakeGroundedAnswerer(outcomes=["bad_citation", valid])
+
+    result = answerer.answer("why did it fail?", [_retrieved("c1", "incident", 0.9)])
+
+    assert result == valid
+    assert answerer.attempts == 2
+
+
+def test_fake_grounded_answerer_exhausting_bad_citations_raises_contract_error() -> (
+    None
+):
+    answerer = FakeGroundedAnswerer(
+        outcomes=["bad_citation", "bad_citation", "bad_citation"]
+    )
+
+    with pytest.raises(LLMContractError):
+        answerer.answer("why did it fail?", [_retrieved("c1", "incident", 0.9)])
+
+    assert answerer.attempts == 3
+
+
+def test_fake_grounded_answerer_empty_chunks_short_circuits_without_consuming_outcomes() -> (
+    None
+):
+    answerer = FakeGroundedAnswerer(outcomes=[_valid_answer()])
+
+    result = answerer.answer("why did it fail?", [])
+
+    assert result.insufficient_evidence is True
+    assert result.citations == []
+    assert answerer.attempts == 0

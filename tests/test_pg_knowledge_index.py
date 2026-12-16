@@ -69,7 +69,9 @@ def test_replace_document_chunks_deletes_upserts_and_inserts_in_order() -> None:
 def test_replace_document_chunks_with_no_chunks_still_deletes_and_upserts() -> None:
     session = FakeSession()
 
-    _repo(session).replace_document_chunks("doc-1", "incident", "hash-v1", [], "fake:model")
+    _repo(session).replace_document_chunks(
+        "doc-1", "incident", "hash-v1", [], "fake:model"
+    )
 
     assert len(session.executed) == 2
 
@@ -90,7 +92,9 @@ def test_delete_documents_not_in_accepts_an_empty_document_id_set() -> None:
     assert len(session.executed) == 2
 
 
-def test_driver_error_on_get_becomes_storage_unavailable_without_leaking_params() -> None:
+def test_driver_error_on_get_becomes_storage_unavailable_without_leaking_params() -> (
+    None
+):
     class BrokenSession:
         def scalars(self, stmt: Any) -> Any:
             raise OperationalError("SELECT secret-content", {}, Exception("down"))
@@ -102,7 +106,9 @@ def test_driver_error_on_get_becomes_storage_unavailable_without_leaking_params(
     assert info.value.__cause__ is None
 
 
-def test_driver_error_on_replace_becomes_storage_unavailable_without_leaking_params() -> None:
+def test_driver_error_on_replace_becomes_storage_unavailable_without_leaking_params() -> (
+    None
+):
     class BrokenSession:
         def execute(self, stmt: Any) -> Any:
             raise OperationalError("DELETE secret-content", {}, Exception("down"))

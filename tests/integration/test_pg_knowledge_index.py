@@ -101,7 +101,11 @@ def test_replace_document_chunks_replaces_rather_than_appends_on_shrink(
     with session_factory() as session:
         repo = PgKnowledgeIndexRepository(session)
         repo.replace_document_chunks(
-            document_id, "incident", "hash-v2", [_chunk(0, "only part now")], "fake:model"
+            document_id,
+            "incident",
+            "hash-v2",
+            [_chunk(0, "only part now")],
+            "fake:model",
         )
         session.commit()
 
@@ -116,7 +120,9 @@ def test_replace_document_chunks_replaces_rather_than_appends_on_shrink(
         assert [row.content for row in stored] == ["only part now"]
 
 
-def test_delete_documents_not_in_removes_document_and_its_chunks(engine: Engine) -> None:
+def test_delete_documents_not_in_removes_document_and_its_chunks(
+    engine: Engine,
+) -> None:
     session_factory = sessionmaker(bind=engine)
     to_delete = _doc_id("stale")
     to_keep = _doc_id("kept")
@@ -124,7 +130,11 @@ def test_delete_documents_not_in_removes_document_and_its_chunks(engine: Engine)
     with session_factory() as session:
         repo = PgKnowledgeIndexRepository(session)
         repo.replace_document_chunks(
-            to_delete, "incident", "hash-v1", [_chunk(0, "will be deleted")], "fake:model"
+            to_delete,
+            "incident",
+            "hash-v1",
+            [_chunk(0, "will be deleted")],
+            "fake:model",
         )
         repo.replace_document_chunks(
             to_keep, "incident", "hash-v1", [_chunk(0, "will remain")], "fake:model"
@@ -167,7 +177,11 @@ def test_delete_documents_not_in_empty_set_deletes_every_document_of_that_source
     with session_factory() as session:
         repo = PgKnowledgeIndexRepository(session)
         repo.replace_document_chunks(
-            document_id, source_type, "hash-v1", [_chunk(0, "runbook body")], "fake:model"
+            document_id,
+            source_type,
+            "hash-v1",
+            [_chunk(0, "runbook body")],
+            "fake:model",
         )
         session.commit()
 

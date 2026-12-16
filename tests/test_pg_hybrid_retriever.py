@@ -111,7 +111,9 @@ def test_retrieve_fuses_both_channels_and_reorders_fetched_rows_to_match() -> No
     )
     embedder = FakeEmbedder([0.1, 0.2])
 
-    result = _retriever(session, embedder).retrieve(SearchQuery(text="anything", top_k=3))
+    result = _retriever(session, embedder).retrieve(
+        SearchQuery(text="anything", top_k=3)
+    )
 
     assert [chunk.chunk_id for chunk in result] == ["id-2", "id-1", "id-3"]
     assert result[0].document_id == "doc-2"
@@ -131,7 +133,9 @@ def test_retrieve_truncates_fused_order_to_top_k() -> None:
     )
     embedder = FakeEmbedder([0.1, 0.2])
 
-    result = _retriever(session, embedder).retrieve(SearchQuery(text="anything", top_k=1))
+    result = _retriever(session, embedder).retrieve(
+        SearchQuery(text="anything", top_k=1)
+    )
 
     assert [chunk.chunk_id for chunk in result] == ["id-1"]
 

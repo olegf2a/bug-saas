@@ -89,7 +89,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
   `SearchFilter` semantics (pre-filter before truncating to `top_k`) over a fixture chunk list, for
   services/API tests that do not need real Postgres. Verify: a unit test proving the pre-filtering
   anti-pattern cannot happen through this fake either (task 6.1 reuses it for the real proof).
-- [ ] 5.3 Add `src/app/adapters/llm/grounded_answerer.py` (shared citation-validation helper per
+- [x] 5.3 Add `src/app/adapters/llm/grounded_answerer.py` (shared citation-validation helper per
   Decision 9: check every returned `chunk_id` against the prompted set, raising the same internal
   validation signal a schema violation does) plus `AnthropicGroundedAnswerer`/
   `OllamaGroundedAnswerer`, reusing `adapters/llm/retry.py` and the native-structured-output
@@ -97,7 +97,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
   lives here too. Verify: unit tests against mocked SDK clients for a clean grounded answer, a
   hallucinated-`chunk_id` response that is retried and then exhausts into `LLMContractError`, and
   the empty-chunks short-circuit never calling the client.
-- [ ] 5.4 Add `FakeGroundedAnswerer` to `tests/fakes.py`: scriptable like `FakeTriageClassifier`
+- [x] 5.4 Add `FakeGroundedAnswerer` to `tests/fakes.py`: scriptable like `FakeTriageClassifier`
   (`outcomes: Sequence[GroundedAnswer | Literal["bad_citation"]]`), running real citation validation
   from 5.3 against its own scripted output so the fake proves the same contract the real adapters do.
   Verify: a unit test asserting a `"bad_citation"` outcome raises `LLMContractError` after retries,

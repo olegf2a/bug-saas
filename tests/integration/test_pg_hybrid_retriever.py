@@ -38,7 +38,9 @@ pytestmark = pytest.mark.integration
 _DIM = 768
 
 
-def _basis_vector(primary: int, *, secondary: int | None = None, weight: float = 0.0) -> list[float]:
+def _basis_vector(
+    primary: int, *, secondary: int | None = None, weight: float = 0.0
+) -> list[float]:
     """A mostly-zero `Vector(768)`-shaped vector with 1.0 at `primary`, optionally with a
     smaller `weight` at `secondary` — cosine distance between two basis vectors sharing no
     dimension is exactly 1.0 (maximally far); sharing `primary` with some `secondary` overlap
@@ -88,12 +90,18 @@ def _index(
     session_factory = sessionmaker(bind=engine)
     with session_factory() as session:
         PgKnowledgeIndexRepository(session).replace_document_chunks(
-            document_id, source_type, "hash-v1", [_chunk(content, embedding)], "fake:model"
+            document_id,
+            source_type,
+            "hash-v1",
+            [_chunk(content, embedding)],
+            "fake:model",
         )
         session.commit()
 
 
-def test_lexical_channel_survives_punctuation_and_finds_its_chunk(engine: Engine) -> None:
+def test_lexical_channel_survives_punctuation_and_finds_its_chunk(
+    engine: Engine,
+) -> None:
     """The `plainto_tsquery` guardrail proof (design.md Decision 7): a query phrased with
     punctuation Postgres's raw `to_tsquery` would reject (`-`, `:`) must not raise a SQL
     syntax error, and must still retrieve the chunk carrying that exact term.
@@ -115,9 +123,7 @@ def test_lexical_channel_survives_punctuation_and_finds_its_chunk(engine: Engine
     session_factory = sessionmaker(bind=engine)
     with session_factory() as session:
         retriever = PgHybridRetriever(session, embedder)
-        results = retriever.retrieve(
-            SearchQuery(text=f"{marker} - urgent:", top_k=5)
-        )
+        results = retriever.retrieve(SearchQuery(text=f"{marker} - urgent:", top_k=5))
 
     assert any(chunk.content.find(marker) != -1 for chunk in results)
 

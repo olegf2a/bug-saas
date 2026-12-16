@@ -58,7 +58,9 @@ class PgHybridRetriever:
         return _guarded(lambda: self._retrieve(query))
 
     def _retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
-        candidate_pool = max(query.top_k * _CANDIDATE_POOL_MULTIPLIER, _MIN_CANDIDATE_POOL)
+        candidate_pool = max(
+            query.top_k * _CANDIDATE_POOL_MULTIPLIER, _MIN_CANDIDATE_POOL
+        )
         source_type = query.filters.source_type
 
         query_vector = self._embedder.embed_query(query.text)

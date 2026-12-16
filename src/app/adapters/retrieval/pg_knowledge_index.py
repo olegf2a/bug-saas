@@ -122,7 +122,9 @@ class PgKnowledgeIndexRepository:
     def delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None:
         _guarded(lambda: self._delete_documents_not_in(source_type, document_ids))
 
-    def _delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None:
+    def _delete_documents_not_in(
+        self, source_type: str, document_ids: set[str]
+    ) -> None:
         # `document_ids` may be empty (meaning "delete everything of this source_type"); a
         # plain `NOT IN ()` is valid SQL (always true) via SQLAlchemy's empty-tuple handling,
         # but is made explicit here for clarity rather than relying on that implicitly.
