@@ -106,9 +106,7 @@ class _StorageDownRetriever:
 def test_storage_unavailable_from_retriever_returns_503() -> None:
     _override(_StorageDownRetriever(), FakeGroundedAnswerer(outcomes=[]))
 
-    response = TestClient(app).post(
-        "/knowledge/query", json={"question": "a question"}
-    )
+    response = TestClient(app).post("/knowledge/query", json={"question": "a question"})
 
     assert response.status_code == 503
 
@@ -122,9 +120,7 @@ def test_llm_contract_error_from_answerer_returns_502() -> None:
     chunk = _chunk("chunk-1")
     _override(FakeRetriever(chunks=[chunk]), _ContractFailingAnswerer())
 
-    response = TestClient(app).post(
-        "/knowledge/query", json={"question": "a question"}
-    )
+    response = TestClient(app).post("/knowledge/query", json={"question": "a question"})
 
     assert response.status_code == 502
 

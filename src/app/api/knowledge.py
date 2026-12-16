@@ -5,7 +5,10 @@ from fastapi import APIRouter, Depends
 
 from app.adapters.llm.anthropic_grounded_answerer import AnthropicGroundedAnswerer
 from app.adapters.llm.ollama_grounded_answerer import OllamaGroundedAnswerer
-from app.adapters.retrieval.embeddings import OllamaEmbeddingAdapter, OpenAIEmbeddingAdapter
+from app.adapters.retrieval.embeddings import (
+    OllamaEmbeddingAdapter,
+    OpenAIEmbeddingAdapter,
+)
 from app.adapters.retrieval.pg_hybrid_retriever import PgHybridRetriever
 from app.core.config import get_settings
 from app.db.session import get_session_factory

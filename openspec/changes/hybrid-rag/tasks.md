@@ -116,7 +116,7 @@ and has real long-standing adoption (`AGENTS.md`'s anti-slopsquatting rule); rec
   `design.md` Decision 10); register in `main.py`. Verify: `TestClient` tests for every scenario in
   `specs/knowledge-retrieval/spec.md`; a log-content test confirming no question text, chunk
   content, or credential appears in logs.
-- [ ] 6.3 Write five runbooks under `docs/runbooks/` matching this project's own domain (e.g.
+- [x] 6.3 Write five runbooks under `docs/runbooks/` matching this project's own domain (e.g.
   Postgres connection-pool exhaustion, checkout/payment 500s, Redis broker unavailable, duplicate-
   report/idempotency surprises, triage LLM transport failures), each with 2-4 `##` sections so
   chunking has real structure to split on. Add `scripts/index_knowledge.py` (CLI entry point calling
