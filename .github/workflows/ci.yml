@@ -33,7 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        # pgvector's own image: Postgres 17 with the `vector` extension pre-built, needed by
+        # the knowledge_chunks migration (0002).
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci

@@ -1,3 +1,6 @@
+import hashlib
+import math
+import re
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from typing import Literal
@@ -5,14 +8,26 @@ from uuid import UUID, uuid4
 
 from pydantic import ValidationError
 
+from app.adapters.llm.grounded_answerer import (
+    empty_evidence_answer,
+    validate_grounded_answer,
+)
 from app.adapters.llm.retry import (
     MAX_TOOL_ROUNDS,
     MAX_VALIDATION_ATTEMPTS,
+    StopSignal,
     coerce_tool_args,
     summarize,
 )
 from app.adapters.llm.tools import ToolDispatcher
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
+from app.models.knowledge import (
+    ChunkRecord,
+    Citation,
+    GroundedAnswer,
+    RetrievedChunk,
+    SearchQuery,
+)
 from app.models.triage import (
     Severity,
     TicketMetadata,
@@ -158,6 +173,184 @@ class FakeTriageClassifier:
             else:
                 yield TriageEvent(kind=TriageEventKind.DONE, result=outcome)
                 return
+
+        raise LLMContractError(
+            f"LLM response failed validation after {self.attempts} attempts"
+        )
+
+
+class InMemoryKnowledgeIndexRepository:
+    """`KnowledgeIndexPort` double over plain dicts: no DB, no transaction, no real failure
+    injection (nothing in `services/indexing.py`'s tests needs a simulated `StorageUnavailable`
+    for this fake; add one the same way `InMemoryReportRepository`/`FakeTriageClassifier` would
+    if a later test needs it).
+
+    `self.replace_calls` records one `(document_id, source_type, doc_hash, embedding_model)`
+    entry per `replace_document_chunks` call, in order, so a test can assert an unchanged
+    document's second `index_all` pass did not call it again (`len(fake.replace_calls) == 1`).
+    """
+
+    def __init__(self) -> None:
+        self._hashes: dict[str, str] = {}
+        self._source_types: dict[str, str] = {}
+        self._chunks: dict[str, list[ChunkRecord]] = {}
+        self.replace_calls: list[tuple[str, str, str, str]] = []
+
+    def get_document_hash(self, document_id: str) -> str | None:
+        return self._hashes.get(document_id)
+
+    def chunks_for(self, document_id: str) -> list[ChunkRecord]:
+        """Test helper, not part of `KnowledgeIndexPort`: the chunks currently stored for
+        `document_id`, or an empty list if it is not indexed.
+        """
+        return self._chunks.get(document_id, [])
+
+    def replace_document_chunks(
+        self,
+        document_id: str,
+        source_type: str,
+        doc_hash: str,
+        chunks: list[ChunkRecord],
+        embedding_model: str,
+    ) -> None:
+        self.replace_calls.append((document_id, source_type, doc_hash, embedding_model))
+        self._hashes[document_id] = doc_hash
+        self._source_types[document_id] = source_type
+        self._chunks[document_id] = list(chunks)
+
+    def delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None:
+        stale_ids = [
+            document_id
+            for document_id, stored_source_type in self._source_types.items()
+            if stored_source_type == source_type and document_id not in document_ids
+        ]
+        for document_id in stale_ids:
+            del self._hashes[document_id]
+            del self._source_types[document_id]
+            del self._chunks[document_id]
+
+
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+class FakeEmbeddingAdapter:
+    """`EmbeddingPort` double with no network call: a deterministic, content-derived
+    hashed bag-of-words vector (the "hashing trick"), not a random-but-deterministic one.
+
+    Each lowercased word in the text is hashed (SHA-256, not the randomized builtin
+    `hash()`, so results are stable across processes/runs) into one of `dim` buckets, with
+    a hash-derived sign (+1/-1) added to reduce bucket-collision bias; the resulting vector
+    is L2-normalized. Two texts sharing many words land in overlapping buckets and end up
+    with high cosine similarity; texts with disjoint vocabulary land in disjoint buckets and
+    end up with cosine similarity near zero. This is what later groups (hybrid retrieval,
+    grounded-answering tests) rely on for realistic-looking ranking without a real embedding
+    call: the same input text always produces the exact same vector, and near-duplicate text
+    is measurably closer than unrelated text.
+    """
+
+    def __init__(self, dim: int = 768) -> None:
+        self._dim = dim
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed(text)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed(text) for text in texts]
+
+    def _embed(self, text: str) -> list[float]:
+        vector = [0.0] * self._dim
+        for word in _WORD_RE.findall(text.lower()):
+            digest = hashlib.sha256(word.encode("utf-8")).digest()
+            index = int.from_bytes(digest[:4], "big") % self._dim
+            sign = 1.0 if digest[4] % 2 == 0 else -1.0
+            vector[index] += sign
+        norm = math.sqrt(sum(component * component for component in vector))
+        if norm == 0.0:
+            return vector
+        return [component / norm for component in vector]
+
+
+class FakeRetriever:
+    """`RetrieverPort` double over a fixed, in-memory list of `RetrievedChunk` fixtures.
+
+    Applies the exact same pre-filter-before-truncate semantics `PgHybridRetriever` applies in
+    SQL (design.md Decision 6): `query.filters.source_type` first excludes every chunk of the
+    other source, and only THEN is the remaining (already fixture-ordered) list truncated to
+    `query.top_k` — never the reverse. This is what proves the pre-filtering contract at the
+    service/API layer (`services/knowledge.py`'s `ask`, behind `api/knowledge.py`'s
+    `/knowledge/query` endpoint) without a real database: a fixture can put the globally
+    "best" chunk in the wrong source_type first, and this fake must still never return it for a
+    filtered query, the same way the real adapter's SQL `WHERE` (not a Python post-filter)
+    must not either.
+    """
+
+    def __init__(self, chunks: Sequence[RetrievedChunk]) -> None:
+        self._chunks = list(chunks)
+        self.queries: list[SearchQuery] = []
+
+    def retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
+        self.queries.append(query)
+        source_type = query.filters.source_type
+        matching = (
+            self._chunks
+            if source_type is None
+            else [chunk for chunk in self._chunks if chunk.source_type == source_type]
+        )
+        return matching[: query.top_k]
+
+
+class FakeGroundedAnswerer:
+    """`GroundedAnswererPort` double scripted by `outcomes`, consumed in order and capped at
+    `MAX_VALIDATION_ATTEMPTS` -- the same `outcomes` pattern `FakeTriageClassifier` uses.
+
+    A `"bad_citation"` entry constructs a `GroundedAnswer` that cites a `chunk_id` guaranteed
+    not to be among the `chunks` actually passed to that `answer()` call, then runs its
+    serialized JSON through the real `validate_grounded_answer` (the exact citation check
+    `AnthropicGroundedAnswerer`/`OllamaGroundedAnswerer` run) to decide whether to move on to
+    the next scripted entry -- exactly mirroring how `FakeTriageClassifier`'s `"invalid"`
+    outcome constructs a real invalid `TriageResult` and lets real Pydantic validation reject
+    it, rather than hand-rolling a fake-only rejection path.
+
+    Mirrors the real adapters' empty-`chunks` short-circuit too: when `chunks` is empty,
+    `answer()` returns `empty_evidence_answer()` directly without consuming an `outcomes`
+    entry, the same way a real adapter returns it without calling the model.
+
+    `self.attempts` counts how many `outcomes` entries were consumed, for tests that assert
+    retry counts (e.g. `fake.attempts == 2` for `["bad_citation", <valid>]`).
+    """
+
+    def __init__(
+        self, outcomes: Sequence[GroundedAnswer | Literal["bad_citation"]]
+    ) -> None:
+        self._outcomes = outcomes
+        self.calls: list[tuple[str, tuple[str, ...]]] = []
+        self.attempts = 0
+
+    def answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer:
+        self.calls.append((question, tuple(chunk.chunk_id for chunk in chunks)))
+        if not chunks:
+            return empty_evidence_answer()
+
+        allowed_chunk_ids = {chunk.chunk_id for chunk in chunks}
+        for outcome in self._outcomes:
+            if self.attempts >= MAX_VALIDATION_ATTEMPTS:
+                break
+            self.attempts += 1
+            if outcome == "bad_citation":
+                bogus = GroundedAnswer(
+                    answer="scripted bad-citation outcome for testing",
+                    citations=[
+                        Citation(chunk_id="chunk-id-not-in-the-prompt", quote="n/a")
+                    ],
+                    insufficient_evidence=False,
+                )
+                signal, _, _ = validate_grounded_answer(
+                    bogus.model_dump_json(), allowed_chunk_ids
+                )
+                if signal is not StopSignal.COMPLETE:
+                    continue
+            else:
+                return outcome
 
         raise LLMContractError(
             f"LLM response failed validation after {self.attempts} attempts"

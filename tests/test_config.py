@@ -121,3 +121,50 @@ def test_ollama_base_url_and_model_from_env(
 
     assert settings.ollama_base_url == "http://example-ollama:11434/v1"
     assert settings.ollama_model == "llama3.1"
+
+
+def _clear_embedding_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (
+        "EMBEDDING_PROVIDER",
+        "EMBEDDING_DIM",
+        "OLLAMA_EMBED_MODEL",
+        "OPENAI_API_KEY",
+        "OPENAI_EMBED_MODEL",
+        "KNOWLEDGE_RUNBOOKS_DIR",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_embedding_settings_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    _set_required_llm_env(monkeypatch)
+    _clear_embedding_env(monkeypatch)
+
+    settings = Settings()  # type: ignore[call-arg]
+
+    assert settings.embedding_provider == "ollama"
+    assert settings.embedding_dim == 768
+    assert settings.ollama_embed_model == "nomic-embed-text"
+    assert settings.openai_api_key.get_secret_value() == "not-configured"
+    assert settings.openai_embed_model == "text-embedding-3-small"
+    assert settings.knowledge_runbooks_dir == "docs/runbooks"
+
+
+def test_embedding_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    _set_required_llm_env(monkeypatch)
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "openai")
+    monkeypatch.setenv("EMBEDDING_DIM", "1536")
+    monkeypatch.setenv("OLLAMA_EMBED_MODEL", "mxbai-embed-large")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-real-looking-key")
+    monkeypatch.setenv("OPENAI_EMBED_MODEL", "text-embedding-3-large")
+    monkeypatch.setenv("KNOWLEDGE_RUNBOOKS_DIR", "docs/custom-runbooks")
+
+    settings = Settings()  # type: ignore[call-arg]
+
+    assert settings.embedding_provider == "openai"
+    assert settings.embedding_dim == 1536
+    assert settings.ollama_embed_model == "mxbai-embed-large"
+    assert settings.openai_api_key.get_secret_value() == "sk-real-looking-key"
+    assert settings.openai_embed_model == "text-embedding-3-large"
+    assert settings.knowledge_runbooks_dir == "docs/custom-runbooks"

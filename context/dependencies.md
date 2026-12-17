@@ -18,6 +18,17 @@
 - `app.adapters.llm.retry` -> `app.models.triage`, `app.ports`
 - `app.adapters.llm.tools` -> `app.models.bug_report`, `app.ports`
 - `app.adapters.llm.source_owners` -> `app.models.bug_report`
+- `app.api.knowledge` -> `app.adapters.llm.anthropic_grounded_answerer`, `app.adapters.llm.ollama_grounded_answerer`, `app.adapters.retrieval.embeddings`, `app.adapters.retrieval.pg_hybrid_retriever`, `app.core.config`, `app.db.session`, `app.models.knowledge`, `app.ports`, `app.services.knowledge`
+- `app.services.indexing` -> `app.models.knowledge`, `app.ports` (no `app.adapters`/`app.db`/SQLAlchemy import, per the `app.services` import-linter contract)
+- `app.services.knowledge` -> `app.models.knowledge`, `app.ports`
+- `app.adapters.retrieval.chunking` -> `app.models.bug_report`, `app.models.knowledge`
+- `app.adapters.retrieval.rrf` -> stdlib only (no internal or third-party import)
+- `app.adapters.retrieval.embeddings` -> `app.models.knowledge` (`ChunkRecord` not required here; vectors are `list[float]`), `app.ports`
+- `app.adapters.retrieval.pg_hybrid_retriever` -> `app.adapters.retrieval.rrf`, `app.db.models`, `app.models.knowledge`, `app.ports`
+- `app.adapters.retrieval.pg_knowledge_index` -> `app.db.models`, `app.models.knowledge`, `app.ports`
+- `app.adapters.llm.grounded_answerer` -> `app.adapters.llm.retry`, `app.models.knowledge`
+- `app.adapters.llm.anthropic_grounded_answerer`, `app.adapters.llm.ollama_grounded_answerer` -> `app.adapters.llm.grounded_answerer`, `app.adapters.llm.retry`, `app.models.knowledge`, `app.ports`
+- `scripts/index_knowledge.py` -> `app.adapters.pg_repository`, `app.adapters.retrieval.chunking`, `app.adapters.retrieval.embeddings`, `app.adapters.retrieval.pg_knowledge_index`, `app.core.config`, `app.db.models`, `app.db.session`, `app.models.bug_report`, `app.models.knowledge`, `app.ports`, `app.services.indexing` (composition-root script, same category as `api/*.py`/`alembic/env.py`: not subject to the `app.services`-only-depends-on-ports contract itself)
 - `tests/test_db_models.py` -> `app.db.base`
 - `tests/test_pg_repository.py` -> `app.adapters.pg_repository`, `app.db.models`, `app.models.bug_report`
 - `tests/test_health.py` -> `app.main`
@@ -27,7 +38,18 @@
 - `tests/integration/test_postgres.py` -> `app.main`
 - `tests/test_services.py` -> `app.models.bug_report`, `app.services.*`, `tests.fakes`
 - `tests/test_pg_storage_errors.py` -> `app.adapters.pg_repository`, `app.models.bug_report`, `app.ports`
-- `tests/fakes.py` -> `app.adapters.llm.retry`, `app.adapters.llm.tools`, `app.models.bug_report`, `app.models.triage`, `app.ports`
+- `tests/fakes.py` -> `app.adapters.llm.retry`, `app.adapters.llm.tools`, `app.models.bug_report`, `app.models.knowledge`, `app.models.triage`, `app.ports`
+- `tests/test_rrf.py` -> `app.adapters.retrieval.rrf`
+- `tests/test_chunking.py` -> `app.adapters.retrieval.chunking`, `app.models.bug_report`
+- `tests/test_embedding_adapters.py` -> `app.adapters.retrieval.embeddings`, `app.ports`
+- `tests/test_indexing_idempotency.py` -> `app.models.knowledge`, `app.ports`, `app.services.indexing`, `tests.fakes`
+- `tests/test_grounded_answerer.py` -> `app.adapters.llm.grounded_answerer`, `app.adapters.llm.retry`, `app.models.knowledge`
+- `tests/test_anthropic_grounded_answerer.py`, `tests/test_ollama_grounded_answerer.py` -> `app.adapters.llm.anthropic_grounded_answerer`/`app.adapters.llm.ollama_grounded_answerer`, `app.models.knowledge`, `app.ports`
+- `tests/test_knowledge_model.py` -> `app.models.knowledge`
+- `tests/test_knowledge_service.py` -> `app.models.knowledge`, `app.ports`, `app.services.knowledge`, `tests.fakes`
+- `tests/test_knowledge_api.py` -> `app.api.knowledge`, `app.main`, `app.models.knowledge`, `app.ports`, `tests.fakes`
+- `tests/test_pg_hybrid_retriever.py`, `tests/integration/test_pg_hybrid_retriever.py` -> `app.adapters.retrieval.pg_hybrid_retriever`, `app.db.models`, `app.models.knowledge` (unit test also -> `app.ports`)
+- `tests/test_pg_knowledge_index.py`, `tests/integration/test_pg_knowledge_index.py` -> `app.adapters.retrieval.pg_knowledge_index`, `app.db.models`, `app.models.knowledge`
 - `tests/test_triage_structured_output.py` -> `app.adapters.llm.retry`, `app.models.bug_report`, `app.models.triage`, `app.ports`, `tests.fakes`
 - `tests/test_tool_dispatcher.py` -> `app.adapters.llm.retry`, `app.adapters.llm.source_owners`, `app.models.bug_report`, `app.models.triage`, `tests.fakes`
 - `tests/test_triage_api.py` -> `app.adapters.llm.retry`, `app.adapters.llm.source_owners`, `app.api.bug_reports`, `app.api.triage`, `app.main`, `app.models.bug_report`, `app.models.triage`, `tests.fakes`
@@ -46,7 +68,7 @@
 
 ## Third-party
 
-- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings`, `anthropic`, `openai` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`; `anthropic` and `openai` are the first dependencies making real outbound HTTP calls, to the Anthropic Messages API and to an OpenAI-compatible Ollama server respectively — see `conventions.md`).
+- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings`, `anthropic`, `openai`, `pgvector` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`; `anthropic` and `openai` are the first dependencies making real outbound HTTP calls, to the Anthropic Messages API and to an OpenAI-compatible Ollama server respectively — see `conventions.md`; `openai`'s client is also reused for both embedding adapters, `OllamaEmbeddingAdapter`/`OpenAIEmbeddingAdapter`, same client, different `base_url`/key/model; `pgvector` is only `pgvector.sqlalchemy.Vector`, used by the `0002_knowledge_chunks` migration and `app.db.models.KnowledgeChunkRow` — never imported from `app.services`/`app.ports`).
 - Dev (`requirements-dev.txt`): `httpx2`, `pytest`, `hypothesis`, `radon`, `coverage`, `pre-commit`, `import-linter`, `detect-secrets`.
 
 `scripts/check_imports.py` imports `importlinter.cli` directly to run the `[tool.importlinter]` contracts in `pyproject.toml` (see `architecture.md`); `import-linter` is also an `additional_dependencies` entry on the `mypy` and local `pytest` pre-commit hooks so those environments can import it.

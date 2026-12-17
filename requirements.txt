@@ -7,3 +7,4 @@ alembic
 pydantic-settings
 anthropic
 openai
+pgvector

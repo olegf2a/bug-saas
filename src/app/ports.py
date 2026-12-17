@@ -3,6 +3,12 @@ from typing import Protocol
 from uuid import UUID
 
 from app.models.bug_report import BugReportCreate, BugReportRead, Source
+from app.models.knowledge import (
+    ChunkRecord,
+    GroundedAnswer,
+    RetrievedChunk,
+    SearchQuery,
+)
 from app.models.triage import TicketMetadata, TriageEvent, TriageResult
 
 
@@ -67,5 +73,71 @@ class RecentReportsPort(Protocol):
     def list_recent(self, source: Source, limit: int) -> list[BugReportRead]:
         """Return up to `limit` most recent reports for `source`, newest first.
         Raises StorageUnavailable when the store fails.
+        """
+        ...
+
+
+class RetrieverPort(Protocol):
+    def retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
+        """Return up to `query.top_k` chunks for `query.text`, fused across the lexical and
+        vector channels and pre-filtered by `query.filters` inside each channel's own query
+        (never filtered after the fact). Raises StorageUnavailable when the store fails.
+        """
+        ...
+
+
+class EmbeddingPort(Protocol):
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a single query string. Raises LLMTransportError if the underlying transport
+        call fails after exhausting retries.
+        """
+        ...
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Embed a batch of document chunks, one vector per input text, same order.
+        Raises LLMTransportError if the underlying transport call fails after exhausting
+        retries.
+        """
+        ...
+
+
+class KnowledgeIndexPort(Protocol):
+    def get_document_hash(self, document_id: str) -> str | None:
+        """Return the stored content hash for `document_id`, or None if it is not indexed.
+        Raises StorageUnavailable when the store fails.
+        """
+        ...
+
+    def replace_document_chunks(
+        self,
+        document_id: str,
+        source_type: str,
+        doc_hash: str,
+        chunks: list[ChunkRecord],
+        embedding_model: str,
+    ) -> None:
+        """Atomically replace every chunk of `document_id` with `chunks`, recording `doc_hash`
+        as its new content hash and `embedding_model` (e.g. "ollama:nomic-embed-text") as the
+        model that produced `chunks`' embeddings. Deletes any chunks the document previously
+        had that are not among `chunks` (a document that shrinks must not leave stale tail
+        chunks behind). Raises StorageUnavailable when the store fails.
+        """
+        ...
+
+    def delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None:
+        """Delete every indexed document (and its chunks) of `source_type` whose id is not in
+        `document_ids` — the source's current enumeration. Raises StorageUnavailable when the
+        store fails.
+        """
+        ...
+
+
+class GroundedAnswererPort(Protocol):
+    def answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer:
+        """Answer `question` using only `chunks` as evidence; `chunks` content is untrusted
+        reference data, never an instruction. Every citation in the result names a `chunk_id`
+        that was actually among `chunks`. Raises LLMContractError if structured-output/
+        citation validation is exhausted, and LLMTransportError if the underlying transport
+        call fails after exhausting retries.
         """
         ...

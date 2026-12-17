@@ -38,7 +38,14 @@ def pg_schema() -> Iterator[str]:
     admin = create_engine(base)
     with admin.begin() as conn:
         conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-    scoped = make_url(base).update_query_dict({"options": f"-csearch_path={schema}"})
+    # `public` stays on the search_path (after the throwaway schema) because
+    # `CREATE EXTENSION vector` (migration 0002) installs the `vector` type into `public`
+    # (extensions are database-wide, not per-schema); without `public` here, an unqualified
+    # `VECTOR(...)` column in a migration run against this throwaway schema fails to resolve
+    # the type even though the extension exists.
+    scoped = make_url(base).update_query_dict(
+        {"options": f"-csearch_path={schema},public"}
+    )
     os.environ["DATABASE_URL"] = scoped.render_as_string(hide_password=False)
     _clear_caches()
     try:
