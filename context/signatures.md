@@ -56,7 +56,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `AnthropicTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L207 | 14 |
 | `AnthropicTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], response: Any) -> Iterator[TriageEvent]` | L210 | 2 |
 | `AnthropicTriageClassifier._normalize_response` | `_normalize_response(self, response: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L235 | 4 |
-| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L248 | 6 |
+| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L248 | 4 |
 | `AnthropicTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L267 | 0 |
 | `AnthropicTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L274 | 0 |
 
@@ -76,7 +76,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `AnthropicGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L74 | 27 |
 | `AnthropicGroundedAnswerer._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L110 | 14 |
 | `AnthropicGroundedAnswerer._normalize_response` | `_normalize_response(self, response: Any, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L113 | 4 |
-| `AnthropicGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L126 | 6 |
+| `AnthropicGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L126 | 4 |
 | `AnthropicGroundedAnswerer._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L145 | 0 |
 | `AnthropicGroundedAnswerer._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L152 | 0 |
 
@@ -88,10 +88,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_render_chunk` | `_render_chunk(chunk: RetrievedChunk) -> str` | L46 | 1 |
-| `build_messages` | `build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, Any]]` | L53 | 3 |
-| `empty_evidence_answer` | `empty_evidence_answer() -> GroundedAnswer` | L70 | 4 |
-| `validate_grounded_answer` | `validate_grounded_answer(text: str, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L79 | 6 |
+| `_escape_chunk_boundary_tags` | `_escape_chunk_boundary_tags(content: str) -> str` | L46 | 1 |
+| `_render_chunk` | `_render_chunk(chunk: RetrievedChunk) -> str` | L66 | 1 |
+| `build_messages` | `build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, Any]]` | L74 | 4 |
+| `empty_evidence_answer` | `empty_evidence_answer() -> GroundedAnswer` | L91 | 4 |
+| `validate_grounded_answer` | `validate_grounded_answer(text: str, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L100 | 6 |
 
 ### Types & Interfaces
 - `type_alias _INSTRUCTION` (L33)
@@ -112,7 +113,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `OllamaTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L198 | 14 |
 | `OllamaTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], message: Any) -> Iterator[TriageEvent]` | L204 | 2 |
 | `OllamaTriageClassifier._normalize_response` | `_normalize_response(self, choice: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L241 | 4 |
-| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L252 | 6 |
+| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L252 | 4 |
 | `OllamaTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L268 | 0 |
 | `OllamaTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L275 | 0 |
 
@@ -133,7 +134,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `OllamaGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L73 | 27 |
 | `OllamaGroundedAnswerer._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L110 | 14 |
 | `OllamaGroundedAnswerer._normalize_response` | `_normalize_response(self, choice: Any, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L116 | 4 |
-| `OllamaGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L127 | 6 |
+| `OllamaGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L127 | 4 |
 | `OllamaGroundedAnswerer._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L143 | 0 |
 | `OllamaGroundedAnswerer._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L150 | 0 |
 
@@ -152,7 +153,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `coerce_tool_args` | `coerce_tool_args(raw_args: dict[str, Any]) -> dict[str, str \| int]` | L43 | 3 |
 | `summarize` | `summarize(text: str, max_chars: int) -> str` | L50 | 3 |
 | `validate_triage_result` | `validate_triage_result(text: str) -> tuple[StopSignal, TriageResult \| None, str]` | L56 | 2 |
-| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L65 | 6 |
+| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L65 | 5 |
 
 ### Types & Interfaces
 - `type_alias MAX_TOOL_ROUNDS` (L24)
@@ -219,53 +220,47 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_content_hash` | `_content_hash(content: str) -> str` | L39 | 2 |
-| `_runbook_sections` | `_runbook_sections(markdown: str) -> list[tuple[str, str]]` | L43 | 1 |
-| `chunk_runbook` | `chunk_runbook(title: str, markdown: str) -> list[ChunkRecord]` | L73 | 5 |
-| `_find_split_point` | `_find_split_point(text: str, start: int) -> int` | L106 | 1 |
-| `_split_with_overlap` | `_split_with_overlap(text: str) -> list[str]` | L128 | 1 |
-| `chunk_incident` | `chunk_incident(report: BugReportRead) -> list[ChunkRecord]` | L149 | 4 |
+| `_content_hash` | `_content_hash(content: str) -> str` | L40 | 2 |
+| `_runbook_sections` | `_runbook_sections(markdown: str) -> list[tuple[str, str]]` | L44 | 1 |
+| `chunk_runbook` | `chunk_runbook(title: str, markdown: str) -> list[ChunkRecord]` | L74 | 5 |
+| `_find_split_point` | `_find_split_point(text: str, start: int) -> int` | L107 | 1 |
+| `_split_with_overlap` | `_split_with_overlap(text: str) -> list[str]` | L129 | 1 |
+| `chunk_incident` | `chunk_incident(report: BugReportRead) -> list[ChunkRecord]` | L150 | 4 |
 
 ### Types & Interfaces
-- `type_alias _HEADING_RE` (L28)
-- `type_alias _MIN_CHUNK_CHARS` (L32)
-- `type_alias _MAX_CHUNK_CHARS` (L33)
-- `type_alias _OVERLAP_RATIO` (L34)
-- `type_alias _PARAGRAPH_BREAK` (L35)
-- `type_alias _SENTENCE_BREAK` (L36)
+- `type_alias _HEADING_RE` (L29)
+- `type_alias _MIN_CHUNK_CHARS` (L33)
+- `type_alias _MAX_CHUNK_CHARS` (L34)
+- `type_alias _OVERLAP_RATIO` (L35)
+- `type_alias _PARAGRAPH_BREAK` (L36)
+- `type_alias _SENTENCE_BREAK` (L37)
 
 ## [`src/app/adapters/retrieval/embeddings.py`](../src/app/adapters/retrieval/embeddings.py)
 
 ### Classes
-- **`class OllamaEmbeddingAdapter`** (L58)
+- **`class OllamaEmbeddingAdapter`** (L120)
   *`EmbeddingPort` backed by Ollama's OpenAI-compatible embeddings API.*
-- **`class OpenAIEmbeddingAdapter`** (L126)
+- **`class OpenAIEmbeddingAdapter`** (L151)
   *`EmbeddingPort` backed by the real OpenAI embeddings API (not Ollama's compatible*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_ordered_vectors` | `_ordered_vectors(response: Any) -> list[list[float]]` | L50 | 2 |
-| `OllamaEmbeddingAdapter.__init__` | `__init__(self, base_url: str, model: str, dim: int, timeout_seconds: float) -> None` | L61 | 1 |
-| `OllamaEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L74 | 13 |
-| `OllamaEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L77 | 3 |
-| `OllamaEmbeddingAdapter._embed` | `_embed(self, texts: list[str]) -> list[list[float]]` | L80 | 6 |
-| `OllamaEmbeddingAdapter._create` | `_create(self, texts: list[str]) -> Any` | L86 | 14 |
-| `OllamaEmbeddingAdapter._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L92 | 6 |
-| `OllamaEmbeddingAdapter._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L110 | 0 |
-| `OllamaEmbeddingAdapter._log_call` | `_log_call(self, num_texts: int, response: Any, latency_ms: float) -> None` | L117 | 0 |
-| `OpenAIEmbeddingAdapter.__init__` | `__init__(self, api_key: SecretStr, model: str, dim: int, timeout_seconds: float) -> None` | L130 | 1 |
-| `OpenAIEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L143 | 13 |
-| `OpenAIEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L146 | 3 |
-| `OpenAIEmbeddingAdapter._embed` | `_embed(self, texts: list[str]) -> list[list[float]]` | L149 | 6 |
-| `OpenAIEmbeddingAdapter._create` | `_create(self, texts: list[str]) -> Any` | L155 | 14 |
-| `OpenAIEmbeddingAdapter._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L160 | 6 |
-| `OpenAIEmbeddingAdapter._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L178 | 0 |
-| `OpenAIEmbeddingAdapter._log_call` | `_log_call(self, num_texts: int, response: Any, latency_ms: float) -> None` | L185 | 0 |
+| `_ordered_vectors` | `_ordered_vectors(response: Any) -> list[list[float]]` | L46 | 1 |
+| `_is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L54 | 0 |
+| `_log_embedding_call` | `_log_embedding_call(provider: str, num_texts: int, response: Any, latency_ms: float) -> None` | L62 | 1 |
+| `_embed_with_retry` | `_embed_with_retry(client: openai.OpenAI) -> list[list[float]]` | L74 | 2 |
+| `OllamaEmbeddingAdapter.__init__` | `__init__(self, base_url: str, model: str, dim: int, timeout_seconds: float) -> None` | L123 | 1 |
+| `OllamaEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L136 | 13 |
+| `OllamaEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L139 | 3 |
+| `OllamaEmbeddingAdapter._embed` | `_embed(self, texts: list[str]) -> list[list[float]]` | L142 | 6 |
+| `OpenAIEmbeddingAdapter.__init__` | `__init__(self, api_key: SecretStr, model: str, dim: int, timeout_seconds: float) -> None` | L155 | 1 |
+| `OpenAIEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L168 | 13 |
+| `OpenAIEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L171 | 3 |
+| `OpenAIEmbeddingAdapter._embed` | `_embed(self, texts: list[str]) -> list[list[float]]` | L174 | 6 |
 
 ### Types & Interfaces
-- `type_alias _DUMMY_API_KEY` (L45)
-- `type_alias _T` (L47)
+- `type_alias _DUMMY_API_KEY` (L43)
 
 ## [`src/app/adapters/retrieval/pg_hybrid_retriever.py`](../src/app/adapters/retrieval/pg_hybrid_retriever.py)
 
@@ -426,7 +421,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
   *Table row of a bug report. Kind, source and status are plain strings (no native enums).*
 - **`class KnowledgeDocumentRow`** (L50)
   *Table row of an indexed document (one per incident or runbook).*
-- **`class KnowledgeChunkRow`** (L68)
+- **`class KnowledgeChunkRow`** (L69)
   *Table row of one chunk of an indexed document, carrying both its lexical (`tsv`) and*
 
 ### Types & Interfaces
@@ -596,7 +591,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
   *`EmbeddingPort` double with no network call: a deterministic, content-derived*
 - **`class FakeRetriever`** (L273)
   *`RetrieverPort` double over a fixed, in-memory list of `RetrievedChunk` fixtures.*
-- **`class FakeGroundedAnswerer`** (L301)
+- **`class FakeGroundedAnswerer`** (L302)
   *`GroundedAnswererPort` double scripted by `outcomes`, consumed in order and capped at*
 
 ### Functions & Methods
@@ -619,10 +614,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `FakeEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L254 | 13 |
 | `FakeEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L257 | 3 |
 | `FakeEmbeddingAdapter._embed` | `_embed(self, text: str) -> list[float]` | L260 | 6 |
-| `FakeRetriever.__init__` | `__init__(self, chunks: Sequence[RetrievedChunk]) -> None` | L286 | 1 |
-| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L290 | 14 |
-| `FakeGroundedAnswerer.__init__` | `__init__(self, outcomes: Sequence[GroundedAnswer \| Literal['bad_citation']]) -> None` | L321 | 1 |
-| `FakeGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L328 | 27 |
+| `FakeRetriever.__init__` | `__init__(self, chunks: Sequence[RetrievedChunk]) -> None` | L287 | 1 |
+| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L291 | 14 |
+| `FakeGroundedAnswerer.__init__` | `__init__(self, outcomes: Sequence[GroundedAnswer \| Literal['bad_citation']]) -> None` | L322 | 1 |
+| `FakeGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L329 | 27 |
 
 ### Types & Interfaces
 - `type_alias _WORD_RE` (L233)
@@ -650,7 +645,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_basis_vector` | `_basis_vector(primary: int) -> list[float]` | L41 | 3 |
-| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 15 |
+| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 16 |
 | `_index` | `_index(engine: Engine, document_id: str, source_type: str, content: str, embedding: list[float]) -> None` | L83 | 3 |
 | `test_lexical_channel_survives_punctuation_and_finds_its_chunk` | `test_lexical_channel_survives_punctuation_and_finds_its_chunk(engine: Engine) -> None` | L102 | 0 |
 | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer` | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer(engine: Engine) -> None` | L131 | 0 |
@@ -667,7 +662,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 15 |
+| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 16 |
 | `_doc_id` | `_doc_id(label: str) -> str` | L41 | 5 |
 | `test_get_document_hash_returns_none_when_not_indexed` | `test_get_document_hash_returns_none_when_not_indexed(engine: Engine) -> None` | L45 | 0 |
 | `test_replace_document_chunks_then_hash_roundtrip` | `test_replace_document_chunks_then_hash_roundtrip(engine: Engine) -> None` | L52 | 0 |
@@ -1026,7 +1021,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_same_external_id_other_source_creates_new` | `test_same_external_id_other_source_creates_new() -> None` | L63 | 0 |
 | `test_no_external_id_is_not_deduplicated` | `test_no_external_id_is_not_deduplicated() -> None` | L71 | 0 |
 | `test_get_missing_returns_none` | `test_get_missing_returns_none() -> None` | L79 | 0 |
-| `_chunk` | `_chunk() -> ChunkRecord` | L83 | 15 |
+| `_chunk` | `_chunk() -> ChunkRecord` | L83 | 16 |
 | `test_knowledge_index_repository_satisfies_the_port` | `test_knowledge_index_repository_satisfies_the_port() -> None` | L87 | 0 |
 | `test_knowledge_index_repository_delete_only_affects_matching_source_type` | `test_knowledge_index_repository_delete_only_affects_matching_source_type() -> None` | L99 | 0 |
 | `_cosine_similarity` | `_cosine_similarity(a: list[float], b: list[float]) -> float` | L115 | 1 |
@@ -1067,13 +1062,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 15 |
+| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 16 |
 | `_valid_payload` | `_valid_payload(chunk_id: str) -> str` | L27 | 19 |
 | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk` | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk() -> None` | L42 | 0 |
-| `test_empty_evidence_answer_has_no_citations_and_flags_insufficient_evidence` | `test_empty_evidence_answer_has_no_citations_and_flags_insufficient_evidence() -> None` | L66 | 0 |
-| `test_validate_grounded_answer_accepts_a_valid_citation` | `test_validate_grounded_answer_accepts_a_valid_citation() -> None` | L81 | 0 |
-| `test_validate_grounded_answer_rejects_malformed_json` | `test_validate_grounded_answer_rejects_malformed_json() -> None` | L92 | 0 |
-| `test_validate_grounded_answer_rejects_a_hallucinated_citation` | `test_validate_grounded_answer_rejects_a_hallucinated_citation() -> None` | L102 | 0 |
+| `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content` | `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content() -> None` | L61 | 0 |
+| `test_empty_evidence_answer_has_no_citations_and_flags_insufficient_evidence` | `test_empty_evidence_answer_has_no_citations_and_flags_insufficient_evidence() -> None` | L102 | 0 |
+| `test_validate_grounded_answer_accepts_a_valid_citation` | `test_validate_grounded_answer_accepts_a_valid_citation() -> None` | L117 | 0 |
+| `test_validate_grounded_answer_rejects_malformed_json` | `test_validate_grounded_answer_rejects_malformed_json() -> None` | L128 | 0 |
+| `test_validate_grounded_answer_rejects_a_hallucinated_citation` | `test_validate_grounded_answer_rejects_a_hallucinated_citation() -> None` | L138 | 0 |
 
 ## [`tests/test_health.py`](../tests/test_health.py)
 
@@ -1087,15 +1083,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_trivial_chunker` | `_trivial_chunker(document_id: str, source_type: str, raw_content: str) -> list[ChunkRecord]` | L20 | 1 |
-| `_trivial_embedder` | `_trivial_embedder(texts: list[str]) -> list[list[float]]` | L34 | 1 |
-| `test_reindexing_unchanged_content_is_a_noop` | `test_reindexing_unchanged_content_is_a_noop() -> None` | L38 | 0 |
-| `test_editing_a_document_replaces_its_chunks_with_no_stale_leftovers` | `test_editing_a_document_replaces_its_chunks_with_no_stale_leftovers() -> None` | L57 | 0 |
-| `test_removing_a_document_from_its_source_deletes_its_chunks` | `test_removing_a_document_from_its_source_deletes_its_chunks() -> None` | L82 | 0 |
-| `test_unchanged_document_never_invokes_chunker_or_embedder` | `test_unchanged_document_never_invokes_chunker_or_embedder() -> None` | L112 | 0 |
+| `_trivial_chunker` | `_trivial_chunker(document_id: str, source_type: str, raw_content: str) -> list[ChunkRecord]` | L21 | 1 |
+| `_trivial_embedder` | `_trivial_embedder(texts: list[str]) -> list[list[float]]` | L35 | 1 |
+| `test_reindexing_unchanged_content_is_a_noop` | `test_reindexing_unchanged_content_is_a_noop() -> None` | L39 | 0 |
+| `test_editing_a_document_replaces_its_chunks_with_no_stale_leftovers` | `test_editing_a_document_replaces_its_chunks_with_no_stale_leftovers() -> None` | L58 | 0 |
+| `test_removing_a_document_from_its_source_deletes_its_chunks` | `test_removing_a_document_from_its_source_deletes_its_chunks() -> None` | L83 | 0 |
+| `test_unchanged_document_never_invokes_chunker_or_embedder` | `test_unchanged_document_never_invokes_chunker_or_embedder() -> None` | L113 | 0 |
 
 ### Types & Interfaces
-- `type_alias _EMBEDDING_DIM` (L17)
+- `type_alias _EMBEDDING_DIM` (L18)
 
 ## [`tests/test_knowledge_api.py`](../tests/test_knowledge_api.py)
 
@@ -1108,7 +1104,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L29 | 0 |
 | `_override` | `_override(retriever: object, answerer: object) -> None` | L34 | 7 |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 15 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 16 |
 | `test_question_with_relevant_chunks_returns_200_with_a_citation` | `test_question_with_relevant_chunks_returns_200_with_a_citation() -> None` | L50 | 0 |
 | `test_empty_question_returns_422` | `test_empty_question_returns_422() -> None` | L69 | 0 |
 | `test_out_of_range_top_k_returns_422` | `test_out_of_range_top_k_returns_422(top_k: int) -> None` | L78 | 0 |
@@ -1149,7 +1145,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 15 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 16 |
 | `test_pre_filtering_never_surfaces_a_wrong_source_chunk` | `test_pre_filtering_never_surfaces_a_wrong_source_chunk() -> None` | L24 | 0 |
 | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model` | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model() -> None` | L49 | 0 |
 | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged` | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged() -> None` | L66 | 0 |
@@ -1283,7 +1279,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_repo` | `_repo(session: FakeSession) -> PgKnowledgeIndexRepository` | L36 | 19 |
-| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 15 |
+| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 16 |
 | `test_get_document_hash_returns_the_stored_hash` | `test_get_document_hash_returns_the_stored_hash() -> None` | L47 | 0 |
 | `test_get_document_hash_returns_none_when_missing` | `test_get_document_hash_returns_none_when_missing() -> None` | L52 | 0 |
 | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order` | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order() -> None` | L57 | 0 |

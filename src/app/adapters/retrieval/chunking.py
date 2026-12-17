@@ -7,8 +7,9 @@ without a database — see `openspec/changes/hybrid-rag/design.md`, Decision 4.
 `chunk_runbook` splits on markdown heading lines (`#`, `##`, `###`) and prefixes every chunk
 with a contextual header built from the heading breadcrumb seen so far, the same idea
 `adapters/llm/tools.py` uses for truncation and `adapters/llm/retry.py` uses for backoff: one
-small, pure helper module per concern, reused by whichever adapter needs it (here, the future
-`PgKnowledgeIndexRepository`'s indexing pipeline).
+small, pure helper module per concern, reused by whichever adapter needs it (here,
+`PgKnowledgeIndexRepository`'s indexing pipeline, via `services/indexing.py`'s `index_all` and
+the chunker closure in `scripts/index_knowledge.py`).
 
 `chunk_incident` reuses `services/triage.py`'s `_ticket_text` concatenation (title, then
 description, then stack trace if present, each separated by a single newline) so the text a

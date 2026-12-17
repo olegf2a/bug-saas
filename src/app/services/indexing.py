@@ -8,7 +8,7 @@ This module imports only `app.ports`/`app.models.*` plus stdlib — never `app.a
 `app.db`, SQLAlchemy or psycopg — so it stays testable with `tests/fakes.py`'s
 `InMemoryKnowledgeIndexRepository` and no real database (import-linter's "services depend
 only on ports" contract enforces this). The real chunkers (`adapters/retrieval/chunking.py`)
-and embedders (`adapters/retrieval/embeddings.py`) are wired in by a later task's caller
+and embedders (`adapters/retrieval/embeddings.py`) are wired in by the caller
 (`scripts/index_knowledge.py`), not imported here: `index_all` only knows about the small
 callable shapes below.
 """

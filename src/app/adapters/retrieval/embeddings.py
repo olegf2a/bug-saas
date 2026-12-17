@@ -29,9 +29,7 @@ producing 768-wide vectors from OpenAI.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from functools import partial
-from typing import Any, TypeVar
+from typing import Any
 
 import openai
 from pydantic import SecretStr
@@ -44,8 +42,6 @@ logger = logging.getLogger(__name__)
 # requires a non-empty string anyway, so a fixed placeholder stands in for a real credential.
 _DUMMY_API_KEY = "ollama"  # pragma: allowlist secret
 
-_T = TypeVar("_T")
-
 
 def _ordered_vectors(response: Any) -> list[list[float]]:
     """`embeddings.create`'s `data` is not guaranteed to come back in input order; sort by
@@ -53,6 +49,72 @@ def _ordered_vectors(response: Any) -> list[list[float]]:
     return [
         item.embedding for item in sorted(response.data, key=lambda item: item.index)
     ]
+
+
+def _is_retryable_status_error(exc: Exception) -> bool:
+    return (
+        isinstance(exc, openai.APIStatusError)
+        and exc.status_code is not None
+        and exc.status_code >= 500
+    )
+
+
+def _log_embedding_call(
+    provider: str, num_texts: int, response: Any, latency_ms: float
+) -> None:
+    logger.info(
+        "%s embedding call completed model=%s latency_ms=%.1f num_texts=%s",
+        provider,
+        response.model,
+        latency_ms,
+        num_texts,
+    )
+
+
+def _embed_with_retry(
+    client: openai.OpenAI,
+    *,
+    provider: str,
+    model: str,
+    texts: list[str],
+    dim: int | None,
+) -> list[list[float]]:
+    """Shared transport-retry + logging wrapper for both adapters' `_embed`.
+
+    Unlike `anthropic_classifier.py`/`ollama_classifier.py` (which each keep their own
+    `_call_with_transport_retry`/`_is_retryable_status_error` because they go through
+    genuinely different SDKs -- `anthropic` vs. `openai` -- with different exception types),
+    `OllamaEmbeddingAdapter` and `OpenAIEmbeddingAdapter` both go through the exact same
+    `openai.OpenAI` client class and pass `call_with_transport_retry` the exact same
+    `non_retryable_exceptions`/`retryable_exceptions`/`status_error_type`. So there is nothing
+    provider-specific left to dispatch on here beyond `provider` (the log line's prefix) and
+    whether `dim` is passed through as the `dimensions` kwarg (see module docstring's
+    "Dimension handling" note) -- both are plain parameters, not a reason for two near-
+    identical per-class methods.
+    """
+
+    def _create() -> Any:
+        if dim is None:
+            # No `dimensions` kwarg: see the Ollama caller's comment in `embed_documents`.
+            return client.embeddings.create(model=model, input=texts)
+        return client.embeddings.create(model=model, input=texts, dimensions=dim)
+
+    def _on_success(response: Any, latency_ms: float) -> None:
+        _log_embedding_call(provider, len(texts), response, latency_ms)
+
+    response = call_with_transport_retry(
+        _create,
+        non_retryable_exceptions=(
+            openai.BadRequestError,
+            openai.AuthenticationError,
+            openai.PermissionDeniedError,
+        ),
+        retryable_exceptions=(openai.RateLimitError, openai.APIConnectionError),
+        is_retryable_status_error=_is_retryable_status_error,
+        status_error_type=openai.APIStatusError,
+        on_success=_on_success,
+    )
+    return _ordered_vectors(response)
 
 
 class OllamaEmbeddingAdapter:
@@ -78,48 +140,11 @@ class OllamaEmbeddingAdapter:
         return self._embed(texts)
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
-        response = self._call_with_transport_retry(
-            partial(self._create, texts), num_texts=len(texts)
-        )
-        return _ordered_vectors(response)
-
-    def _create(self, texts: list[str]) -> Any:
-        # No `dimensions` kwarg: `nomic-embed-text` is natively `self._dim`-wide already (see
-        # module docstring) and Ollama's OpenAI-compatible endpoint is not documented to honor
-        # that parameter for a fixed-width local model.
-        return self._client.embeddings.create(model=self._model, input=texts)
-
-    def _call_with_transport_retry(
-        self, make_call: Callable[[], _T], *, num_texts: int
-    ) -> _T:
-        response: _T = call_with_transport_retry(
-            make_call,
-            non_retryable_exceptions=(
-                openai.BadRequestError,
-                openai.AuthenticationError,
-                openai.PermissionDeniedError,
-            ),
-            retryable_exceptions=(openai.RateLimitError, openai.APIConnectionError),
-            is_retryable_status_error=self._is_retryable_status_error,
-            status_error_type=openai.APIStatusError,
-            on_success=partial(self._log_call, num_texts),
-        )
-        return response
-
-    @staticmethod
-    def _is_retryable_status_error(exc: Exception) -> bool:
-        return (
-            isinstance(exc, openai.APIStatusError)
-            and exc.status_code is not None
-            and exc.status_code >= 500
-        )
-
-    def _log_call(self, num_texts: int, response: Any, latency_ms: float) -> None:
-        logger.info(
-            "ollama embedding call completed model=%s latency_ms=%.1f num_texts=%s",
-            response.model,
-            latency_ms,
-            num_texts,
+        # `dim=None`: `nomic-embed-text` is natively `self._dim`-wide already (see module
+        # docstring) and Ollama's OpenAI-compatible endpoint is not documented to honor the
+        # `dimensions` kwarg for a fixed-width local model, so `_embed_with_retry` omits it.
+        return _embed_with_retry(
+            self._client, provider="ollama", model=self._model, texts=texts, dim=None
         )
 
 
@@ -147,45 +172,10 @@ class OpenAIEmbeddingAdapter:
         return self._embed(texts)
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
-        response = self._call_with_transport_retry(
-            partial(self._create, texts), num_texts=len(texts)
-        )
-        return _ordered_vectors(response)
-
-    def _create(self, texts: list[str]) -> Any:
-        return self._client.embeddings.create(
-            model=self._model, input=texts, dimensions=self._dim
-        )
-
-    def _call_with_transport_retry(
-        self, make_call: Callable[[], _T], *, num_texts: int
-    ) -> _T:
-        response: _T = call_with_transport_retry(
-            make_call,
-            non_retryable_exceptions=(
-                openai.BadRequestError,
-                openai.AuthenticationError,
-                openai.PermissionDeniedError,
-            ),
-            retryable_exceptions=(openai.RateLimitError, openai.APIConnectionError),
-            is_retryable_status_error=self._is_retryable_status_error,
-            status_error_type=openai.APIStatusError,
-            on_success=partial(self._log_call, num_texts),
-        )
-        return response
-
-    @staticmethod
-    def _is_retryable_status_error(exc: Exception) -> bool:
-        return (
-            isinstance(exc, openai.APIStatusError)
-            and exc.status_code is not None
-            and exc.status_code >= 500
-        )
-
-    def _log_call(self, num_texts: int, response: Any, latency_ms: float) -> None:
-        logger.info(
-            "openai embedding call completed model=%s latency_ms=%.1f num_texts=%s",
-            response.model,
-            latency_ms,
-            num_texts,
+        return _embed_with_retry(
+            self._client,
+            provider="openai",
+            model=self._model,
+            texts=texts,
+            dim=self._dim,
         )

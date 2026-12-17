@@ -1,9 +1,9 @@
 """Reciprocal Rank Fusion: a pure function fusing two already-ranked id lists.
 
 No DB or SDK dependency beyond the stdlib, so `tests/test_rrf.py` exercises it directly — see
-`openspec/changes/hybrid-rag/design.md`, Decision 5. `PgHybridRetriever` (a later task) runs the
-lexical and vector SQL queries to get `bm25_ids`/`vector_ids`, calls `fuse`, then re-fetches the
-fused `top_k` chunks' full rows.
+`openspec/changes/hybrid-rag/design.md`, Decision 5. `PgHybridRetriever` runs the lexical and
+vector SQL queries to get `bm25_ids`/`vector_ids`, calls `fuse`, then re-fetches the fused
+`top_k` chunks' full rows.
 """
 
 from __future__ import annotations

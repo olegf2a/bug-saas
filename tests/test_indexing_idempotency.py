@@ -4,8 +4,9 @@ real database, no real embedding call.
 
 The embedder here is a minimal, local stand-in (a fixed-length zero vector per text) only
 good enough to drive `index_all`'s embedder parameter and prove the diffing logic; it is
-deliberately not `FakeEmbeddingAdapter` (task 4.2 builds that, with its near-duplicate-
-closer property) to avoid a naming collision with that later task.
+deliberately not `tests/fakes.py`'s `FakeEmbeddingAdapter` (which has a near-duplicate-closer
+property, used by hybrid-retrieval and grounded-answering tests) to keep this file's trivial
+stand-in separate from that more realistic double.
 """
 
 from hashlib import sha256

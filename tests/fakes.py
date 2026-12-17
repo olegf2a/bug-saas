@@ -277,7 +277,8 @@ class FakeRetriever:
     SQL (design.md Decision 6): `query.filters.source_type` first excludes every chunk of the
     other source, and only THEN is the remaining (already fixture-ordered) list truncated to
     `query.top_k` — never the reverse. This is what proves the pre-filtering contract at the
-    service/API layer (a later task) without a real database: a fixture can put the globally
+    service/API layer (`services/knowledge.py`'s `ask`, behind `api/knowledge.py`'s
+    `/knowledge/query` endpoint) without a real database: a fixture can put the globally
     "best" chunk in the wrong source_type first, and this fake must still never return it for a
     filtered query, the same way the real adapter's SQL `WHERE` (not a Python post-filter)
     must not either.

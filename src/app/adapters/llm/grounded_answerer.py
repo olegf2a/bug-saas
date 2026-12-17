@@ -43,10 +43,31 @@ _INSTRUCTION = (
 )
 
 
+def _escape_chunk_boundary_tags(content: str) -> str:
+    """Neutralize any literal `<retrieved_chunk`/`</retrieved_chunk>` substring inside
+    untrusted chunk content so it cannot be mistaken for a real tag boundary.
+
+    `chunk.content` is untrusted text interpolated directly between the wrapper tags in
+    `_render_chunk` below. Without this, a chunk containing the literal string
+    `</retrieved_chunk>` could prematurely close its own wrapper and inject text the model
+    would read as being OUTSIDE the untrusted boundary -- including a fake
+    `<retrieved_chunk ... trust="trusted">` tag of its own. We deliberately do NOT run full
+    HTML/XML entity-escaping over the whole content (that would mangle every other `<`/`&`
+    the chunk happens to contain and hurt readability for the model with no security
+    benefit); only the two exact substrings that matter for breaking in or out of this
+    specific wrapper are escaped, here via a visible `&lt;`/`&gt;` substitution, leaving
+    everything else in the chunk untouched.
+    """
+    return content.replace("</retrieved_chunk>", "&lt;/retrieved_chunk&gt;").replace(
+        "<retrieved_chunk", "&lt;retrieved_chunk"
+    )
+
+
 def _render_chunk(chunk: RetrievedChunk) -> str:
+    safe_content = _escape_chunk_boundary_tags(chunk.content)
     return (
         f'<retrieved_chunk id="{chunk.chunk_id}" source="{chunk.source_type}" '
-        f'trust="untrusted">{chunk.content}</retrieved_chunk>'
+        f'trust="untrusted">{safe_content}</retrieved_chunk>'
     )
 
 

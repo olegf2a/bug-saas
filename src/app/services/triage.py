@@ -26,7 +26,7 @@ def run_triage(
 
     404-as-`None` pattern, mirroring `retrieval.py`'s `get_report`. Does not
     catch `LLMContractError`/`LLMTransportError`: they propagate to the caller
-    (a later task's API layer maps them to 502).
+    (`api/triage.py` maps them to 502).
     """
     report = repo.get(report_id)
     if report is None:

@@ -50,8 +50,9 @@ class BugReportRow(Base):
 class KnowledgeDocumentRow(Base):
     """Table row of an indexed document (one per incident or runbook).
 
-    Not used by any adapter yet (that is a later task group) — exists only so the migration
-    and the ORM stay in sync, the same way `BugReportRow` does for `bug_reports`.
+    Written by `PgKnowledgeIndexRepository` (`adapters/retrieval/pg_knowledge_index.py`) and
+    read by `PgHybridRetriever` (`adapters/retrieval/pg_hybrid_retriever.py`), the same way
+    `BugReportRow` is written and read by the bug-report adapters for `bug_reports`.
     """
 
     __tablename__ = "knowledge_documents"
@@ -69,8 +70,9 @@ class KnowledgeChunkRow(Base):
     """Table row of one chunk of an indexed document, carrying both its lexical (`tsv`) and
     vector (`embedding`) representations.
 
-    Not used by any adapter yet (that is a later task group) — exists only so the migration
-    and the ORM stay in sync, the same way `BugReportRow` does for `bug_reports`.
+    Written by `PgKnowledgeIndexRepository` and read by `PgHybridRetriever` (same adapters as
+    `KnowledgeDocumentRow` above), which fuses their lexical and vector rankings via
+    `adapters/retrieval/rrf.py`.
     """
 
     __tablename__ = "knowledge_chunks"
