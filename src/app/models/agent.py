@@ -69,6 +69,7 @@ class AgentState(BaseModel):
     steps: list[AgentStepRecord] = []
     stop_reason: StopReason | None = None
     pending_approval: PendingApproval | None = None
+    answer: str | None = None
 
 
 class AgentRunRequest(BaseModel):

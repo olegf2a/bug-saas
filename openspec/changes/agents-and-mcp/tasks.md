@@ -14,7 +14,7 @@
 
 ## 2. AgentRunner and its four safeguards
 
-- [ ] 2.1 Implement `services/agent_runner.py`'s ReAct loop over `AgentLLMPort` and
+- [x] 2.1 Implement `services/agent_runner.py`'s ReAct loop over `AgentLLMPort` and
       `ToolExecutorPort`, driven entirely by a `FakeLLMAdapter` and a fake `ToolExecutorPort` in
       tests (no network), and verify a test covers the `completed` stop reason with one tool call
       followed by a final answer.
