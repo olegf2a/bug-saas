@@ -70,6 +70,7 @@ class AgentState(BaseModel):
     stop_reason: StopReason | None = None
     pending_approval: PendingApproval | None = None
     answer: str | None = None
+    total_tokens: int = 0
 
 
 class AgentRunRequest(BaseModel):

@@ -71,7 +71,7 @@ def run(
     state = AgentState(run_id=uuid4(), report_id=report_id)
     messages = [_opening_message(report_id)]
     tool_specs = tools.list_tools()
-    return _run_loop(state, messages, 0, llm, tools, tool_specs, max_steps, max_total_tokens)
+    return _run_loop(state, messages, llm, tools, tool_specs, max_steps, max_total_tokens)
 
 
 def resume(
@@ -140,13 +140,12 @@ def resume(
     state.pending_approval = None
     state.stop_reason = None
     tool_specs = tools.list_tools()
-    return _run_loop(state, messages, 0, llm, tools, tool_specs, max_steps, max_total_tokens)
+    return _run_loop(state, messages, llm, tools, tool_specs, max_steps, max_total_tokens)
 
 
 def _run_loop(
     state: AgentState,
     messages: list[AgentMessage],
-    total_tokens: int,
     llm: AgentLLMPort,
     tools: ToolExecutorPort,
     tool_specs: list[ToolSpec],
@@ -157,16 +156,20 @@ def _run_loop(
     (picking back up after an approval decision): call the model, then either stop
     (final answer / step limit / token budget / doom loop / HITL gate) or execute the
     requested tool calls and go again.
+
+    `state.total_tokens` (not a local variable) carries the running usage total, so
+    it survives a pause/resume round-trip through `AgentState` instead of silently
+    resetting to zero every time a paused run is resumed.
     """
     destructive_tool_names = {spec.name for spec in tool_specs if spec.is_destructive}
 
     for _ in range(max_steps):
-        if total_tokens >= max_total_tokens:
+        if state.total_tokens >= max_total_tokens:
             _finish_under_exhausted_budget(state, llm, messages)
             return state
 
         step = llm.step(messages, tool_specs)
-        total_tokens += step.usage.prompt_tokens + step.usage.completion_tokens
+        state.total_tokens += step.usage.prompt_tokens + step.usage.completion_tokens
 
         if step.final_answer is not None:
             state.answer = step.final_answer

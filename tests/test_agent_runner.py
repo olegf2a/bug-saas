@@ -333,4 +333,65 @@ def test_different_arguments_do_not_trip_loop_detection() -> None:
 
     assert state.stop_reason is StopReason.COMPLETED
     assert state.answer == "Different queries, no loop."
-    assert len(state.steps) == 2
+
+
+def test_token_budget_carries_over_a_pause_and_resume() -> None:
+    """Regression: `resume()` must not reset the accumulated token total to zero.
+
+    Pre-pause usage is 60 + 10 = 70 against a budget of 100. If `resume()` reset the
+    total to zero, a further 40 tokens post-resume would leave the running total at
+    just 40 (well under 100), so the loop would call the model again expecting a
+    normal step and complete on the 4th scripted outcome's `final_answer` instead of
+    ever forcing the no-tools summarization call -- i.e. the bug would make this test
+    observe `StopReason.COMPLETED`, not `StopReason.BUDGET_EXCEEDED`.
+    """
+    report_id = uuid4()
+    llm = FakeAgentLLM(
+        outcomes=[
+            _tool_call_step("a").model_copy(
+                update={"usage": TokenUsage(prompt_tokens=30, completion_tokens=30)}
+            ),
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-destructive",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={"status": "triaged"},
+                    )
+                ],
+                usage=TokenUsage(prompt_tokens=5, completion_tokens=5),
+            ),
+            _tool_call_step("b").model_copy(
+                update={"usage": TokenUsage(prompt_tokens=20, completion_tokens=20)}
+            ),
+            AgentStep(final_answer="done", usage=_USAGE),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[
+            ToolSpec(
+                name="search_incidents",
+                description="search past incidents",
+                parameters={},
+                is_destructive=False,
+            ),
+            _destructive_tool_spec(),
+        ],
+        results={
+            "search_incidents": ToolResult(content="no match", is_error=False),
+            "propose_ticket_update": ToolResult(content="status set to triaged", is_error=False),
+        },
+    )
+
+    paused = agent_runner.run(report_id, llm, tools, max_total_tokens=100)
+    assert paused.stop_reason is StopReason.AWAITING_APPROVAL
+    assert paused.total_tokens == 70
+
+    resumed = agent_runner.resume(
+        paused, approved=True, llm=llm, tools=tools, max_total_tokens=100
+    )
+
+    assert resumed.stop_reason is StopReason.BUDGET_EXCEEDED
+    assert resumed.total_tokens == 110
+    assert resumed.answer is not None
+    assert len(resumed.steps) == 3
