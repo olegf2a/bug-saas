@@ -15,6 +15,7 @@ duplicates `api/knowledge.py`'s `get_retriever` composition rather than importin
 from __future__ import annotations
 
 import contextlib
+import logging
 import uuid
 from collections.abc import Iterator
 from typing import Literal
@@ -37,6 +38,8 @@ from app.db.session import get_session_factory
 from app.models.bug_report import Status
 from app.models.knowledge import SearchFilter, SearchQuery
 from app.ports import EmbeddingPort, ReportRepository, RetrieverPort
+
+logger = logging.getLogger(__name__)
 
 server = MCPServer(name="bug-saas-agent-tools")
 
@@ -112,6 +115,14 @@ def _search(
                 text=query, top_k=limit, filters=SearchFilter(source_type=source_type)
             )
         )
+    # Diagnostics only: never the query text itself (untrusted free text) or any
+    # chunk content, matching this project's "never log report content" rule. This
+    # goes to the server's own log output, never into the protocol response below --
+    # the two are separate channels by construction (a log record vs. a returned
+    # dict), not merely by convention.
+    logger.info(
+        "mcp tool search source_type=%s result_count=%d", source_type, len(chunks)
+    )
     return {
         "results": [
             {

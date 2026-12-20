@@ -57,7 +57,7 @@
 - [x] 4.3 Add the `service://health-summary` resource (report counts by status, indexed-chunk
       counts, no report content) and verify a test asserting no report title/description/
       stack_trace appears in its output.
-- [ ] 4.4 Verify tool-listing returns correct names, schemas and annotations (`tools/list`), that
+- [x] 4.4 Verify tool-listing returns correct names, schemas and annotations (`tools/list`), that
       no error payload ever contains a credential/connection string/stack trace, and that the
       server's own log output never appears inside a tool response — one test per requirement in
       the `mcp-tool-server` spec not already covered above.

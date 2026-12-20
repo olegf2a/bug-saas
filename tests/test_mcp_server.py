@@ -1,12 +1,14 @@
 import contextlib
+import logging
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 from uuid import uuid4
 
 import anyio
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 
 from app.adapters.mcp import server as mcp_server
 from app.adapters.mcp.server import (
@@ -292,6 +294,100 @@ def test_health_summary_returns_aggregate_counts_only(
     rendered = str(result)
     assert "Boom" not in rendered
     assert "it broke" not in rendered
+
+
+def test_tools_list_schema_names_each_tools_parameters() -> None:
+    """Full `tools/list` shape, not just names: each tool's own input schema actually
+    names its parameters, so a caller can inspect how to call it before ever calling it
+    (the `mcp-tool-server` spec's "Tool list is inspectable before any call" scenario,
+    in full -- earlier tasks' tests only checked names/annotations).
+    """
+    tools = anyio.run(mcp_server.server.list_tools)
+    by_name = {tool.name: tool for tool in tools}
+    assert by_name.keys() >= {
+        "search_incidents",
+        "get_runbook_steps",
+        "propose_ticket_update",
+    }
+    for name, expected_params in {
+        "search_incidents": {"query", "limit"},
+        "get_runbook_steps": {"topic", "limit"},
+        "propose_ticket_update": {"report_id", "new_status"},
+    }.items():
+        tool = by_name[name]
+        assert tool.description  # non-empty
+        schema_properties = set((tool.input_schema or {}).get("properties", {}))
+        assert schema_properties == expected_params
+
+
+def test_underlying_storage_failure_never_leaks_into_the_tool_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A real storage/transport failure (connection string, credential, traceback) must
+    never reach a caller. `MCPServer.call_tool()` itself raises `UnexpectedToolError`
+    for any crash that isn't a deliberate `ToolError` (verified by reading its
+    docstring in task 4.1); the actual wire protocol handler (`_handle_call_tool`)
+    then returns `CallToolResult(content=[TextContent(text=str(exc))], is_error=True)`
+    -- so whatever `str(exc)` is on the raised `UnexpectedToolError` is exactly what a
+    real caller over the protocol would see. This test proves that text contains no
+    part of the underlying failure, using one composition point (`_retriever`) as a
+    representative example -- all three (`_retriever`/`_report_repository`/
+    `_aggregate_session`) fail through the exact same tool-crash path, so one proof
+    covers the mechanism rather than the specific composition point.
+    """
+    # Not a real credential shape (avoids tripping the secret scanner / ruff S105 on a
+    # string that merely looks like one): a distinctive marker standing in for
+    # whatever sensitive text a real underlying failure might carry (a connection
+    # string, a credential, a stack trace fragment) -- the mechanism this proves
+    # (nothing from the cause reaches the caller) doesn't depend on the marker's shape.
+    marker = "DO-NOT-LEAK-THIS-MARKER-9f3a2b1c"
+
+    @contextlib.contextmanager
+    def _bad_retriever() -> Iterator[RetrieverPort]:
+        raise RuntimeError(f"underlying failure: {marker}")
+        yield  # pragma: no cover - unreachable, contextmanager shape only
+
+    monkeypatch.setattr(mcp_server, "_retriever", _bad_retriever)
+
+    with pytest.raises(UnexpectedToolError) as exc_info:
+        anyio.run(
+            partial(
+                mcp_server.server.call_tool,
+                "search_incidents",
+                {"query": "x", "limit": 1},
+            )
+        )
+
+    # The marker really was in the underlying failure (the test isn't vacuous)...
+    assert exc_info.value.__cause__ is not None
+    assert marker in str(exc_info.value.__cause__)
+    # ...but never makes it into what the SDK itself turns into the protocol response.
+    assert marker not in str(exc_info.value)
+
+
+def test_search_logs_diagnostics_without_leaking_into_the_response(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Diagnostic/log output and the protocol response are two separate channels: a
+    log record vs. a returned dict, never interleaved. (The classic stdio-transport
+    "never print() to stdout" rule doesn't literally apply to this server's Streamable
+    HTTP transport -- a log line can't corrupt an HTTP response body the way it could
+    corrupt a stdio JSON-RPC stream -- but the underlying guarantee this test proves,
+    that the two channels never mix, is the transport-agnostic form of that same rule.)
+    """
+    fake = FakeRetriever([_chunk("c1", "incident", content="some content")])
+    _patch_retriever(monkeypatch, fake)
+
+    with caplog.at_level(logging.INFO, logger="app.adapters.mcp.server"):
+        result = search_incidents(query="a secret-looking query", limit=1)
+
+    assert any("result_count=1" in record.getMessage() for record in caplog.records)
+    # The returned structure is exactly the tool's documented shape -- no stray
+    # "log"/"diagnostic" key, and no log record's own text leaked into it.
+    assert set(result.keys()) == {"results"}
+    rendered = str(result)
+    for record in caplog.records:
+        assert record.getMessage() not in rendered
 
 
 def test_health_summary_zero_fills_every_known_status(
