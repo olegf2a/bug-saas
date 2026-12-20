@@ -2,7 +2,7 @@
 
 ## 1. Domain models, ports, and the status mutation
 
-- [ ] 1.1 Add `models/agent.py` (`AgentState`, `AgentStepRecord`, `StopReason`, `ToolSpec`,
+- [x] 1.1 Add `models/agent.py` (`AgentState`, `AgentStepRecord`, `StopReason`, `ToolSpec`,
       `ToolResult`, `AgentRunRequest`/`AgentRunResponse`, `ApproveRequest`) and verify
       `mypy --strict` passes on the new module.
 - [ ] 1.2 Add `AgentLLMPort` and `ToolExecutorPort` to `ports.py` and verify `import-linter`
