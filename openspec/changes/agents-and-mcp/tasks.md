@@ -64,7 +64,7 @@
 
 ## 5. MCP-to-agent integration
 
-- [ ] 5.1 Add `adapters/mcp/client_adapter.py` (`McpToolExecutorAdapter`) implementing
+- [x] 5.1 Add `adapters/mcp/client_adapter.py` (`McpToolExecutorAdapter`) implementing
       `ToolExecutorPort` over a real MCP client connected to the server from Task 4, translating
       `destructiveHint` into the `ToolSpec` flag `AgentRunner`'s HITL gate reads, and verify with
       an `integration`-marked test (per `make test-integration`) that lists and calls the real
