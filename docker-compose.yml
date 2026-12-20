@@ -9,6 +9,11 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bugtriage}:${POSTGRES_PASSWORD:-bugtriage}@db:5432/${POSTGRES_DB:-bugtriage}
       REDIS_URL: redis://redis:6379/0
       MCP_BASE_URL: http://mcp:8001/mcp
+      # Inside a container, `localhost` (the Settings default) means the container itself,
+      # not the host -- so a host-run Ollama is unreachable without this override. Same fix
+      # as the `mcp` service below; `app` hits it too via the knowledge-query embedding path
+      # (api/knowledge.py) and the ollama LLM adapter path (api/triage.py, api/agents.py).
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
     depends_on:
       db:
         condition: service_healthy
@@ -29,6 +34,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bugtriage}:${POSTGRES_PASSWORD:-bugtriage}@db:5432/${POSTGRES_DB:-bugtriage}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      # `localhost` (the Settings default) is this container itself, not the host -- a
+      # host-run Ollama is unreachable without this override on Docker Desktop (macOS/Windows).
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
     depends_on:
       db:
         condition: service_healthy
