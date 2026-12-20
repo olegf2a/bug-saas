@@ -105,12 +105,18 @@ def test_multi_step_run_pauses_for_approval_then_persists_only_after_it(
                 usage=_USAGE,
             ),
             # 4. consumed only after resume() -- the run's final answer
-            AgentStep(final_answer="Investigated and triaged the report.", usage=_USAGE),
+            AgentStep(
+                final_answer="Investigated and triaged the report.", usage=_USAGE
+            ),
         ]
     )
 
-    paused = agent_runner.run(uuid.UUID(report_id), llm, tools)
+    session_factory = sessionmaker(bind=engine)
+    with session_factory() as session:
+        repo = PgReportRepository(session)
+        paused = agent_runner.run(uuid.UUID(report_id), llm, tools, repo)
 
+    assert paused is not None
     assert paused.stop_reason is StopReason.AWAITING_APPROVAL
     assert paused.pending_approval is not None
     assert paused.pending_approval.tool_name == "propose_ticket_update"

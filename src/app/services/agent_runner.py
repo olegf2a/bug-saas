@@ -10,7 +10,7 @@ from app.models.agent import (
     ToolCallRequest,
     ToolSpec,
 )
-from app.ports import AgentLLMPort, ToolExecutorPort
+from app.ports import AgentLLMPort, ReportRepository, ToolExecutorPort
 
 # How many times an identical (tool_name, arguments) pair may be attempted before the
 # run stops instead of attempting it again -- the spec's own scenario executes and
@@ -77,14 +77,21 @@ def run(
     report_id: UUID,
     llm: AgentLLMPort,
     tools: ToolExecutorPort,
+    repo: ReportRepository,
     max_steps: int = DEFAULT_MAX_STEPS,
     max_total_tokens: int = DEFAULT_MAX_TOTAL_TOKENS,
-) -> AgentState:
-    """Run a bounded ReAct loop investigating `report_id`: call the model, execute any
-    tools it requests, feed each result back, and repeat until a final answer arrives,
-    the step limit is reached, the token budget is exhausted, a repeated identical call
-    is detected, or a destructive tool call needs human approval (see `resume()`).
+) -> AgentState | None:
+    """Run a bounded ReAct loop investigating `report_id`, or return None if it does
+    not exist -- the 404-as-`None` pattern `services/triage.py`'s `run_triage` already
+    uses, checked eagerly before any LLM call or state is built.
+
+    Once started, the loop calls the model, executes any tools it requests, feeds
+    each result back, and repeats until a final answer arrives, the step limit is
+    reached, the token budget is exhausted, a repeated identical call is detected, or
+    a destructive tool call needs human approval (see `resume()`).
     """
+    if repo.get(report_id) is None:
+        return None
     state = AgentState(run_id=uuid4(), report_id=report_id)
     messages = [_opening_message(report_id)]
     tool_specs = tools.list_tools()

@@ -1,4 +1,5 @@
-from uuid import uuid4
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
 
 from app.models.agent import (
     AgentStep,
@@ -8,14 +9,33 @@ from app.models.agent import (
     ToolResult,
     ToolSpec,
 )
+from app.models.bug_report import BugReportCreate, Kind, Source
 from app.services import agent_runner
-from tests.fakes import FakeAgentLLM, FakeToolExecutor
+from tests.fakes import FakeAgentLLM, FakeToolExecutor, InMemoryReportRepository
 
 _USAGE = TokenUsage(prompt_tokens=10, completion_tokens=10)
 
 
+def _seeded_repo() -> tuple[InMemoryReportRepository, UUID]:
+    """A `ReportRepository` with one report already stored, and that report's real
+    id -- `AgentRunner.run()` checks existence before doing anything else, so every
+    test needs a real id, not an arbitrary `uuid4()` nothing was ever stored at.
+    """
+    repo = InMemoryReportRepository()
+    report, _created = repo.add(
+        BugReportCreate(
+            kind=Kind.BUG,
+            source=Source.SENTRY,
+            title="Checkout fails with 500",
+            description="Promo code missing from order payload.",
+            occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    return repo, report.id
+
+
 def test_completed_after_one_tool_call_then_final_answer() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -46,8 +66,9 @@ def test_completed_after_one_tool_call_then_final_answer() -> None:
         },
     )
 
-    state = agent_runner.run(report_id, llm, tools)
+    state = agent_runner.run(report_id, llm, tools, repo)
 
+    assert state is not None
     assert state.report_id == report_id
     assert state.stop_reason is StopReason.COMPLETED
     assert state.answer == "Likely a checkout regression."
@@ -59,6 +80,21 @@ def test_completed_after_one_tool_call_then_final_answer() -> None:
     assert step.rejected is False
     assert len(llm.calls) == 2
     assert tools.calls == [("search_incidents", {"query": "500 error"})]
+
+
+def test_run_returns_none_for_a_missing_report() -> None:
+    """The 404-as-`None` pattern `services/triage.py`'s `run_triage` already uses:
+    checked before any LLM call, not after the loop fails some other way.
+    """
+    repo = InMemoryReportRepository()
+    missing_id = uuid4()
+    llm = FakeAgentLLM(outcomes=[])
+    tools = FakeToolExecutor(tools=[], results={})
+
+    state = agent_runner.run(missing_id, llm, tools, repo)
+
+    assert state is None
+    assert llm.calls == []
 
 
 def _tool_call_step(query: str) -> AgentStep:
@@ -75,7 +111,7 @@ def _tool_call_step(query: str) -> AgentStep:
 
 
 def test_max_steps_reached_without_failing() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -92,8 +128,9 @@ def test_max_steps_reached_without_failing() -> None:
         results={"search_incidents": ToolResult(content="no match", is_error=False)},
     )
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=2)
+    state = agent_runner.run(report_id, llm, tools, repo, max_steps=2)
 
+    assert state is not None
     assert state.stop_reason is StopReason.MAX_STEPS_REACHED
     assert state.answer is None
     assert len(state.steps) == 2
@@ -101,7 +138,7 @@ def test_max_steps_reached_without_failing() -> None:
 
 
 def test_budget_exceeded_still_yields_an_answer() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -136,8 +173,11 @@ def test_budget_exceeded_still_yields_an_answer() -> None:
         },
     )
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=8, max_total_tokens=100)
+    state = agent_runner.run(
+        report_id, llm, tools, repo, max_steps=8, max_total_tokens=100
+    )
 
+    assert state is not None
     assert state.stop_reason is StopReason.BUDGET_EXCEEDED
     assert state.answer == "Best-effort summary from what we found."
     assert len(state.steps) == 1
@@ -146,7 +186,7 @@ def test_budget_exceeded_still_yields_an_answer() -> None:
 
 
 def test_loop_detected_on_third_identical_call() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -175,8 +215,9 @@ def test_loop_detected_on_third_identical_call() -> None:
         },
     )
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=8)
+    state = agent_runner.run(report_id, llm, tools, repo, max_steps=8)
 
+    assert state is not None
     assert state.stop_reason is StopReason.LOOP_DETECTED
     assert len(state.steps) == 2
     assert all(step.rejected for step in state.steps)
@@ -199,7 +240,7 @@ def _destructive_tool_spec() -> ToolSpec:
 
 
 def test_awaiting_approval_without_executing_the_destructive_call() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     llm = FakeAgentLLM(
         outcomes=[
             AgentStep(
@@ -223,8 +264,9 @@ def test_awaiting_approval_without_executing_the_destructive_call() -> None:
         },
     )
 
-    state = agent_runner.run(report_id, llm, tools)
+    state = agent_runner.run(report_id, llm, tools, repo)
 
+    assert state is not None
     assert state.stop_reason is StopReason.AWAITING_APPROVAL
     assert state.pending_approval is not None
     assert state.pending_approval.tool_name == "propose_ticket_update"
@@ -234,7 +276,7 @@ def test_awaiting_approval_without_executing_the_destructive_call() -> None:
 
 
 def test_approve_executes_the_pending_call_and_continues() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     llm = FakeAgentLLM(
         outcomes=[
             AgentStep(
@@ -259,7 +301,8 @@ def test_approve_executes_the_pending_call_and_continues() -> None:
         },
     )
 
-    paused = agent_runner.run(report_id, llm, tools)
+    paused = agent_runner.run(report_id, llm, tools, repo)
+    assert paused is not None
     assert paused.stop_reason is StopReason.AWAITING_APPROVAL
 
     resumed = agent_runner.resume(paused, approved=True, llm=llm, tools=tools)
@@ -274,7 +317,7 @@ def test_approve_executes_the_pending_call_and_continues() -> None:
 
 
 def test_decline_skips_the_pending_call_and_continues() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     llm = FakeAgentLLM(
         outcomes=[
             AgentStep(
@@ -299,7 +342,8 @@ def test_decline_skips_the_pending_call_and_continues() -> None:
         },
     )
 
-    paused = agent_runner.run(report_id, llm, tools)
+    paused = agent_runner.run(report_id, llm, tools, repo)
+    assert paused is not None
     resumed = agent_runner.resume(paused, approved=False, llm=llm, tools=tools)
 
     assert tools.calls == []
@@ -311,11 +355,12 @@ def test_decline_skips_the_pending_call_and_continues() -> None:
 
 
 def test_resume_on_a_non_paused_run_raises() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     llm = FakeAgentLLM(outcomes=[AgentStep(final_answer="Done.", usage=_USAGE)])
     tools = FakeToolExecutor(tools=[], results={})
 
-    completed = agent_runner.run(report_id, llm, tools)
+    completed = agent_runner.run(report_id, llm, tools, repo)
+    assert completed is not None
     assert completed.stop_reason is StopReason.COMPLETED
 
     try:
@@ -327,7 +372,7 @@ def test_resume_on_a_non_paused_run_raises() -> None:
 
 
 def test_different_arguments_do_not_trip_loop_detection() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -346,8 +391,9 @@ def test_different_arguments_do_not_trip_loop_detection() -> None:
         results={"search_incidents": ToolResult(content="no match", is_error=False)},
     )
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=8)
+    state = agent_runner.run(report_id, llm, tools, repo, max_steps=8)
 
+    assert state is not None
     assert state.stop_reason is StopReason.COMPLETED
     assert state.answer == "Different queries, no loop."
 
@@ -362,7 +408,7 @@ def test_token_budget_carries_over_a_pause_and_resume() -> None:
     ever forcing the no-tools summarization call -- i.e. the bug would make this test
     observe `StopReason.COMPLETED`, not `StopReason.BUDGET_EXCEEDED`.
     """
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     llm = FakeAgentLLM(
         outcomes=[
             _tool_call_step("a").model_copy(
@@ -402,7 +448,8 @@ def test_token_budget_carries_over_a_pause_and_resume() -> None:
         },
     )
 
-    paused = agent_runner.run(report_id, llm, tools, max_total_tokens=100)
+    paused = agent_runner.run(report_id, llm, tools, repo, max_total_tokens=100)
+    assert paused is not None
     assert paused.stop_reason is StopReason.AWAITING_APPROVAL
     assert paused.total_tokens == 70
 
@@ -417,7 +464,7 @@ def test_token_budget_carries_over_a_pause_and_resume() -> None:
 
 
 def test_tool_call_history_carries_the_assistant_request_before_the_result() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -435,7 +482,7 @@ def test_tool_call_history_carries_the_assistant_request_before_the_result() -> 
         results={"search_incidents": ToolResult(content="incident-42", is_error=False)},
     )
 
-    agent_runner.run(report_id, llm, tools)
+    agent_runner.run(report_id, llm, tools, repo)
 
     # The second `step()` call's history must show the assistant's own tool-call
     # request immediately before that call's result -- the shape a real provider
@@ -454,7 +501,7 @@ def test_tool_call_history_carries_the_assistant_request_before_the_result() -> 
 def test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts() -> (
     None
 ):
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -497,8 +544,11 @@ def test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts(
         },
     )
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=8, max_total_tokens=100)
+    state = agent_runner.run(
+        report_id, llm, tools, repo, max_steps=8, max_total_tokens=100
+    )
 
+    assert state is not None
     assert state.stop_reason is StopReason.BUDGET_EXCEEDED
     assert state.answer is not None
     assert "incident-42: checkout 500s" in state.answer
@@ -506,7 +556,7 @@ def test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts(
 
 
 def test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -> None:
-    report_id = uuid4()
+    repo, report_id = _seeded_repo()
     tool_spec = ToolSpec(
         name="search_incidents",
         description="search past incidents",
@@ -532,8 +582,11 @@ def test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -
     )
     tools = FakeToolExecutor(tools=[tool_spec], results={})
 
-    state = agent_runner.run(report_id, llm, tools, max_steps=8, max_total_tokens=0)
+    state = agent_runner.run(
+        report_id, llm, tools, repo, max_steps=8, max_total_tokens=0
+    )
 
+    assert state is not None
     assert state.stop_reason is StopReason.BUDGET_EXCEEDED
     assert (
         state.answer == "Token budget exhausted before any usable facts were gathered."
