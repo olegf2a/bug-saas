@@ -21,84 +21,27 @@ from `Settings.embedding_provider`, and this test environment has no guarantee e
 is actually reachable. `PgHybridRetriever`'s own SQL/fusion correctness is already
 proven against a real Postgres in `test_pg_hybrid_retriever.py`; this test's job is
 proving the CLIENT/SERVER wire protocol round-trip works, not re-proving retrieval SQL.
-So this test monkeypatches `adapters.mcp.server._retriever` to a fully in-memory
-`FakeRetriever` (same fixture `tests/test_mcp_server.py`'s unit tests use) for the
-duration of the in-process server -- legitimate here specifically because the server
-runs in the SAME Python process (a background thread), so patching its module-level
-composition point before starting it takes effect for real requests it then serves.
+So the shared `running_mcp_server` fixture (`tests/integration/conftest.py`) monkeypatches
+`adapters.mcp.server._retriever` to a fully in-memory `FakeRetriever` for the duration of
+the in-process server -- legitimate here specifically because the server runs in the SAME
+Python process (a background thread), so patching its module-level composition point
+before starting it takes effect for real requests it then serves.
 """
 
 from __future__ import annotations
 
-import contextlib
-import socket
-import threading
-import time
 import uuid
-from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-import uvicorn
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
 
-from app.adapters.mcp import server as mcp_server
 from app.adapters.mcp.client_adapter import McpToolExecutorAdapter
 from app.adapters.pg_repository import PgReportRepository
 from app.models.bug_report import BugReportCreate, Kind, Source
-from app.models.knowledge import RetrievedChunk
-from app.ports import RetrieverPort
-from tests.fakes import FakeRetriever
 
 pytestmark = pytest.mark.integration
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-@pytest.fixture
-def running_mcp_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Run `adapters.mcp.server.server` for real over Streamable HTTP, in a background
-    thread, for the duration of one test. Yields the server's base URL.
-    """
-
-    @contextlib.contextmanager
-    def _fake_retriever() -> Iterator[RetrieverPort]:
-        yield FakeRetriever(
-            [
-                RetrievedChunk(
-                    chunk_id="chunk-1",
-                    document_id="doc-1",
-                    source_type="incident",
-                    content="Checkout 500s traced to a missing promo_code field.",
-                    score=0.9,
-                    metadata={},
-                )
-            ]
-        )
-
-    monkeypatch.setattr(mcp_server, "_retriever", _fake_retriever)
-
-    port = _free_port()
-    app = mcp_server.server.streamable_http_app(streamable_http_path="/mcp")
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
-    server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
-    try:
-        deadline = time.monotonic() + 5.0
-        while not server.started and time.monotonic() < deadline:
-            time.sleep(0.05)
-        if not server.started:
-            raise RuntimeError("MCP test server did not start in time")
-        yield f"http://127.0.0.1:{port}/mcp"
-    finally:
-        server.should_exit = True
-        thread.join(timeout=5.0)
 
 
 def _seed_report(engine: Engine) -> str:

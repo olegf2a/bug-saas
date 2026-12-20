@@ -21,7 +21,7 @@ project; the MCP client SDK itself is async, so each method wraps its one round 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+from typing import TypeVar
 
 import anyio
 import httpx2
@@ -55,9 +55,7 @@ def _tool_to_spec(tool: Tool) -> ToolSpec:
 
 
 def _result_text(result: CallToolResult) -> str:
-    parts = [
-        block.text for block in result.content if isinstance(block, TextContent)
-    ]
+    parts = [block.text for block in result.content if isinstance(block, TextContent)]
     return "\n".join(parts)
 
 
@@ -69,34 +67,38 @@ class McpToolExecutorAdapter:
 
     def list_tools(self) -> list[ToolSpec]:
         async def _list() -> list[ToolSpec]:
-            async with streamable_http_client(self._base_url) as (
-                read_stream,
-                write_stream,
+            async with (
+                streamable_http_client(self._base_url) as (
+                    read_stream,
+                    write_stream,
+                ),
+                ClientSession(read_stream, write_stream) as session,
             ):
-                async with ClientSession(read_stream, write_stream) as session:
-                    await session.initialize()
-                    result = await session.list_tools()
-                    return [_tool_to_spec(tool) for tool in result.tools]
+                await session.initialize()
+                result = await session.list_tools()
+                return [_tool_to_spec(tool) for tool in result.tools]
 
         return self._run(_list)
 
     def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
         async def _execute() -> ToolResult:
-            async with streamable_http_client(self._base_url) as (
-                read_stream,
-                write_stream,
+            async with (
+                streamable_http_client(self._base_url) as (
+                    read_stream,
+                    write_stream,
+                ),
+                ClientSession(read_stream, write_stream) as session,
             ):
-                async with ClientSession(read_stream, write_stream) as session:
-                    await session.initialize()
-                    outcome = await session.call_tool(tool_name, arguments)
-                    if not isinstance(outcome, CallToolResult):
-                        raise ToolExecutionTransportError(
-                            f"unexpected response calling tool {tool_name!r}: "
-                            f"{type(outcome).__name__}"
-                        )
-                    return ToolResult(
-                        content=_result_text(outcome), is_error=outcome.is_error
+                await session.initialize()
+                outcome = await session.call_tool(tool_name, arguments)
+                if not isinstance(outcome, CallToolResult):
+                    raise ToolExecutionTransportError(
+                        f"unexpected response calling tool {tool_name!r}: "
+                        f"{type(outcome).__name__}"
                     )
+                return ToolResult(
+                    content=_result_text(outcome), is_error=outcome.is_error
+                )
 
         return self._run(_execute)
 

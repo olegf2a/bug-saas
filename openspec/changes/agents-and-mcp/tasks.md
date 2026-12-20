@@ -69,7 +69,7 @@
       `destructiveHint` into the `ToolSpec` flag `AgentRunner`'s HITL gate reads, and verify with
       an `integration`-marked test (per `make test-integration`) that lists and calls the real
       server's tools end to end.
-- [ ] 5.2 Verify an integration test runs `AgentRunner` with `McpToolExecutorAdapter` against the
+- [x] 5.2 Verify an integration test runs `AgentRunner` with `McpToolExecutorAdapter` against the
       real MCP server for a full multi-step scenario (search -> runbook lookup -> paused at
       `propose_ticket_update` -> approved), asserting the report's status in Postgres only changes
       after approval.
