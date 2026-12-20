@@ -18,7 +18,7 @@
       `ToolExecutorPort`, driven entirely by a `FakeLLMAdapter` and a fake `ToolExecutorPort` in
       tests (no network), and verify a test covers the `completed` stop reason with one tool call
       followed by a final answer.
-- [ ] 2.2 Add the step limit and token-budget safeguards (budget exhaustion triggers one final
+- [x] 2.2 Add the step limit and token-budget safeguards (budget exhaustion triggers one final
       no-tool summarization step) and verify tests for `max_steps_reached` (partial step history
       returned, no exception) and `budget_exceeded` (summary field still populated from steps
       already taken).
