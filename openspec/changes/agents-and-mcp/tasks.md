@@ -31,7 +31,7 @@
       `awaiting_approval` without the tool having run, approve causing the tool to run, decline
       skipping it, and a second approve on an already-resolved run being rejected rather than
       re-executing.
-- [ ] 2.5 Verify `import-linter` still passes with `app.services` unable to reach
+- [x] 2.5 Verify `import-linter` still passes with `app.services` unable to reach
       `app.adapters`/`app.db`/`app.api` or the `mcp` SDK.
 
 ## 3. Agent-LLM adapters
