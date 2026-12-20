@@ -113,6 +113,11 @@ class AgentMessage(BaseModel):
 
     `tool_call_id`/`tool_name` are set only for a `role="tool"` message — the
     result of a previously requested tool call being fed back to the model.
+    `tool_calls` is set only for a `role="assistant"` message that is requesting a
+    tool call — the turn a real provider (Anthropic, OpenAI-compatible) requires to
+    appear immediately before the matching `role="tool"` result when replaying
+    history, mirroring what `anthropic_classifier.py`/`ollama_classifier.py` already
+    do for the single-shot triage flow.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -121,6 +126,7 @@ class AgentMessage(BaseModel):
     content: str
     tool_call_id: str | None = None
     tool_name: str | None = None
+    tool_calls: list["ToolCallRequest"] | None = None
 
 
 class TokenUsage(BaseModel):

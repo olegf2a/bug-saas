@@ -395,3 +395,40 @@ def test_token_budget_carries_over_a_pause_and_resume() -> None:
     assert resumed.total_tokens == 110
     assert resumed.answer is not None
     assert len(resumed.steps) == 3
+
+
+def test_tool_call_history_carries_the_assistant_request_before_the_result() -> None:
+    report_id = uuid4()
+    tool_spec = ToolSpec(
+        name="search_incidents",
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+    llm = FakeAgentLLM(
+        outcomes=[
+            _tool_call_step("500 error"),
+            AgentStep(final_answer="done", usage=_USAGE),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[tool_spec],
+        results={
+            "search_incidents": ToolResult(content="incident-42", is_error=False)
+        },
+    )
+
+    agent_runner.run(report_id, llm, tools)
+
+    # The second `step()` call's history must show the assistant's own tool-call
+    # request immediately before that call's result -- the shape a real provider
+    # (Anthropic, OpenAI-compatible) requires to replay history correctly.
+    second_call_messages, _ = llm.calls[1]
+    assistant_message, tool_message = second_call_messages[-2], second_call_messages[-1]
+    assert assistant_message.role == "assistant"
+    assert assistant_message.tool_calls is not None
+    assert assistant_message.tool_calls[0].tool_name == "search_incidents"
+    assert assistant_message.tool_calls[0].call_id == "call-500 error"
+    assert tool_message.role == "tool"
+    assert tool_message.tool_call_id == "call-500 error"
+    assert tool_message.content == "incident-42"

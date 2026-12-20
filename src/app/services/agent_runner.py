@@ -7,6 +7,7 @@ from app.models.agent import (
     AgentStepRecord,
     PendingApproval,
     StopReason,
+    ToolCallRequest,
     ToolSpec,
 )
 from app.ports import AgentLLMPort, ToolExecutorPort
@@ -45,11 +46,25 @@ def _rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[Age
     """
     messages = [_opening_message(report_id)]
     for index, recorded in enumerate(steps):
+        call_id = f"step-{index}"
+        messages.append(
+            AgentMessage(
+                role="assistant",
+                content="",
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id=call_id,
+                        tool_name=recorded.tool_name or "",
+                        tool_arguments=recorded.tool_arguments or {},
+                    )
+                ],
+            )
+        )
         messages.append(
             AgentMessage(
                 role="tool",
                 content=recorded.tool_result_summary or "",
-                tool_call_id=f"step-{index}",
+                tool_call_id=call_id,
                 tool_name=recorded.tool_name,
             )
         )
@@ -101,6 +116,20 @@ def resume(
     messages = _rebuild_messages(state.report_id, state.steps)
 
     if approved:
+        call_id = "approved"
+        messages.append(
+            AgentMessage(
+                role="assistant",
+                content="",
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id=call_id,
+                        tool_name=pending.tool_name,
+                        tool_arguments=pending.tool_arguments,
+                    )
+                ],
+            )
+        )
         result = tools.execute(pending.tool_name, pending.tool_arguments)
         state.steps.append(
             AgentStepRecord(
@@ -114,11 +143,25 @@ def resume(
             AgentMessage(
                 role="tool",
                 content=result.content,
-                tool_call_id="approved",
+                tool_call_id=call_id,
                 tool_name=pending.tool_name,
             )
         )
     else:
+        call_id = "declined"
+        messages.append(
+            AgentMessage(
+                role="assistant",
+                content="",
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id=call_id,
+                        tool_name=pending.tool_name,
+                        tool_arguments=pending.tool_arguments,
+                    )
+                ],
+            )
+        )
         declined_summary = "declined by approver"
         state.steps.append(
             AgentStepRecord(
@@ -132,7 +175,7 @@ def resume(
             AgentMessage(
                 role="tool",
                 content=declined_summary,
-                tool_call_id="declined",
+                tool_call_id=call_id,
                 tool_name=pending.tool_name,
             )
         )
@@ -188,6 +231,13 @@ def _run_loop(
                 )
                 return state
 
+            messages.append(
+                AgentMessage(
+                    role="assistant",
+                    content="",
+                    tool_calls=[call],
+                )
+            )
             result = tools.execute(call.tool_name, call.tool_arguments)
             state.steps.append(
                 AgentStepRecord(
