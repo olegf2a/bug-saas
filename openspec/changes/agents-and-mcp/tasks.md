@@ -104,7 +104,7 @@
 
 ## 8. Security documentation
 
-- [ ] 8.1 Update `docs/security/threat-model.md`: move LLM06 (Excessive Agency) and LLM01
+- [x] 8.1 Update `docs/security/threat-model.md`: move LLM06 (Excessive Agency) and LLM01
       (indirect prompt injection via tool/resource content) from forward-looking to live, naming
       this change's concrete mitigations (HITL gate, bounded/truncated tool output, sanitized
       errors, read-only vs. destructive tool separation), and verify by hand that every mitigation
