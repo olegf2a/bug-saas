@@ -39,7 +39,7 @@
 - [x] 3.1 Add `adapters/llm/anthropic_agent.py` implementing `AgentLLMPort` against the Anthropic
       Messages API (tool calls and usage, mirroring `anthropic_classifier.py`'s patterns) and
       verify with a unit test against a mocked SDK client (no real API key).
-- [ ] 3.2 Add `adapters/llm/ollama_agent.py` implementing the same port against Ollama's
+- [x] 3.2 Add `adapters/llm/ollama_agent.py` implementing the same port against Ollama's
       OpenAI-compatible endpoint (mirroring `ollama_classifier.py`) and verify with a unit test
       against a mocked client (no running Ollama instance).
 
