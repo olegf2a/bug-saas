@@ -59,6 +59,39 @@ def _result_text(result: CallToolResult) -> str:
     return "\n".join(parts)
 
 
+_TRANSPORT_EXCEPTIONS: tuple[type[Exception], ...] = (
+    httpx2.HTTPError,
+    ConnectionClosedError,
+    StreamableHTTPError,
+    OSError,
+    TimeoutError,
+)
+
+
+def _is_transport_failure(exc: BaseException) -> bool:
+    """True if `exc` is -- or is an `ExceptionGroup` wrapping only -- a known
+    transport failure. `anyio`'s structured concurrency (`streamable_http_client`'s
+    internal `TaskGroup`) wraps a real connection failure in an `ExceptionGroup`
+    that `isinstance(exc, _TRANSPORT_EXCEPTIONS)` would never match on its own,
+    even though the wrapped exception does -- unwrap recursively rather than
+    checking the outer exception's type alone. A group containing anything
+    unexpected is NOT treated as a transport failure, so it propagates unchanged
+    instead of being silently misreported as one.
+    """
+    if isinstance(exc, ExceptionGroup):
+        return all(_is_transport_failure(sub) for sub in exc.exceptions)
+    return isinstance(exc, _TRANSPORT_EXCEPTIONS)
+
+
+def _leaf_exception_name(exc: BaseException) -> str:
+    """The innermost exception type's name, unwrapping `ExceptionGroup` -- for a
+    useful message rather than just `"ExceptionGroup"` every time.
+    """
+    if isinstance(exc, ExceptionGroup) and exc.exceptions:
+        return _leaf_exception_name(exc.exceptions[0])
+    return type(exc).__name__
+
+
 class McpToolExecutorAdapter:
     """`ToolExecutorPort` backed by a real MCP server over Streamable HTTP."""
 
@@ -105,13 +138,9 @@ class McpToolExecutorAdapter:
     def _run(self, call: Callable[[], Awaitable[_T]]) -> _T:
         try:
             return anyio.run(call)
-        except (
-            httpx2.HTTPError,
-            ConnectionClosedError,
-            StreamableHTTPError,
-            OSError,
-            TimeoutError,
-        ) as exc:
-            raise ToolExecutionTransportError(
-                f"MCP transport failure: {type(exc).__name__}"
-            ) from exc
+        except Exception as exc:
+            if _is_transport_failure(exc):
+                raise ToolExecutionTransportError(
+                    f"MCP transport failure: {_leaf_exception_name(exc)}"
+                ) from exc
+            raise
