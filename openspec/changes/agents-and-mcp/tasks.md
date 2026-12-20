@@ -45,7 +45,7 @@
 
 ## 4. Custom MCP server
 
-- [ ] 4.1 Add `adapters/mcp/server.py` (FastMCP, Streamable HTTP) with `search_incidents` and
+- [x] 4.1 Add `adapters/mcp/server.py` (FastMCP, Streamable HTTP) with `search_incidents` and
       `get_runbook_steps` wrapping `RetrieverPort.retrieve` filtered by `source_type`, both
       annotated `readOnlyHint=True`, bounded result count and truncated content, and verify a
       server-level test asserting the read-only-never-mutates and bounded-result-size scenarios
