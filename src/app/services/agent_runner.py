@@ -1,7 +1,14 @@
 import json
 from uuid import UUID, uuid4
 
-from app.models.agent import AgentMessage, AgentState, AgentStepRecord, StopReason
+from app.models.agent import (
+    AgentMessage,
+    AgentState,
+    AgentStepRecord,
+    PendingApproval,
+    StopReason,
+    ToolSpec,
+)
 from app.ports import AgentLLMPort, ToolExecutorPort
 
 # How many times an identical (tool_name, arguments) pair may be attempted before the
@@ -14,11 +21,39 @@ def _normalize_args(arguments: dict[str, object]) -> str:
     """A stable, order-independent key for comparing two calls' arguments."""
     return json.dumps(arguments, sort_keys=True)
 
+
 # 6-8 ReAct rounds is the homework brief's own guidance for a default step limit.
 DEFAULT_MAX_STEPS = 8
 # No spec-mandated number; a generous but real ceiling so a run that keeps finding
 # reasons to call tools still stops well before an open-ended cost.
 DEFAULT_MAX_TOTAL_TOKENS = 20000
+
+
+def _opening_message(report_id: UUID) -> AgentMessage:
+    # Prompt content is deliberately minimal here: what context to give the model
+    # about the report, runbooks, etc. is not this task's concern.
+    return AgentMessage(
+        role="user",
+        content=f"Investigate bug report {report_id} and propose a next action.",
+    )
+
+
+def _rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[AgentMessage]:
+    """Reconstruct the conversation history from a run's own recorded steps -- used by
+    `resume()`, which only has `AgentState` (not the live `messages` list `run()` built),
+    to pick back up exactly where the loop left off.
+    """
+    messages = [_opening_message(report_id)]
+    for index, recorded in enumerate(steps):
+        messages.append(
+            AgentMessage(
+                role="tool",
+                content=recorded.tool_result_summary or "",
+                tool_call_id=f"step-{index}",
+                tool_name=recorded.tool_name,
+            )
+        )
+    return messages
 
 
 def run(
@@ -30,23 +65,100 @@ def run(
 ) -> AgentState:
     """Run a bounded ReAct loop investigating `report_id`: call the model, execute any
     tools it requests, feed each result back, and repeat until a final answer arrives,
-    the step limit is reached, or the token budget is exhausted.
-
-    Tasks 2.2/2.3 add the step limit, token budget, and doom-loop detection around
-    task 2.1's happy-path loop. The HITL gate is a separate, later task (2.4) that
-    extends this same per-iteration loop with its own `StopReason`.
+    the step limit is reached, the token budget is exhausted, a repeated identical call
+    is detected, or a destructive tool call needs human approval (see `resume()`).
     """
     state = AgentState(run_id=uuid4(), report_id=report_id)
-    # Prompt content is deliberately minimal here: what context to give the model
-    # about the report, runbooks, etc. is not this task's concern.
-    messages: list[AgentMessage] = [
-        AgentMessage(
-            role="user",
-            content=f"Investigate bug report {report_id} and propose a next action.",
-        )
-    ]
+    messages = [_opening_message(report_id)]
     tool_specs = tools.list_tools()
-    total_tokens = 0
+    return _run_loop(state, messages, 0, llm, tools, tool_specs, max_steps, max_total_tokens)
+
+
+def resume(
+    state: AgentState,
+    approved: bool,
+    llm: AgentLLMPort,
+    tools: ToolExecutorPort,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    max_total_tokens: int = DEFAULT_MAX_TOTAL_TOKENS,
+) -> AgentState:
+    """Resume a run paused with `StopReason.AWAITING_APPROVAL`, either performing its
+    pending destructive call (`approved=True`) or skipping it (`approved=False`), then
+    continuing the same loop `run()` uses -- every safeguard still applies to whatever
+    happens next.
+
+    Only meaningful on a run actually paused awaiting approval; raises `ValueError`
+    otherwise (mapping that to an HTTP status, e.g. 404/409 for an unknown or
+    already-resolved run, is the HTTP layer's job, not this function's).
+    """
+    if state.stop_reason is not StopReason.AWAITING_APPROVAL or state.pending_approval is None:
+        raise ValueError(
+            "resume() requires a run paused with StopReason.AWAITING_APPROVAL, "
+            f"got stop_reason={state.stop_reason!r}"
+        )
+
+    pending = state.pending_approval
+    messages = _rebuild_messages(state.report_id, state.steps)
+
+    if approved:
+        result = tools.execute(pending.tool_name, pending.tool_arguments)
+        state.steps.append(
+            AgentStepRecord(
+                tool_name=pending.tool_name,
+                tool_arguments=pending.tool_arguments,
+                tool_result_summary=result.content,
+                rejected=result.is_error,
+            )
+        )
+        messages.append(
+            AgentMessage(
+                role="tool",
+                content=result.content,
+                tool_call_id="approved",
+                tool_name=pending.tool_name,
+            )
+        )
+    else:
+        declined_summary = "declined by approver"
+        state.steps.append(
+            AgentStepRecord(
+                tool_name=pending.tool_name,
+                tool_arguments=pending.tool_arguments,
+                tool_result_summary=declined_summary,
+                rejected=True,
+            )
+        )
+        messages.append(
+            AgentMessage(
+                role="tool",
+                content=declined_summary,
+                tool_call_id="declined",
+                tool_name=pending.tool_name,
+            )
+        )
+
+    state.pending_approval = None
+    state.stop_reason = None
+    tool_specs = tools.list_tools()
+    return _run_loop(state, messages, 0, llm, tools, tool_specs, max_steps, max_total_tokens)
+
+
+def _run_loop(
+    state: AgentState,
+    messages: list[AgentMessage],
+    total_tokens: int,
+    llm: AgentLLMPort,
+    tools: ToolExecutorPort,
+    tool_specs: list[ToolSpec],
+    max_steps: int,
+    max_total_tokens: int,
+) -> AgentState:
+    """The per-iteration loop shared by `run()` (starting fresh) and `resume()`
+    (picking back up after an approval decision): call the model, then either stop
+    (final answer / step limit / token budget / doom loop / HITL gate) or execute the
+    requested tool calls and go again.
+    """
+    destructive_tool_names = {spec.name for spec in tool_specs if spec.is_destructive}
 
     for _ in range(max_steps):
         if total_tokens >= max_total_tokens:
@@ -64,6 +176,13 @@ def run(
         for call in step.tool_calls:
             if _repeated_too_many_times(state, call.tool_name, call.tool_arguments):
                 state.stop_reason = StopReason.LOOP_DETECTED
+                return state
+
+            if call.tool_name in destructive_tool_names:
+                state.stop_reason = StopReason.AWAITING_APPROVAL
+                state.pending_approval = PendingApproval(
+                    tool_name=call.tool_name, tool_arguments=call.tool_arguments
+                )
                 return state
 
             result = tools.execute(call.tool_name, call.tool_arguments)

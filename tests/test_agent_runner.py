@@ -178,6 +178,137 @@ def test_loop_detected_on_third_identical_call() -> None:
     ]
 
 
+def _destructive_tool_spec() -> ToolSpec:
+    return ToolSpec(
+        name="propose_ticket_update",
+        description="propose a status change for a report",
+        parameters={},
+        is_destructive=True,
+    )
+
+
+def test_awaiting_approval_without_executing_the_destructive_call() -> None:
+    report_id = uuid4()
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-1",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={"status": "triaged"},
+                    )
+                ],
+                usage=_USAGE,
+            )
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[_destructive_tool_spec()],
+        results={
+            "propose_ticket_update": ToolResult(content="should never run", is_error=False)
+        },
+    )
+
+    state = agent_runner.run(report_id, llm, tools)
+
+    assert state.stop_reason is StopReason.AWAITING_APPROVAL
+    assert state.pending_approval is not None
+    assert state.pending_approval.tool_name == "propose_ticket_update"
+    assert state.pending_approval.tool_arguments == {"status": "triaged"}
+    assert tools.calls == []
+    assert state.steps == []
+
+
+def test_approve_executes_the_pending_call_and_continues() -> None:
+    report_id = uuid4()
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-1",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={"status": "triaged"},
+                    )
+                ],
+                usage=_USAGE,
+            ),
+            AgentStep(final_answer="Status updated.", usage=_USAGE),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[_destructive_tool_spec()],
+        results={
+            "propose_ticket_update": ToolResult(content="status set to triaged", is_error=False)
+        },
+    )
+
+    paused = agent_runner.run(report_id, llm, tools)
+    assert paused.stop_reason is StopReason.AWAITING_APPROVAL
+
+    resumed = agent_runner.resume(paused, approved=True, llm=llm, tools=tools)
+
+    assert tools.calls == [("propose_ticket_update", {"status": "triaged"})]
+    assert len(resumed.steps) == 1
+    assert resumed.steps[0].tool_name == "propose_ticket_update"
+    assert resumed.steps[0].rejected is False
+    assert resumed.stop_reason is StopReason.COMPLETED
+    assert resumed.answer == "Status updated."
+    assert resumed.pending_approval is None
+
+
+def test_decline_skips_the_pending_call_and_continues() -> None:
+    report_id = uuid4()
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-1",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={"status": "triaged"},
+                    )
+                ],
+                usage=_USAGE,
+            ),
+            AgentStep(final_answer="Left as queued.", usage=_USAGE),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[_destructive_tool_spec()],
+        results={
+            "propose_ticket_update": ToolResult(content="should never run", is_error=False)
+        },
+    )
+
+    paused = agent_runner.run(report_id, llm, tools)
+    resumed = agent_runner.resume(paused, approved=False, llm=llm, tools=tools)
+
+    assert tools.calls == []
+    assert len(resumed.steps) == 1
+    assert resumed.steps[0].tool_name == "propose_ticket_update"
+    assert resumed.steps[0].rejected is True
+    assert resumed.stop_reason is StopReason.COMPLETED
+    assert resumed.answer == "Left as queued."
+
+
+def test_resume_on_a_non_paused_run_raises() -> None:
+    report_id = uuid4()
+    llm = FakeAgentLLM(outcomes=[AgentStep(final_answer="Done.", usage=_USAGE)])
+    tools = FakeToolExecutor(tools=[], results={})
+
+    completed = agent_runner.run(report_id, llm, tools)
+    assert completed.stop_reason is StopReason.COMPLETED
+
+    try:
+        agent_runner.resume(completed, approved=True, llm=llm, tools=tools)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("resume() on a non-paused run should raise ValueError")
+
+
 def test_different_arguments_do_not_trip_loop_detection() -> None:
     report_id = uuid4()
     tool_spec = ToolSpec(
