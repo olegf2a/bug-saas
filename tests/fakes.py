@@ -70,6 +70,15 @@ class InMemoryReportRepository:
     def get(self, report_id: UUID) -> BugReportRead | None:
         return self._by_id.get(report_id)
 
+    def update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        self.calls.append("update_status")
+        existing = self._by_id.get(report_id)
+        if existing is None:
+            return None
+        updated = existing.model_copy(update={"status": status})
+        self._by_id[report_id] = updated
+        return updated
+
     def commit(self) -> None:
         self.calls.append("commit")
 

@@ -3,7 +3,7 @@ from typing import Protocol
 from uuid import UUID
 
 from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
-from app.models.bug_report import BugReportCreate, BugReportRead, Source
+from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
 from app.models.knowledge import (
     ChunkRecord,
     GroundedAnswer,
@@ -47,6 +47,14 @@ class ReportRepository(Protocol):
 
     def get(self, report_id: UUID) -> BugReportRead | None:
         """Return the report with this id, or None if missing. Raises StorageUnavailable."""
+        ...
+
+    def update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        """Set this report's status; return the updated report, or None if no report with this
+        id exists (a clean not-found signal, mirroring `get`, not a raised exception -- the
+        caller turns a None into its own actionable error). Raises StorageUnavailable when the
+        store fails.
+        """
         ...
 
     def commit(self) -> None:

@@ -7,7 +7,7 @@
       `mypy --strict` passes on the new module.
 - [x] 1.2 Add `AgentLLMPort` and `ToolExecutorPort` to `ports.py` and verify `import-linter`
       still passes (`make check-imports`) with no new inward import from `app.ports`.
-- [ ] 1.3 Add `Status.TRIAGED` to `models/bug_report.py` and `ReportRepository.update_status` to
+- [x] 1.3 Add `Status.TRIAGED` to `models/bug_report.py` and `ReportRepository.update_status` to
       `ports.py`, implement it on `PgReportRepository` (`adapters/pg_repository.py`) and on the
       test fake, and verify with a unit test that updates a stored report's status and a second
       one asserting an unknown id raises the same not-found signal `get` uses.

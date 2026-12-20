@@ -17,6 +17,7 @@ class Source(StrEnum):
 
 class Status(StrEnum):
     QUEUED = "queued"
+    TRIAGED = "triaged"
 
 
 class BugReportCreate(BaseModel):
