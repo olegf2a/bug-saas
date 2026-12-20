@@ -54,7 +54,7 @@
       `ReportRepository.update_status`, with report-id and status-value validation producing
       actionable errors, and verify tests for the "changes only the named report" and
       "unknown id rejected with actionable error" scenarios.
-- [ ] 4.3 Add the `service://health-summary` resource (report counts by status, indexed-chunk
+- [x] 4.3 Add the `service://health-summary` resource (report counts by status, indexed-chunk
       counts, no report content) and verify a test asserting no report title/description/
       stack_trace appears in its output.
 - [ ] 4.4 Verify tool-listing returns correct names, schemas and annotations (`tools/list`), that

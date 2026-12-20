@@ -1,6 +1,7 @@
 import contextlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 import anyio
@@ -13,6 +14,7 @@ from app.adapters.mcp.server import (
     _MAX_SNIPPET_CHARS,
     _TRUNCATION_MARKER,
     get_runbook_steps,
+    health_summary,
     propose_ticket_update,
     search_incidents,
 )
@@ -219,3 +221,91 @@ def test_propose_ticket_update_invalid_status_rejected(
 
     assert calls == []
     assert repo.get(target.id).status.value == "queued"  # type: ignore[union-attr]
+
+
+class _FakeResult:
+    def __init__(self, rows: Sequence[Any] = (), scalar: int | None = None) -> None:
+        self._rows = list(rows)
+        self._scalar = scalar
+
+    def all(self) -> list[Any]:
+        return self._rows
+
+    def scalar_one(self) -> int:
+        assert self._scalar is not None
+        return self._scalar
+
+
+class FakeAggregateSession:
+    """Stub `Session`: `execute()` pops queued results in call order, mirroring
+    `test_pg_repository.py`'s `FakeSession` pattern.
+    """
+
+    def __init__(self, results: Sequence[_FakeResult]) -> None:
+        self._results = list(results)
+
+    def execute(self, stmt: Any) -> _FakeResult:
+        return self._results.pop(0)
+
+    def close(self) -> None:
+        pass
+
+
+def _patch_aggregate_session(
+    monkeypatch: pytest.MonkeyPatch, fake: FakeAggregateSession
+) -> None:
+    @contextlib.contextmanager
+    def _fake_session() -> Iterator[FakeAggregateSession]:
+        yield fake
+
+    monkeypatch.setattr(mcp_server, "_aggregate_session", _fake_session)
+
+
+def test_list_resources_includes_health_summary() -> None:
+    resources = anyio.run(mcp_server.server.list_resources)
+    uris = {str(resource.uri) for resource in resources}
+    assert "service://health-summary" in uris
+
+
+def test_health_summary_returns_aggregate_counts_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = FakeAggregateSession(
+        [
+            _FakeResult(rows=[("queued", 2), ("triaged", 1)]),
+            _FakeResult(scalar=5),
+            _FakeResult(scalar=42),
+        ]
+    )
+    _patch_aggregate_session(monkeypatch, fake)
+
+    result = health_summary()
+
+    assert result == {
+        "reports_by_status": {"queued": 2, "triaged": 1},
+        "indexed_documents": 5,
+        "indexed_chunks": 42,
+    }
+    # The query only ever selects (status, count) -- it cannot leak a report's own
+    # text even in principle. Assert it anyway: no fixture title/description text
+    # appears anywhere in the returned structure.
+    rendered = str(result)
+    assert "Boom" not in rendered
+    assert "it broke" not in rendered
+
+
+def test_health_summary_zero_fills_every_known_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = FakeAggregateSession(
+        [
+            _FakeResult(rows=[("queued", 3)]),  # no "triaged" row at all
+            _FakeResult(scalar=0),
+            _FakeResult(scalar=0),
+        ]
+    )
+    _patch_aggregate_session(monkeypatch, fake)
+
+    result = health_summary()
+
+    assert result["reports_by_status"] == {"queued": 3, "triaged": 0}

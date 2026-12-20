@@ -22,6 +22,8 @@ from typing import Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.adapters.pg_repository import PgReportRepository
 from app.adapters.retrieval.embeddings import (
@@ -30,6 +32,7 @@ from app.adapters.retrieval.embeddings import (
 )
 from app.adapters.retrieval.pg_hybrid_retriever import PgHybridRetriever
 from app.core.config import get_settings
+from app.db.models import BugReportRow, KnowledgeChunkRow, KnowledgeDocumentRow
 from app.db.session import get_session_factory
 from app.models.bug_report import Status
 from app.models.knowledge import SearchFilter, SearchQuery
@@ -191,3 +194,49 @@ def propose_ticket_update(report_id: str, new_status: str) -> dict[str, object]:
         repo.commit()
 
     return {"report_id": report_id, "status": updated.status.value}
+
+
+@contextlib.contextmanager
+def _aggregate_session() -> Iterator[Session]:
+    """Build a raw SQLAlchemy session for aggregate counting only -- this is reporting,
+    not a domain operation behind an existing port, so going straight at `app.db.models`
+    (the same tables every other `app.adapters.*` module already reads/writes) is the
+    right layer rather than inventing a new port for it. Separate composition point from
+    `_retriever()`/`_report_repository()` so a test can monkeypatch it independently.
+    """
+    session = get_session_factory()()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+@server.resource(
+    "service://health-summary",
+    description=(
+        "Aggregate counts only: stored reports by status, and indexed knowledge-chunk "
+        "counts. Never includes any individual report's title, description, or stack "
+        "trace."
+    ),
+)
+def health_summary() -> dict[str, object]:
+    reports_by_status: dict[str, int] = {status.value: 0 for status in Status}
+    with _aggregate_session() as session:
+        status_counts = session.execute(
+            select(BugReportRow.status, func.count()).group_by(BugReportRow.status)
+        ).all()
+        for status_value, count in status_counts:
+            reports_by_status[status_value] = count
+
+        indexed_documents = session.execute(
+            select(func.count()).select_from(KnowledgeDocumentRow)
+        ).scalar_one()
+        indexed_chunks = session.execute(
+            select(func.count()).select_from(KnowledgeChunkRow)
+        ).scalar_one()
+
+    return {
+        "reports_by_status": reports_by_status,
+        "indexed_documents": indexed_documents,
+        "indexed_chunks": indexed_chunks,
+    }
