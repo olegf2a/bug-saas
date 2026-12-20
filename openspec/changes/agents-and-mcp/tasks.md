@@ -117,7 +117,7 @@
       `.claude/rules/project.md`'s Post-Change Maintenance steps, and verify
       `scripts/verify_context.py` prints `PASS`.
 - [x] 9.2 Run `make crap` and verify every new function stays at or under a CRAP score of 10.
-- [ ] 9.3 Run `make check` and verify it exits 0; capture its summary plus a multi-step
+- [x] 9.3 Run `make check` and verify it exits 0; capture its summary plus a multi-step
       `AgentRunner` run log (or MCP Inspector `tools/list`/`tools/call` session) for the pull
       request description.
 
