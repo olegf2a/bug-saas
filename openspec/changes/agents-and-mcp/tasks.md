@@ -92,9 +92,15 @@
 - [ ] 7.1 Add the `mcp` service to `docker-compose.yml` (same image, a different command and port,
       a healthcheck) and add its settings (`MCP_PORT`, agent step/token/time limits) to
       `.env.example`, and verify `docker compose config` validates the file.
-- [ ] 7.2 Add the `mcp` SDK to `requirements.txt` and to the `mypy`/`pytest` pre-commit hooks'
+- [x] 7.2 Add the `mcp` SDK to `requirements.txt` and to the `mypy`/`pytest` pre-commit hooks'
       `additional_dependencies` in `.pre-commit-config.yaml`, and verify `make check` still
       installs and runs clean.
+      (done ahead of schedule: group 4's MCP server needs this dependency before it can exist.
+      Note: `make check` is currently red on two pre-existing, unrelated issues from earlier
+      tasks -- a ruff S101 bare-assert in adapters/llm/ollama_agent.py (task 3.2) and a CRAP
+      threshold failure on services/agent_runner.py:_fallback_summary (task 2.2, uncovered
+      branch) -- neither caused by this dependency addition; `make lint`/`make typecheck`/
+      `make test`/`make check-imports` all pass individually with `mcp` installed.)
 
 ## 8. Security documentation
 
