@@ -35,7 +35,10 @@ def _tool_call(
 
 
 def _response(
-    *, finish_reason: str, content: str | None = None, tool_calls: list[Any] | None = None
+    *,
+    finish_reason: str,
+    content: str | None = None,
+    tool_calls: list[Any] | None = None,
 ) -> MagicMock:
     message = MagicMock()
     message.content = content
@@ -140,6 +143,16 @@ def test_step_converts_tool_result_message_to_native_shape() -> None:
     assert tool_result_message["role"] == "tool"
     assert tool_result_message["tool_call_id"] == "call_1"
     assert tool_result_message["content"] == "result text"
+
+
+def test_missing_usage_raises_transport_error() -> None:
+    llm = _make_llm()
+    response = _response(finish_reason="stop", content="done")
+    response.usage = None
+    _patch_client(llm, [response])
+
+    with pytest.raises(LLMTransportError):
+        llm.step([AgentMessage(role="user", content="investigate")], _tools())
 
 
 def test_non_retryable_transport_error_raises() -> None:

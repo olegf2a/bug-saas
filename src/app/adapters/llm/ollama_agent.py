@@ -21,7 +21,14 @@ from typing import Any, TypeVar, cast
 import openai
 
 from app.adapters.llm.retry import call_with_transport_retry
-from app.models.agent import AgentMessage, AgentStep, TokenUsage, ToolCallRequest, ToolSpec
+from app.models.agent import (
+    AgentMessage,
+    AgentStep,
+    TokenUsage,
+    ToolCallRequest,
+    ToolSpec,
+)
+from app.ports import LLMTransportError
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +103,8 @@ class OllamaAgentLLM:
         response = self._call_with_transport_retry(partial(self._create, call_kwargs))
         choice = response.choices[0]
         usage_raw = response.usage
-        assert usage_raw is not None  # pragma: no cover - defensive, Ollama always returns usage
+        if usage_raw is None:
+            raise LLMTransportError("Ollama response carried no usage")
         usage = TokenUsage(
             prompt_tokens=usage_raw.prompt_tokens,
             completion_tokens=usage_raw.completion_tokens,
@@ -153,6 +161,6 @@ class OllamaAgentLLM:
             "input_tokens=%s output_tokens=%s",
             response.model,
             latency_ms,
-            usage.prompt_tokens,
-            usage.completion_tokens,
+            usage.prompt_tokens if usage is not None else None,
+            usage.completion_tokens if usage is not None else None,
         )

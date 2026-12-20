@@ -21,7 +21,13 @@ import anthropic
 from pydantic import SecretStr
 
 from app.adapters.llm.retry import call_with_transport_retry
-from app.models.agent import AgentMessage, AgentStep, TokenUsage, ToolCallRequest, ToolSpec
+from app.models.agent import (
+    AgentMessage,
+    AgentStep,
+    TokenUsage,
+    ToolCallRequest,
+    ToolSpec,
+)
 
 logger = logging.getLogger(__name__)
 

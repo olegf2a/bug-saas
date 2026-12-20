@@ -133,7 +133,10 @@ def test_step_converts_tool_result_message_to_native_shape() -> None:
         [
             AgentMessage(role="user", content="investigate"),
             AgentMessage(
-                role="tool", content="result text", tool_call_id="tu_1", tool_name="search_incidents"
+                role="tool",
+                content="result text",
+                tool_call_id="tu_1",
+                tool_name="search_incidents",
             ),
         ],
         [],

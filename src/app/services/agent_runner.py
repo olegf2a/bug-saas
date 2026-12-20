@@ -39,7 +39,9 @@ def _opening_message(report_id: UUID) -> AgentMessage:
     )
 
 
-def _rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[AgentMessage]:
+def _rebuild_messages(
+    report_id: UUID, steps: list[AgentStepRecord]
+) -> list[AgentMessage]:
     """Reconstruct the conversation history from a run's own recorded steps -- used by
     `resume()`, which only has `AgentState` (not the live `messages` list `run()` built),
     to pick back up exactly where the loop left off.
@@ -86,7 +88,9 @@ def run(
     state = AgentState(run_id=uuid4(), report_id=report_id)
     messages = [_opening_message(report_id)]
     tool_specs = tools.list_tools()
-    return _run_loop(state, messages, llm, tools, tool_specs, max_steps, max_total_tokens)
+    return _run_loop(
+        state, messages, llm, tools, tool_specs, max_steps, max_total_tokens
+    )
 
 
 def resume(
@@ -106,7 +110,10 @@ def resume(
     otherwise (mapping that to an HTTP status, e.g. 404/409 for an unknown or
     already-resolved run, is the HTTP layer's job, not this function's).
     """
-    if state.stop_reason is not StopReason.AWAITING_APPROVAL or state.pending_approval is None:
+    if (
+        state.stop_reason is not StopReason.AWAITING_APPROVAL
+        or state.pending_approval is None
+    ):
         raise ValueError(
             "resume() requires a run paused with StopReason.AWAITING_APPROVAL, "
             f"got stop_reason={state.stop_reason!r}"
@@ -183,7 +190,9 @@ def resume(
     state.pending_approval = None
     state.stop_reason = None
     tool_specs = tools.list_tools()
-    return _run_loop(state, messages, llm, tools, tool_specs, max_steps, max_total_tokens)
+    return _run_loop(
+        state, messages, llm, tools, tool_specs, max_steps, max_total_tokens
+    )
 
 
 def _run_loop(

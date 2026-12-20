@@ -1,6 +1,13 @@
 from uuid import uuid4
 
-from app.models.agent import AgentStep, StopReason, ToolCallRequest, ToolResult, ToolSpec, TokenUsage
+from app.models.agent import (
+    AgentStep,
+    StopReason,
+    TokenUsage,
+    ToolCallRequest,
+    ToolResult,
+    ToolSpec,
+)
 from app.services import agent_runner
 from tests.fakes import FakeAgentLLM, FakeToolExecutor
 
@@ -115,7 +122,9 @@ def test_budget_exceeded_still_yields_an_answer() -> None:
                 usage=big_usage,
             ),
             # Forced no-tools summarization call once the budget is exhausted.
-            AgentStep(final_answer="Best-effort summary from what we found.", usage=_USAGE),
+            AgentStep(
+                final_answer="Best-effort summary from what we found.", usage=_USAGE
+            ),
         ]
     )
     tools = FakeToolExecutor(
@@ -156,7 +165,9 @@ def test_loop_detected_on_third_identical_call() -> None:
     )
     # Four identical-call outcomes scripted; only the first two should ever be asked
     # for -- the 3rd attempt must be caught before execution.
-    llm = FakeAgentLLM(outcomes=[repeated_call, repeated_call, repeated_call, repeated_call])
+    llm = FakeAgentLLM(
+        outcomes=[repeated_call, repeated_call, repeated_call, repeated_call]
+    )
     tools = FakeToolExecutor(
         tools=[tool_spec],
         results={
@@ -206,7 +217,9 @@ def test_awaiting_approval_without_executing_the_destructive_call() -> None:
     tools = FakeToolExecutor(
         tools=[_destructive_tool_spec()],
         results={
-            "propose_ticket_update": ToolResult(content="should never run", is_error=False)
+            "propose_ticket_update": ToolResult(
+                content="should never run", is_error=False
+            )
         },
     )
 
@@ -240,7 +253,9 @@ def test_approve_executes_the_pending_call_and_continues() -> None:
     tools = FakeToolExecutor(
         tools=[_destructive_tool_spec()],
         results={
-            "propose_ticket_update": ToolResult(content="status set to triaged", is_error=False)
+            "propose_ticket_update": ToolResult(
+                content="status set to triaged", is_error=False
+            )
         },
     )
 
@@ -278,7 +293,9 @@ def test_decline_skips_the_pending_call_and_continues() -> None:
     tools = FakeToolExecutor(
         tools=[_destructive_tool_spec()],
         results={
-            "propose_ticket_update": ToolResult(content="should never run", is_error=False)
+            "propose_ticket_update": ToolResult(
+                content="should never run", is_error=False
+            )
         },
     )
 
@@ -379,7 +396,9 @@ def test_token_budget_carries_over_a_pause_and_resume() -> None:
         ],
         results={
             "search_incidents": ToolResult(content="no match", is_error=False),
-            "propose_ticket_update": ToolResult(content="status set to triaged", is_error=False),
+            "propose_ticket_update": ToolResult(
+                content="status set to triaged", is_error=False
+            ),
         },
     )
 
@@ -413,9 +432,7 @@ def test_tool_call_history_carries_the_assistant_request_before_the_result() -> 
     )
     tools = FakeToolExecutor(
         tools=[tool_spec],
-        results={
-            "search_incidents": ToolResult(content="incident-42", is_error=False)
-        },
+        results={"search_incidents": ToolResult(content="incident-42", is_error=False)},
     )
 
     agent_runner.run(report_id, llm, tools)
@@ -432,3 +449,94 @@ def test_tool_call_history_carries_the_assistant_request_before_the_result() -> 
     assert tool_message.role == "tool"
     assert tool_message.tool_call_id == "call-500 error"
     assert tool_message.content == "incident-42"
+
+
+def test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts() -> (
+    None
+):
+    report_id = uuid4()
+    tool_spec = ToolSpec(
+        name="search_incidents",
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+    big_usage = TokenUsage(prompt_tokens=60, completion_tokens=60)
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-1",
+                        tool_name="search_incidents",
+                        tool_arguments={"query": "500 error"},
+                    )
+                ],
+                usage=big_usage,
+            ),
+            # Misbehaving forced no-tools call: requests more tool calls instead of
+            # answering, even though it was given an empty tool list.
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-2",
+                        tool_name="search_incidents",
+                        tool_arguments={},
+                    )
+                ],
+                usage=_USAGE,
+            ),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[tool_spec],
+        results={
+            "search_incidents": ToolResult(
+                content="incident-42: checkout 500s", is_error=False
+            )
+        },
+    )
+
+    state = agent_runner.run(report_id, llm, tools, max_steps=8, max_total_tokens=100)
+
+    assert state.stop_reason is StopReason.BUDGET_EXCEEDED
+    assert state.answer is not None
+    assert "incident-42: checkout 500s" in state.answer
+    assert "facts gathered so far" in state.answer
+
+
+def test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -> None:
+    report_id = uuid4()
+    tool_spec = ToolSpec(
+        name="search_incidents",
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+    llm = FakeAgentLLM(
+        outcomes=[
+            # Budget is already exhausted (max_total_tokens=0) before any ordinary
+            # step ever runs: this is the forced no-tools call itself, and it
+            # misbehaves by requesting more tool calls instead of answering.
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="call-1",
+                        tool_name="search_incidents",
+                        tool_arguments={},
+                    )
+                ],
+                usage=_USAGE,
+            ),
+        ]
+    )
+    tools = FakeToolExecutor(tools=[tool_spec], results={})
+
+    state = agent_runner.run(report_id, llm, tools, max_steps=8, max_total_tokens=0)
+
+    assert state.stop_reason is StopReason.BUDGET_EXCEEDED
+    assert (
+        state.answer == "Token budget exhausted before any usable facts were gathered."
+    )
+    assert state.steps == []
+    assert len(llm.calls) == 1
