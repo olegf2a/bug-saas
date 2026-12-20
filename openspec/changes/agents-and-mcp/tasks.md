@@ -22,7 +22,7 @@
       no-tool summarization step) and verify tests for `max_steps_reached` (partial step history
       returned, no exception) and `budget_exceeded` (summary field still populated from steps
       already taken).
-- [ ] 2.3 Add doom-loop detection on repeated `(tool_name, normalized_args)` calls and verify a
+- [x] 2.3 Add doom-loop detection on repeated `(tool_name, normalized_args)` calls and verify a
       test where the fake LLM repeats an identical failing call three times and the run stops with
       `loop_detected` before a fourth attempt.
 - [ ] 2.4 Add the HITL gate for any tool whose `ToolSpec` is marked state-changing, stopping with

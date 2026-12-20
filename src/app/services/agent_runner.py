@@ -1,7 +1,18 @@
+import json
 from uuid import UUID, uuid4
 
 from app.models.agent import AgentMessage, AgentState, AgentStepRecord, StopReason
 from app.ports import AgentLLMPort, ToolExecutorPort
+
+# How many times an identical (tool_name, arguments) pair may be attempted before the
+# run stops instead of attempting it again -- the spec's own scenario executes and
+# records two attempts, then stops before a third.
+_MAX_IDENTICAL_CALL_ATTEMPTS = 2
+
+
+def _normalize_args(arguments: dict[str, object]) -> str:
+    """A stable, order-independent key for comparing two calls' arguments."""
+    return json.dumps(arguments, sort_keys=True)
 
 # 6-8 ReAct rounds is the homework brief's own guidance for a default step limit.
 DEFAULT_MAX_STEPS = 8
@@ -21,9 +32,9 @@ def run(
     tools it requests, feed each result back, and repeat until a final answer arrives,
     the step limit is reached, or the token budget is exhausted.
 
-    This task (2.2) adds the step limit and token budget around task 2.1's happy-path
-    loop. Doom-loop detection and the HITL gate are separate, later tasks (2.3/2.4)
-    that extend this same per-iteration loop with their own `StopReason`s.
+    Tasks 2.2/2.3 add the step limit, token budget, and doom-loop detection around
+    task 2.1's happy-path loop. The HITL gate is a separate, later task (2.4) that
+    extends this same per-iteration loop with its own `StopReason`.
     """
     state = AgentState(run_id=uuid4(), report_id=report_id)
     # Prompt content is deliberately minimal here: what context to give the model
@@ -51,6 +62,10 @@ def run(
             return state
 
         for call in step.tool_calls:
+            if _repeated_too_many_times(state, call.tool_name, call.tool_arguments):
+                state.stop_reason = StopReason.LOOP_DETECTED
+                return state
+
             result = tools.execute(call.tool_name, call.tool_arguments)
             state.steps.append(
                 AgentStepRecord(
@@ -71,6 +86,22 @@ def run(
 
     state.stop_reason = StopReason.MAX_STEPS_REACHED
     return state
+
+
+def _repeated_too_many_times(
+    state: AgentState, tool_name: str, arguments: dict[str, object]
+) -> bool:
+    """True once `tool_name`/`arguments` already occurred this many times in the run's
+    own history -- about to be attempted again, which is the doom loop.
+    """
+    key = (tool_name, _normalize_args(arguments))
+    occurrences = sum(
+        1
+        for recorded in state.steps
+        if recorded.tool_name is not None
+        and (recorded.tool_name, _normalize_args(recorded.tool_arguments or {})) == key
+    )
+    return occurrences >= _MAX_IDENTICAL_CALL_ATTEMPTS
 
 
 def _finish_under_exhausted_budget(

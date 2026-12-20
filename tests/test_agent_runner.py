@@ -134,3 +134,72 @@ def test_budget_exceeded_still_yields_an_answer() -> None:
     assert len(state.steps) == 1
     # The forced summarization call must be made with no tools offered.
     assert llm.calls[-1][1] == []
+
+
+def test_loop_detected_on_third_identical_call() -> None:
+    report_id = uuid4()
+    tool_spec = ToolSpec(
+        name="search_incidents",
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+    repeated_call = AgentStep(
+        tool_calls=[
+            ToolCallRequest(
+                call_id="call-x",
+                tool_name="search_incidents",
+                tool_arguments={"query": "500 error"},
+            )
+        ],
+        usage=_USAGE,
+    )
+    # Four identical-call outcomes scripted; only the first two should ever be asked
+    # for -- the 3rd attempt must be caught before execution.
+    llm = FakeAgentLLM(outcomes=[repeated_call, repeated_call, repeated_call, repeated_call])
+    tools = FakeToolExecutor(
+        tools=[tool_spec],
+        results={
+            "search_incidents": ToolResult(content="still no match", is_error=True)
+        },
+    )
+
+    state = agent_runner.run(report_id, llm, tools, max_steps=8)
+
+    assert state.stop_reason is StopReason.LOOP_DETECTED
+    assert len(state.steps) == 2
+    assert all(step.rejected for step in state.steps)
+    # The model is asked a 3rd time (it's the one requesting the repeat that gets
+    # caught), but the tool itself is never executed a 3rd time.
+    assert len(llm.calls) == 3
+    assert tools.calls == [
+        ("search_incidents", {"query": "500 error"}),
+        ("search_incidents", {"query": "500 error"}),
+    ]
+
+
+def test_different_arguments_do_not_trip_loop_detection() -> None:
+    report_id = uuid4()
+    tool_spec = ToolSpec(
+        name="search_incidents",
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+    llm = FakeAgentLLM(
+        outcomes=[
+            _tool_call_step("a"),
+            _tool_call_step("b"),
+            AgentStep(final_answer="Different queries, no loop.", usage=_USAGE),
+        ]
+    )
+    tools = FakeToolExecutor(
+        tools=[tool_spec],
+        results={"search_incidents": ToolResult(content="no match", is_error=False)},
+    )
+
+    state = agent_runner.run(report_id, llm, tools, max_steps=8)
+
+    assert state.stop_reason is StopReason.COMPLETED
+    assert state.answer == "Different queries, no loop."
+    assert len(state.steps) == 2
