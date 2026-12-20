@@ -15,6 +15,7 @@ duplicates `api/knowledge.py`'s `get_retriever` composition rather than importin
 from __future__ import annotations
 
 import contextlib
+import uuid
 from collections.abc import Iterator
 from typing import Literal
 
@@ -22,12 +23,17 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-from app.adapters.retrieval.embeddings import OllamaEmbeddingAdapter, OpenAIEmbeddingAdapter
+from app.adapters.pg_repository import PgReportRepository
+from app.adapters.retrieval.embeddings import (
+    OllamaEmbeddingAdapter,
+    OpenAIEmbeddingAdapter,
+)
 from app.adapters.retrieval.pg_hybrid_retriever import PgHybridRetriever
 from app.core.config import get_settings
 from app.db.session import get_session_factory
+from app.models.bug_report import Status
 from app.models.knowledge import SearchFilter, SearchQuery
-from app.ports import EmbeddingPort, RetrieverPort
+from app.ports import EmbeddingPort, ReportRepository, RetrieverPort
 
 server = MCPServer(name="bug-saas-agent-tools")
 
@@ -69,6 +75,19 @@ def _retriever() -> Iterator[RetrieverPort]:
         session.close()
 
 
+@contextlib.contextmanager
+def _report_repository() -> Iterator[ReportRepository]:
+    """Build a `ReportRepository` (and its own session) per call, same shape as
+    `_retriever()` above -- a separate composition point so a test can monkeypatch it
+    independently of the retriever one.
+    """
+    session = get_session_factory()()
+    try:
+        yield PgReportRepository(session)
+    finally:
+        session.close()
+
+
 def _truncate_snippet(content: str) -> str:
     if len(content) <= _MAX_SNIPPET_CHARS:
         return content
@@ -80,11 +99,15 @@ def _validate_limit(limit: int) -> None:
         raise ToolError(f"limit must be between 1 and {_MAX_RESULT_ITEMS}, got {limit}")
 
 
-def _search(query: str, limit: int, source_type: Literal["incident", "runbook"]) -> dict[str, object]:
+def _search(
+    query: str, limit: int, source_type: Literal["incident", "runbook"]
+) -> dict[str, object]:
     _validate_limit(limit)
     with _retriever() as retriever:
         chunks = retriever.retrieve(
-            SearchQuery(text=query, top_k=limit, filters=SearchFilter(source_type=source_type))
+            SearchQuery(
+                text=query, top_k=limit, filters=SearchFilter(source_type=source_type)
+            )
         )
     return {
         "results": [
@@ -126,3 +149,45 @@ def search_incidents(query: str, limit: int = 5) -> dict[str, object]:
 )
 def get_runbook_steps(topic: str, limit: int = 3) -> dict[str, object]:
     return _search(topic, limit, "runbook")
+
+
+# The only status value this tool ever sets: nothing in this project ever needs to
+# un-triage a report back to "queued", and accepting only this one tightens the
+# mutation to exactly what an approved agent-triage proposal represents.
+_ALLOWED_NEW_STATUS = "triaged"
+
+
+def _parse_report_id(report_id: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(report_id)
+    except ValueError as exc:
+        raise ToolError(f"report_id must be a UUID string, got {report_id!r}") from exc
+
+
+@server.tool(
+    name="propose_ticket_update",
+    description=(
+        "Mark a stored report as triaged, once an investigation has gathered enough "
+        "evidence to act on it. The only accepted new_status is 'triaged'. Changes "
+        "only the one named report."
+    ),
+    annotations=ToolAnnotations(
+        read_only_hint=False, destructive_hint=True, idempotent_hint=True
+    ),
+)
+def propose_ticket_update(report_id: str, new_status: str) -> dict[str, object]:
+    parsed_id = _parse_report_id(report_id)
+    if new_status != _ALLOWED_NEW_STATUS:
+        raise ToolError(
+            f"new_status must be {_ALLOWED_NEW_STATUS!r}, got {new_status!r}"
+        )
+
+    with _report_repository() as repo:
+        updated = repo.update_status(parsed_id, Status.TRIAGED)
+        if updated is None:
+            raise ToolError(
+                f"report {report_id} not found; use search_incidents to find a valid id"
+            )
+        repo.commit()
+
+    return {"report_id": report_id, "status": updated.status.value}

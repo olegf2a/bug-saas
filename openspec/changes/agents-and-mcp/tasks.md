@@ -50,7 +50,7 @@
       annotated `readOnlyHint=True`, bounded result count and truncated content, and verify a
       server-level test asserting the read-only-never-mutates and bounded-result-size scenarios
       from the `mcp-tool-server` spec.
-- [ ] 4.2 Add `propose_ticket_update` (`destructiveHint=True`) calling
+- [x] 4.2 Add `propose_ticket_update` (`destructiveHint=True`) calling
       `ReportRepository.update_status`, with report-id and status-value validation producing
       actionable errors, and verify tests for the "changes only the named report" and
       "unknown id rejected with actionable error" scenarios.

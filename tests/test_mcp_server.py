@@ -1,8 +1,11 @@
 import contextlib
 from collections.abc import Iterator
+from datetime import UTC, datetime
+from uuid import uuid4
 
 import anyio
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
 from app.adapters.mcp import server as mcp_server
 from app.adapters.mcp.server import (
@@ -10,15 +13,18 @@ from app.adapters.mcp.server import (
     _MAX_SNIPPET_CHARS,
     _TRUNCATION_MARKER,
     get_runbook_steps,
+    propose_ticket_update,
     search_incidents,
 )
+from app.models.bug_report import BugReportCreate, Kind, Source
 from app.models.knowledge import RetrievedChunk
-from app.ports import RetrieverPort
-from mcp.server.mcpserver.exceptions import ToolError
-from tests.fakes import FakeRetriever
+from app.ports import ReportRepository, RetrieverPort
+from tests.fakes import FakeRetriever, InMemoryReportRepository
 
 
-def _chunk(chunk_id: str, source_type: str, content: str = "content", score: float = 1.0) -> RetrievedChunk:
+def _chunk(
+    chunk_id: str, source_type: str, content: str = "content", score: float = 1.0
+) -> RetrievedChunk:
     return RetrievedChunk(
         chunk_id=chunk_id,
         document_id=f"doc-{chunk_id}",
@@ -37,6 +43,26 @@ def _patch_retriever(monkeypatch: pytest.MonkeyPatch, fake: FakeRetriever) -> No
     monkeypatch.setattr(mcp_server, "_retriever", _fake_retriever)
 
 
+def _patch_report_repository(
+    monkeypatch: pytest.MonkeyPatch, fake: ReportRepository
+) -> None:
+    @contextlib.contextmanager
+    def _fake_repo() -> Iterator[ReportRepository]:
+        yield fake
+
+    monkeypatch.setattr(mcp_server, "_report_repository", _fake_repo)
+
+
+def _create_report() -> BugReportCreate:
+    return BugReportCreate(
+        kind=Kind.BUG,
+        source=Source.SENTRY,
+        title="Boom",
+        description="it broke",
+        occurred_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+
+
 def test_list_tools_includes_both_read_only_tools() -> None:
     tools = anyio.run(mcp_server.server.list_tools)
     names = {tool.name: tool for tool in tools}
@@ -45,10 +71,14 @@ def test_list_tools_includes_both_read_only_tools() -> None:
     search_annotations = names["search_incidents"].annotations
     runbook_annotations = names["get_runbook_steps"].annotations
     assert search_annotations is not None and search_annotations.read_only_hint is True
-    assert runbook_annotations is not None and runbook_annotations.read_only_hint is True
+    assert (
+        runbook_annotations is not None and runbook_annotations.read_only_hint is True
+    )
 
 
-def test_search_incidents_passes_limit_through_as_top_k(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_search_incidents_passes_limit_through_as_top_k(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake = FakeRetriever([_chunk(f"c{i}", "incident") for i in range(8)])
     _patch_retriever(monkeypatch, fake)
 
@@ -111,3 +141,81 @@ def test_out_of_range_limit_rejected_without_calling_retriever(
         search_incidents(query="x", limit=limit)
 
     assert calls == []
+
+
+def test_list_tools_includes_the_destructive_tool() -> None:
+    tools = anyio.run(mcp_server.server.list_tools)
+    names = {tool.name: tool for tool in tools}
+    assert "propose_ticket_update" in names
+    annotations = names["propose_ticket_update"].annotations
+    assert annotations is not None
+    assert annotations.destructive_hint is True
+    assert annotations.read_only_hint is False
+
+
+def test_propose_ticket_update_changes_only_the_named_report(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = InMemoryReportRepository()
+    target, _ = repo.add(_create_report())
+    other, _ = repo.add(_create_report())
+    _patch_report_repository(monkeypatch, repo)
+
+    result = propose_ticket_update(report_id=str(target.id), new_status="triaged")
+
+    assert result == {"report_id": str(target.id), "status": "triaged"}
+    assert repo.get(target.id).status.value == "triaged"  # type: ignore[union-attr]
+    assert repo.get(other.id).status.value == "queued"  # type: ignore[union-attr]
+    assert "commit" in repo.calls
+
+
+def test_propose_ticket_update_unknown_id_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = InMemoryReportRepository()
+    _patch_report_repository(monkeypatch, repo)
+    unknown_id = uuid4()
+
+    with pytest.raises(ToolError, match="not found"):
+        propose_ticket_update(report_id=str(unknown_id), new_status="triaged")
+
+    assert "commit" not in repo.calls
+
+
+def test_propose_ticket_update_malformed_id_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+
+    @contextlib.contextmanager
+    def _tracking_repo() -> Iterator[ReportRepository]:
+        calls.append("entered")
+        yield InMemoryReportRepository()
+
+    monkeypatch.setattr(mcp_server, "_report_repository", _tracking_repo)
+
+    with pytest.raises(ToolError, match="UUID"):
+        propose_ticket_update(report_id="not-a-uuid", new_status="triaged")
+
+    assert calls == []
+
+
+def test_propose_ticket_update_invalid_status_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = InMemoryReportRepository()
+    target, _ = repo.add(_create_report())
+    calls: list[str] = []
+
+    @contextlib.contextmanager
+    def _tracking_repo() -> Iterator[ReportRepository]:
+        calls.append("entered")
+        yield repo
+
+    monkeypatch.setattr(mcp_server, "_report_repository", _tracking_repo)
+
+    with pytest.raises(ToolError, match="triaged"):
+        propose_ticket_update(report_id=str(target.id), new_status="queued")
+
+    assert calls == []
+    assert repo.get(target.id).status.value == "queued"  # type: ignore[union-attr]
