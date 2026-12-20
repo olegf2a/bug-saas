@@ -112,7 +112,7 @@
 
 ## 9. Context refresh and final verification
 
-- [ ] 9.1 Regenerate `context/signatures.md` and update `context/modules.md`,
+- [x] 9.1 Regenerate `context/signatures.md` and update `context/modules.md`,
       `context/dependencies.md` and `context/architecture.md` by hand per
       `.claude/rules/project.md`'s Post-Change Maintenance steps, and verify
       `scripts/verify_context.py` prints `PASS`.

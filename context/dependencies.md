@@ -2,7 +2,7 @@
 
 ## Internal imports
 
-- `app.main` -> `app.api.bug_reports`, `app.api.errors`, `app.api.health`, `app.api.triage`, `app.api.body_limit`, `app.core.config`, `app.ports`
+- `app.main` -> `app.api.agents`, `app.api.bug_reports`, `app.api.errors`, `app.api.health`, `app.api.triage`, `app.api.body_limit`, `app.core.config`, `app.ports`
 - `app.api.bug_reports` -> `app.adapters.pg_repository`, `app.db.session`, `app.models.bug_report`, `app.ports`, `app.services.ingest`, `app.services.retrieval`
 - `app.api.triage` -> `app.adapters.llm.anthropic_classifier`, `app.adapters.llm.ollama_classifier`, `app.adapters.llm.source_owners`, `app.adapters.pg_recent_reports`, `app.api.bug_reports` (reuses its `Repo` dependency alias), `app.core.config`, `app.db.session`, `app.models.triage`, `app.ports`, `app.services.triage`
 - `app.services.ingest`, `app.services.retrieval` -> `app.models.bug_report`, `app.ports`
@@ -19,6 +19,12 @@
 - `app.adapters.llm.tools` -> `app.models.bug_report`, `app.ports`
 - `app.adapters.llm.source_owners` -> `app.models.bug_report`
 - `app.api.knowledge` -> `app.adapters.llm.anthropic_grounded_answerer`, `app.adapters.llm.ollama_grounded_answerer`, `app.adapters.retrieval.embeddings`, `app.adapters.retrieval.pg_hybrid_retriever`, `app.core.config`, `app.db.session`, `app.models.knowledge`, `app.ports`, `app.services.knowledge`
+- `app.api.agents` -> `app.adapters.llm.anthropic_agent`, `app.adapters.llm.ollama_agent`, `app.adapters.mcp.client_adapter`, `app.api.bug_reports` (reuses its `Repo` dependency alias), `app.core.config`, `app.models.agent`, `app.ports`, `app.services.agent_runner`
+- `app.services.agent_runner` -> `app.models.agent`, `app.ports` (no `app.adapters`/`app.db`/`app.api` import, per the `app.services` import-linter contract)
+- `app.adapters.llm.anthropic_agent` -> `app.adapters.llm.retry`, `app.models.agent`
+- `app.adapters.llm.ollama_agent` -> `app.adapters.llm.retry`, `app.models.agent`, `app.ports`
+- `app.adapters.mcp.server` -> `app.adapters.pg_repository`, `app.adapters.retrieval.embeddings`, `app.adapters.retrieval.pg_hybrid_retriever`, `app.core.config`, `app.db.models`, `app.db.session`, `app.models.bug_report`, `app.models.knowledge`, `app.ports` (duplicates `api/knowledge.py`'s retriever composition rather than importing `app.api`, per `app.adapters.mcp`'s own layering note)
+- `app.adapters.mcp.client_adapter` -> `app.models.agent`, `app.ports`
 - `app.services.indexing` -> `app.models.knowledge`, `app.ports` (no `app.adapters`/`app.db`/SQLAlchemy import, per the `app.services` import-linter contract)
 - `app.services.knowledge` -> `app.models.knowledge`, `app.ports`
 - `app.adapters.retrieval.chunking` -> `app.models.bug_report`, `app.models.knowledge`
@@ -34,11 +40,11 @@
 - `tests/test_health.py` -> `app.main`
 - `tests/test_bug_reports_api.py` -> `app.api.bug_reports`, `app.main`, `app.models.bug_report`, `app.ports`, `tests.fakes`
 - `tests/test_errors_and_lifespan.py` -> `app.api.bug_reports`, `app.core.config`, `app.main`, `tests.fakes`
-- `tests/integration/conftest.py` -> `app.core.config`, `app.db.session`, `app.main`
+- `tests/integration/conftest.py` -> `app.adapters.mcp.server`, `app.core.config`, `app.db.session`, `app.main`, `app.models.knowledge`, `app.ports`, `tests.fakes` (agent-triage, homework 7: its `running_mcp_server` fixture runs `adapters.mcp.server.server` for real in a background thread over Streamable HTTP, monkeypatching its `_retriever` composition point to a `FakeRetriever` since this test environment has no guaranteed embedding provider)
 - `tests/integration/test_postgres.py` -> `app.main`
 - `tests/test_services.py` -> `app.models.bug_report`, `app.services.*`, `tests.fakes`
 - `tests/test_pg_storage_errors.py` -> `app.adapters.pg_repository`, `app.models.bug_report`, `app.ports`
-- `tests/fakes.py` -> `app.adapters.llm.retry`, `app.adapters.llm.tools`, `app.models.bug_report`, `app.models.knowledge`, `app.models.triage`, `app.ports`
+- `tests/fakes.py` -> `app.adapters.llm.retry`, `app.adapters.llm.tools`, `app.models.agent`, `app.models.bug_report`, `app.models.knowledge`, `app.models.triage`, `app.ports`
 - `tests/test_rrf.py` -> `app.adapters.retrieval.rrf`
 - `tests/test_chunking.py` -> `app.adapters.retrieval.chunking`, `app.models.bug_report`
 - `tests/test_embedding_adapters.py` -> `app.adapters.retrieval.embeddings`, `app.ports`
@@ -65,10 +71,18 @@
 - `tests/test_fakes.py` -> `app.models.bug_report`, `app.ports`, `tests.fakes`
 - `tests/test_bug_report_models.py` -> `app.models.bug_report`
 - `tests/test_config.py` -> `app.core.config`
+- `tests/test_agent_runner.py` -> `app.models.agent`, `app.models.bug_report`, `app.services.agent_runner`, `tests.fakes`
+- `tests/test_agents_api.py` -> `app.api.agents`, `app.api.bug_reports`, `app.main`, `app.models.agent`, `app.models.bug_report`, `app.ports`, `tests.fakes`
+- `tests/test_anthropic_agent.py` -> `app.adapters.llm.anthropic_agent`, `app.models.agent`, `app.ports`
+- `tests/test_ollama_agent.py` -> `app.adapters.llm.ollama_agent`, `app.models.agent`, `app.ports`
+- `tests/test_mcp_server.py` -> `app.adapters.mcp.server`, `app.models.bug_report`, `app.models.knowledge`, `app.ports`, `tests.fakes`
+- `tests/test_mcp_client_adapter.py` -> `app.adapters.mcp.client_adapter`, `app.ports`
+- `tests/integration/test_mcp_client_adapter.py` -> `app.adapters.mcp.client_adapter`, `app.adapters.pg_repository`, `app.models.bug_report`
+- `tests/integration/test_agent_runner_mcp_integration.py` -> `app.adapters.mcp.client_adapter`, `app.adapters.pg_repository`, `app.models.agent`, `app.models.bug_report`, `app.services.agent_runner`, `tests.fakes`
 
 ## Third-party
 
-- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings`, `anthropic`, `openai`, `pgvector` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`; `anthropic` and `openai` are the first dependencies making real outbound HTTP calls, to the Anthropic Messages API and to an OpenAI-compatible Ollama server respectively — see `conventions.md`; `openai`'s client is also reused for both embedding adapters, `OllamaEmbeddingAdapter`/`OpenAIEmbeddingAdapter`, same client, different `base_url`/key/model; `pgvector` is only `pgvector.sqlalchemy.Vector`, used by the `0002_knowledge_chunks` migration and `app.db.models.KnowledgeChunkRow` — never imported from `app.services`/`app.ports`).
+- Runtime (`requirements.txt`): `fastapi`, `pydantic>=2`, `uvicorn`, `sqlalchemy>=2`, `psycopg[binary]>=3`, `alembic`, `pydantic-settings`, `anthropic`, `openai`, `pgvector`, `mcp` (`psycopg` is used only through the SQLAlchemy URL `postgresql+psycopg://`; `anthropic` and `openai` are the first dependencies making real outbound HTTP calls, to the Anthropic Messages API and to an OpenAI-compatible Ollama server respectively — see `conventions.md`; `openai`'s client is also reused for both embedding adapters, `OllamaEmbeddingAdapter`/`OpenAIEmbeddingAdapter`, same client, different `base_url`/key/model; `pgvector` is only `pgvector.sqlalchemy.Vector`, used by the `0002_knowledge_chunks` migration and `app.db.models.KnowledgeChunkRow` — never imported from `app.services`/`app.ports`; `mcp` (agent-triage, homework 7) is the official MCP Python SDK/FastMCP — `design.md` Decision 10, rejecting a hand-rolled JSON-RPC implementation — used by `app.adapters.mcp.server` (the server side, `MCPServer`/`mcp.types`) and `app.adapters.mcp.client_adapter` (the client side, `mcp.client.session`/`mcp.client.streamable_http`; also pulls in `anyio`, used directly there to run the async MCP client from the sync `ToolExecutorPort`, and `httpx2`'s `HTTPError` for transport-failure detection) — never imported from `app.services`/`app.ports`).
 - Dev (`requirements-dev.txt`): `httpx2`, `pytest`, `hypothesis`, `radon`, `coverage`, `pre-commit`, `import-linter`, `detect-secrets`.
 
 `scripts/check_imports.py` imports `importlinter.cli` directly to run the `[tool.importlinter]` contracts in `pyproject.toml` (see `architecture.md`); `import-linter` is also an `additional_dependencies` entry on the `mypy` and local `pytest` pre-commit hooks so those environments can import it.

@@ -684,19 +684,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_normalize_args` | `_normalize_args(arguments: dict[str, object]) -> str` | L21 | 1 |
-| `_opening_message` | `_opening_message(report_id: UUID) -> AgentMessage` | L33 | 2 |
-| `_rebuild_messages` | `_rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[AgentMessage]` | L42 | 1 |
-| `run` | `run(report_id: UUID, llm: AgentLLMPort, tools: ToolExecutorPort, repo: ReportRepository, max_steps: int, max_total_tokens: int) -> AgentState \| None` | L76 | 30 |
-| `resume` | `resume(state: AgentState, approved: bool, llm: AgentLLMPort, tools: ToolExecutorPort, max_steps: int, max_total_tokens: int) -> AgentState` | L103 | 6 |
-| `_run_loop` | `_run_loop(state: AgentState, messages: list[AgentMessage], llm: AgentLLMPort, tools: ToolExecutorPort, tool_specs: list[ToolSpec], max_steps: int, max_total_tokens: int) -> AgentState` | L205 | 2 |
-| `_repeated_too_many_times` | `_repeated_too_many_times(state: AgentState, tool_name: str, arguments: dict[str, object]) -> bool` | L279 | 1 |
-| `_finish_under_exhausted_budget` | `_finish_under_exhausted_budget(state: AgentState, llm: AgentLLMPort, messages: list[AgentMessage]) -> None` | L295 | 1 |
-| `_fallback_summary` | `_fallback_summary(state: AgentState) -> str` | L310 | 1 |
+| `_escape_tool_result_boundary_tags` | `_escape_tool_result_boundary_tags(content: str) -> str` | L42 | 1 |
+| `_untrusted_tool_content` | `_untrusted_tool_content(tool_name: str, content: str) -> str` | L58 | 3 |
+| `_opening_message` | `_opening_message(report_id: UUID) -> AgentMessage` | L79 | 2 |
+| `_rebuild_messages` | `_rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[AgentMessage]` | L88 | 1 |
+| `run` | `run(report_id: UUID, llm: AgentLLMPort, tools: ToolExecutorPort, repo: ReportRepository, max_steps: int, max_total_tokens: int) -> AgentState \| None` | L124 | 31 |
+| `resume` | `resume(state: AgentState, approved: bool, llm: AgentLLMPort, tools: ToolExecutorPort, max_steps: int, max_total_tokens: int) -> AgentState` | L151 | 6 |
+| `_run_loop` | `_run_loop(state: AgentState, messages: list[AgentMessage], llm: AgentLLMPort, tools: ToolExecutorPort, tool_specs: list[ToolSpec], max_steps: int, max_total_tokens: int) -> AgentState` | L253 | 2 |
+| `_repeated_too_many_times` | `_repeated_too_many_times(state: AgentState, tool_name: str, arguments: dict[str, object]) -> bool` | L327 | 1 |
+| `_finish_under_exhausted_budget` | `_finish_under_exhausted_budget(state: AgentState, llm: AgentLLMPort, messages: list[AgentMessage]) -> None` | L343 | 1 |
+| `_fallback_summary` | `_fallback_summary(state: AgentState) -> str` | L358 | 1 |
 
 ### Types & Interfaces
 - `type_alias _MAX_IDENTICAL_CALL_ATTEMPTS` (L18)
 - `type_alias DEFAULT_MAX_STEPS` (L27)
 - `type_alias DEFAULT_MAX_TOTAL_TOKENS` (L30)
+- `type_alias _TOOL_RESULT_INSTRUCTION` (L33)
 
 ## [`src/app/services/indexing.py`](../src/app/services/indexing.py)
 
@@ -940,10 +943,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_seeded_repo` | `_seeded_repo() -> tuple[InMemoryReportRepository, UUID]` | L19 | 13 |
+| `_seeded_repo` | `_seeded_repo() -> tuple[InMemoryReportRepository, UUID]` | L19 | 14 |
 | `test_completed_after_one_tool_call_then_final_answer` | `test_completed_after_one_tool_call_then_final_answer() -> None` | L37 | 0 |
 | `test_run_returns_none_for_a_missing_report` | `test_run_returns_none_for_a_missing_report() -> None` | L85 | 0 |
-| `_tool_call_step` | `_tool_call_step(query: str) -> AgentStep` | L100 | 4 |
+| `_tool_call_step` | `_tool_call_step(query: str) -> AgentStep` | L100 | 5 |
 | `test_max_steps_reached_without_failing` | `test_max_steps_reached_without_failing() -> None` | L113 | 0 |
 | `test_budget_exceeded_still_yields_an_answer` | `test_budget_exceeded_still_yields_an_answer() -> None` | L140 | 0 |
 | `test_loop_detected_on_third_identical_call` | `test_loop_detected_on_third_identical_call() -> None` | L188 | 0 |
@@ -955,8 +958,9 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_different_arguments_do_not_trip_loop_detection` | `test_different_arguments_do_not_trip_loop_detection() -> None` | L374 | 0 |
 | `test_token_budget_carries_over_a_pause_and_resume` | `test_token_budget_carries_over_a_pause_and_resume() -> None` | L401 | 0 |
 | `test_tool_call_history_carries_the_assistant_request_before_the_result` | `test_tool_call_history_carries_the_assistant_request_before_the_result() -> None` | L466 | 0 |
-| `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts` | `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts() -> None` | L501 | 0 |
-| `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts` | `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -> None` | L558 | 0 |
+| `test_tool_result_content_is_wrapped_as_untrusted_before_the_next_step` | `test_tool_result_content_is_wrapped_as_untrusted_before_the_next_step() -> None` | L504 | 0 |
+| `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts` | `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts() -> None` | L549 | 0 |
+| `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts` | `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -> None` | L606 | 0 |
 
 ### Types & Interfaces
 - `type_alias _USAGE` (L16)
