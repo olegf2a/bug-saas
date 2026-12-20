@@ -98,6 +98,19 @@ def get_tool_executor() -> Iterator[ToolExecutorPort]:
 ToolExecutor = Annotated[ToolExecutorPort, Depends(get_tool_executor)]
 
 
+def get_agent_limits() -> tuple[int, int]:
+    """The step-count and token-budget safeguards `services/agent_runner.py` already
+    enforces (`max_steps`, `max_total_tokens`), read from settings so an operator can
+    tune them via env vars without a code change. A `Depends` like `get_agent_llm` and
+    `get_tool_executor` above, so tests can override it the same way.
+    """
+    settings = get_settings()
+    return settings.agent_max_steps, settings.agent_max_total_tokens
+
+
+AgentLimits = Annotated[tuple[int, int], Depends(get_agent_limits)]
+
+
 def _to_response(state: AgentState) -> AgentRunResponse:
     if state.stop_reason is None:  # pragma: no cover - defensive, always set by return
         raise RuntimeError("agent run ended with no stop reason")
@@ -122,10 +135,19 @@ def start_agent_triage(
     repo: Repo,
     llm: AgentLLM,
     tools: ToolExecutor,
+    limits: AgentLimits,
     body: AgentRunRequest = AgentRunRequest(),  # noqa: B008 - immutable, empty model
 ) -> AgentRunResponse:
     """Start a bounded investigation of a stored report."""
-    state = agent_runner.run(report_id, llm, tools, repo)
+    max_steps, max_total_tokens = limits
+    state = agent_runner.run(
+        report_id,
+        llm,
+        tools,
+        repo,
+        max_steps=max_steps,
+        max_total_tokens=max_total_tokens,
+    )
     if state is None:
         raise HTTPException(status_code=404, detail="Bug report not found")
     _RUNS[state.run_id] = state

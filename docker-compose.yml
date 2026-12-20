@@ -8,11 +8,38 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bugtriage}:${POSTGRES_PASSWORD:-bugtriage}@db:5432/${POSTGRES_DB:-bugtriage}
       REDIS_URL: redis://redis:6379/0
+      MCP_BASE_URL: http://mcp:8001/mcp
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mcp:
+        condition: service_healthy
+
+  mcp:
+    # Same application image as `app`, a different command and port: the custom MCP
+    # server (`app.adapters.mcp.server:mcp_app`), run with uvicorn exactly the way
+    # `app`'s own Dockerfile CMD runs `app.main:app` -- a standalone service with its
+    # own lifecycle, not mounted into the main FastAPI process (design.md Decision 4).
+    build: .
+    command: ["uvicorn", "app.adapters.mcp.server:mcp_app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "${MCP_PORT:-8001}:8001"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-bugtriage}:${POSTGRES_PASSWORD:-bugtriage}@db:5432/${POSTGRES_DB:-bugtriage}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # No `curl` in the `python:3.12-slim` base image; a bare TCP connect is enough
+      # to prove the port is accepting connections, the same thing `pg_isready`/
+      # `redis-cli ping` prove for `db`/`redis` without needing a full MCP handshake.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8001), timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   db:
     # pgvector's own image: Postgres 17 with the `vector` extension pre-built (no alpine

@@ -251,3 +251,10 @@ def health_summary() -> dict[str, object]:
         "indexed_documents": indexed_documents,
         "indexed_chunks": indexed_chunks,
     }
+
+
+# The runnable ASGI app, mirroring `app.main:app`'s own shape exactly so this server
+# starts the same way the main app does -- `uvicorn app.adapters.mcp.server:mcp_app
+# --app-dir src --host 0.0.0.0 --port 8001` locally, and the same command (a different
+# container, `docker-compose.yml`'s `mcp` service) in Compose.
+mcp_app = server.streamable_http_app(streamable_http_path="/mcp")

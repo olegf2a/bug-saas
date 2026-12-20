@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.agents import _RUNS, get_agent_llm, get_tool_executor
+from app.api.agents import _RUNS, get_agent_limits, get_agent_llm, get_tool_executor
 from app.api.bug_reports import get_repository
 from app.main import app
 from app.models.agent import (
@@ -109,6 +109,16 @@ def repo() -> Iterator[InMemoryReportRepository]:
     fake = InMemoryReportRepository()
     app.dependency_overrides[get_repository] = lambda: fake
     yield fake
+
+
+@pytest.fixture(autouse=True)
+def _default_agent_limits() -> Iterator[None]:
+    """`get_agent_limits` reads `get_settings()`, which needs `DATABASE_URL` -- not set
+    for unit tests. Override it with the same defaults `agent_runner.run` itself uses,
+    the same way every test here already overrides `get_agent_llm`/`get_tool_executor`.
+    """
+    app.dependency_overrides[get_agent_limits] = lambda: (8, 20000)
+    yield
 
 
 @pytest.fixture(autouse=True)

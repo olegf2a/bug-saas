@@ -89,7 +89,7 @@
 
 ## 7. Infrastructure and configuration
 
-- [ ] 7.1 Add the `mcp` service to `docker-compose.yml` (same image, a different command and port,
+- [x] 7.1 Add the `mcp` service to `docker-compose.yml` (same image, a different command and port,
       a healthcheck) and add its settings (`MCP_PORT`, agent step/token/time limits) to
       `.env.example`, and verify `docker compose config` validates the file.
 - [x] 7.2 Add the `mcp` SDK to `requirements.txt` and to the `mypy`/`pytest` pre-commit hooks'
