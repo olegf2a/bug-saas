@@ -1,0 +1,130 @@
+"""HTTP layer for the bounded, human-in-the-loop-gated agent-triage flow (homework 7).
+
+Composition roots here choose the configured `AgentLLMPort` (`settings.llm_provider`,
+the same setting `api/triage.py`'s `get_classifier` already reads) and build the one
+production `ToolExecutorPort`, `McpToolExecutorAdapter`, pointed at the custom MCP
+server's Streamable HTTP endpoint (`settings.mcp_base_url`).
+
+Run state (`AgentState`, keyed by `run_id`) lives in an in-memory, process-local dict,
+not Postgres -- `design.md` Decision 5's deliberate, documented limitation: a run
+paused awaiting approval does not survive a restart or move across worker processes.
+Nothing in this project's scope needs it to.
+"""
+
+from collections.abc import Iterator
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.adapters.llm.anthropic_agent import AnthropicAgentLLM
+from app.adapters.llm.ollama_agent import OllamaAgentLLM
+from app.adapters.mcp.client_adapter import McpToolExecutorAdapter
+from app.api.bug_reports import Repo
+from app.core.config import get_settings
+from app.models.agent import (
+    AgentRunRequest,
+    AgentRunResponse,
+    AgentState,
+    ApproveRequest,
+    StopReason,
+)
+from app.ports import AgentLLMPort, ToolExecutorPort
+from app.services import agent_runner
+
+router = APIRouter(tags=["agents"])
+
+# Process-local, run-id-keyed run store (design.md Decision 5): a paused run is only
+# ever resumed on the same worker process that started it within this project's scope.
+_RUNS: dict[UUID, AgentState] = {}
+
+
+def get_agent_llm() -> Iterator[AgentLLMPort]:
+    """One `AgentLLMPort` per request, chosen by the same `settings.llm_provider`
+    `api/triage.py`'s `get_classifier` already reads -- no separate provider knob for
+    the agent loop (design.md Decision 9).
+    """
+    settings = get_settings()
+    if settings.llm_provider == "anthropic":
+        yield AnthropicAgentLLM(
+            api_key=settings.llm_api_key,
+            model=settings.llm_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+    else:
+        yield OllamaAgentLLM(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+
+
+AgentLLM = Annotated[AgentLLMPort, Depends(get_agent_llm)]
+
+
+def get_tool_executor() -> Iterator[ToolExecutorPort]:
+    """The one production `ToolExecutorPort`: a real MCP client against the custom
+    MCP server's Streamable HTTP endpoint.
+    """
+    yield McpToolExecutorAdapter(base_url=get_settings().mcp_base_url)
+
+
+ToolExecutor = Annotated[ToolExecutorPort, Depends(get_tool_executor)]
+
+
+def _to_response(state: AgentState) -> AgentRunResponse:
+    if state.stop_reason is None:  # pragma: no cover - defensive, always set by return
+        raise RuntimeError("agent run ended with no stop reason")
+    return AgentRunResponse(
+        run_id=state.run_id,
+        stop_reason=state.stop_reason,
+        steps=state.steps,
+        pending_approval=state.pending_approval,
+        answer=state.answer,
+    )
+
+
+@router.post(
+    "/bug-reports/{report_id}/agent-triage",
+    responses={404: {"description": "Bug report not found"}},
+)
+def start_agent_triage(
+    report_id: UUID,
+    repo: Repo,
+    llm: AgentLLM,
+    tools: ToolExecutor,
+    body: AgentRunRequest = AgentRunRequest(),  # noqa: B008 - immutable, empty model
+) -> AgentRunResponse:
+    """Start a bounded investigation of a stored report."""
+    state = agent_runner.run(report_id, llm, tools, repo)
+    if state is None:
+        raise HTTPException(status_code=404, detail="Bug report not found")
+    _RUNS[state.run_id] = state
+    return _to_response(state)
+
+
+@router.post(
+    "/bug-reports/{report_id}/agent-triage/{run_id}/approve",
+    responses={
+        404: {"description": "Run not found"},
+        409: {"description": "Run is not awaiting approval"},
+    },
+)
+def approve_agent_triage(
+    report_id: UUID,
+    run_id: UUID,
+    body: ApproveRequest,
+    llm: AgentLLM,
+    tools: ToolExecutor,
+) -> AgentRunResponse:
+    """Resume a run paused awaiting approval: approve its pending call, or decline it."""
+    state = _RUNS.get(run_id)
+    if state is None or state.report_id != report_id:
+        raise HTTPException(status_code=404, detail="Run not found")
+    if state.stop_reason is not StopReason.AWAITING_APPROVAL:
+        raise HTTPException(status_code=409, detail="Run is not awaiting approval")
+    resumed = agent_runner.resume(state, approved=body.approved, llm=llm, tools=tools)
+    _RUNS[run_id] = resumed
+    return _to_response(resumed)

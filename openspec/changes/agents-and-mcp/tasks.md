@@ -76,14 +76,14 @@
 
 ## 6. HTTP endpoints
 
-- [ ] 6.1 Add `api/agents.py` with `POST /bug-reports/{report_id}/agent-triage` and
+- [x] 6.1 Add `api/agents.py` with `POST /bug-reports/{report_id}/agent-triage` and
       `POST /bug-reports/{report_id}/agent-triage/{run_id}/approve`, an in-memory run-id-keyed
       store, and composition-root wiring choosing the configured `AgentLLMPort`/
       `McpToolExecutorAdapter` (mirroring `api/triage.py`'s `get_classifier`), and verify
       `TestClient` tests for: 200 with run id/stop reason/steps on an existing report, 404 for a
       missing report, 404 for approving an unknown run id, and 409 for approving an already-
       resolved run.
-- [ ] 6.2 Verify a `TestClient` test drives the full `awaiting_approval` -> approve -> `completed`
+- [x] 6.2 Verify a `TestClient` test drives the full `awaiting_approval` -> approve -> `completed`
       path through the HTTP layer (not just the service layer) and asserts the report's status
       changes only after the approve call.
 

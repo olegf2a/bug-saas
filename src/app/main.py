@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
-from app.api import bug_reports, errors, health, knowledge, triage
+from app.api import agents, bug_reports, errors, health, knowledge, triage
 from app.api.body_limit import BodySizeLimitMiddleware
 from app.core.config import get_settings
 from app.ports import LLMContractError, LLMTransportError, StorageUnavailable
@@ -33,3 +33,4 @@ app.include_router(health.router)
 app.include_router(bug_reports.router)
 app.include_router(triage.router)
 app.include_router(knowledge.router)
+app.include_router(agents.router)
