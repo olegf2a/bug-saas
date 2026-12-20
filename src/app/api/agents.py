@@ -11,11 +11,13 @@ paused awaiting approval does not survive a restart or move across worker proces
 Nothing in this project's scope needs it to.
 """
 
+import threading
 from collections.abc import Iterator
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from app.adapters.llm.anthropic_agent import AnthropicAgentLLM
 from app.adapters.llm.ollama_agent import OllamaAgentLLM
@@ -34,9 +36,31 @@ from app.services import agent_runner
 
 router = APIRouter(tags=["agents"])
 
+
+async def tool_execution_transport_error_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    """Map ToolExecutionTransportError to 502, the same upstream-call-failed status
+    LLMTransportError already uses -- the MCP server is itself an upstream service
+    call, structurally the same kind of failure, and this project has no separate
+    convention for a different upstream. Never includes the server's base URL or
+    the original exception text in the response.
+    """
+    return JSONResponse(status_code=502, content={"detail": "Agent tool call failed"})
+
+
 # Process-local, run-id-keyed run store (design.md Decision 5): a paused run is only
 # ever resumed on the same worker process that started it within this project's scope.
 _RUNS: dict[UUID, AgentState] = {}
+# FastAPI runs sync `def` routes in a thread pool, so two concurrent approve calls for
+# the same run_id could otherwise both read the still-AWAITING_APPROVAL state before
+# either writes the resolved one back, and both execute the pending destructive call.
+# One global lock (not per-run) is simplest and cheap enough: approvals are rare,
+# human-paced events, not a hot path, so serializing all of them briefly costs nothing
+# observable. It must cover the full check-resume-write sequence, not just the dict
+# read/write either side of it -- the race is about not calling resume() twice, not
+# about the dict itself being inconsistent.
+_RUNS_LOCK = threading.Lock()
 
 
 def get_agent_llm() -> Iterator[AgentLLMPort]:
@@ -88,7 +112,10 @@ def _to_response(state: AgentState) -> AgentRunResponse:
 
 @router.post(
     "/bug-reports/{report_id}/agent-triage",
-    responses={404: {"description": "Bug report not found"}},
+    responses={
+        404: {"description": "Bug report not found"},
+        502: {"description": "Agent tool call failed"},
+    },
 )
 def start_agent_triage(
     report_id: UUID,
@@ -110,6 +137,7 @@ def start_agent_triage(
     responses={
         404: {"description": "Run not found"},
         409: {"description": "Run is not awaiting approval"},
+        502: {"description": "Agent tool call failed"},
     },
 )
 def approve_agent_triage(
@@ -120,11 +148,14 @@ def approve_agent_triage(
     tools: ToolExecutor,
 ) -> AgentRunResponse:
     """Resume a run paused awaiting approval: approve its pending call, or decline it."""
-    state = _RUNS.get(run_id)
-    if state is None or state.report_id != report_id:
-        raise HTTPException(status_code=404, detail="Run not found")
-    if state.stop_reason is not StopReason.AWAITING_APPROVAL:
-        raise HTTPException(status_code=409, detail="Run is not awaiting approval")
-    resumed = agent_runner.resume(state, approved=body.approved, llm=llm, tools=tools)
-    _RUNS[run_id] = resumed
-    return _to_response(resumed)
+    with _RUNS_LOCK:
+        state = _RUNS.get(run_id)
+        if state is None or state.report_id != report_id:
+            raise HTTPException(status_code=404, detail="Run not found")
+        if state.stop_reason is not StopReason.AWAITING_APPROVAL:
+            raise HTTPException(status_code=409, detail="Run is not awaiting approval")
+        resumed = agent_runner.resume(
+            state, approved=body.approved, llm=llm, tools=tools
+        )
+        _RUNS[run_id] = resumed
+        return _to_response(resumed)

@@ -8,7 +8,9 @@ test (`tests/integration/test_agent_runner_mcp_integration.py`). Uses
 server.
 """
 
+import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -26,9 +28,24 @@ from app.models.agent import (
     ToolSpec,
 )
 from app.models.bug_report import BugReportCreate, Kind, Source, Status
+from app.ports import ToolExecutionTransportError
 from tests.fakes import FakeAgentLLM, InMemoryReportRepository
 
 _USAGE = TokenUsage(prompt_tokens=10, completion_tokens=10)
+
+
+class _UnreachableToolExecutor:
+    """`ToolExecutorPort` double simulating the real MCP server being unreachable --
+    what `McpToolExecutorAdapter` raises once its `ExceptionGroup`-unwrapping fix is
+    in place. Proves `ToolExecutionTransportError` maps to 502 through the full HTTP
+    layer, not just that the exception type exists.
+    """
+
+    def list_tools(self) -> list[ToolSpec]:
+        raise ToolExecutionTransportError("MCP transport failure: ConnectError")
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        raise ToolExecutionTransportError("MCP transport failure: ConnectError")
 
 
 class _RepoBackedToolExecutor:
@@ -41,9 +58,7 @@ class _RepoBackedToolExecutor:
     just that the loop reached `COMPLETED`.
     """
 
-    def __init__(
-        self, repo: InMemoryReportRepository, tools: list[ToolSpec]
-    ) -> None:
+    def __init__(self, repo: InMemoryReportRepository, tools: list[ToolSpec]) -> None:
         self._repo = repo
         self._tools = tools
         self.calls: list[tuple[str, dict[str, object]]] = []
@@ -64,6 +79,20 @@ class _RepoBackedToolExecutor:
         return ToolResult(
             content=f"status set to {updated.status.value}", is_error=False
         )
+
+
+class _SlowRepoBackedToolExecutor(_RepoBackedToolExecutor):
+    """Same as `_RepoBackedToolExecutor`, but `execute()` sleeps briefly first.
+
+    Widens the window between `approve_agent_triage` reading `_RUNS[run_id]` and
+    writing the resolved state back, so two concurrent approve calls racing for the
+    same run_id can be deterministically exercised in a test, rather than relying on
+    two threads happening to be scheduled within a near-instant window.
+    """
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        time.sleep(0.05)
+        return super().execute(tool_name, arguments)
 
 
 def _destructive_tool_spec() -> ToolSpec:
@@ -120,6 +149,19 @@ def test_start_agent_triage_returns_200_for_existing_report(
     assert body["answer"] == "All clear."
     assert body["steps"] == []
     assert UUID(body["run_id"])
+
+
+def test_start_agent_triage_502_when_mcp_server_unreachable(
+    repo: InMemoryReportRepository,
+) -> None:
+    report_id = _seed(repo)
+    app.dependency_overrides[get_agent_llm] = lambda: FakeAgentLLM(outcomes=[])
+    app.dependency_overrides[get_tool_executor] = lambda: _UnreachableToolExecutor()
+
+    response = TestClient(app).post(f"/bug-reports/{report_id}/agent-triage")
+
+    assert response.status_code == 502
+    assert "detail" in response.json()
 
 
 def test_start_agent_triage_404_for_missing_report(
@@ -212,3 +254,65 @@ def test_full_awaiting_approval_then_approve_path_persists_status_only_after_app
     assert approve.json()["answer"] == "Triaged."
     # Only now -- after the approve call -- has the report's status actually changed.
     assert repo.get(report_id).status.value == "triaged"  # type: ignore[union-attr]
+
+
+def test_concurrent_approvals_execute_the_pending_call_exactly_once(
+    repo: InMemoryReportRepository,
+) -> None:
+    """Two approve calls for the same run_id, fired as close to simultaneously as a
+    thread pool allows, must not both execute the pending destructive call.
+
+    `_SlowRepoBackedToolExecutor.execute()` sleeps 50ms before touching the repository,
+    widening the window between `approve_agent_triage` reading `_RUNS[run_id]` and
+    writing the resolved state back far past normal thread-scheduling jitter. Without
+    `_RUNS_LOCK` around that whole read-resume-write sequence, both requests would read
+    the still-`AWAITING_APPROVAL` state and both call `agent_runner.resume(approved=True)`
+    -- this test would then see two tool executions and two 200 responses instead of one
+    200 and one 409. Run locally against a commit before the `_RUNS_LOCK` fix to confirm
+    it would indeed fail there (verified during this change's own review).
+    """
+    report_id = _seed(repo)
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="1",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={
+                            "report_id": str(report_id),
+                            "new_status": "triaged",
+                        },
+                    )
+                ],
+                usage=_USAGE,
+            ),
+            AgentStep(final_answer="Triaged.", usage=_USAGE),
+        ]
+    )
+    tools = _SlowRepoBackedToolExecutor(repo, [_destructive_tool_spec()])
+    app.dependency_overrides[get_agent_llm] = lambda: llm
+    app.dependency_overrides[get_tool_executor] = lambda: tools
+
+    start = TestClient(app).post(f"/bug-reports/{report_id}/agent-triage")
+    run_id = start.json()["run_id"]
+
+    def _approve() -> int:
+        return (
+            TestClient(app)
+            .post(
+                f"/bug-reports/{report_id}/agent-triage/{run_id}/approve",
+                json={"approved": True},
+            )
+            .status_code
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = [
+            f.result() for f in [pool.submit(_approve), pool.submit(_approve)]
+        ]
+
+    statuses = sorted([first, second])
+    assert statuses == [200, 409]
+    propose_calls = [c for c in tools.calls if c[0] == "propose_ticket_update"]
+    assert len(propose_calls) == 1
