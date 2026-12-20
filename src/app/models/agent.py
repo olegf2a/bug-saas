@@ -1,7 +1,8 @@
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class StopReason(StrEnum):
@@ -103,3 +104,62 @@ class ApproveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     approved: bool
+
+
+class AgentMessage(BaseModel):
+    """One message in the conversation an `AgentLLMPort` step is given.
+
+    `tool_call_id`/`tool_name` are set only for a `role="tool"` message — the
+    result of a previously requested tool call being fed back to the model.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant", "tool"]
+    content: str
+    tool_call_id: str | None = None
+    tool_name: str | None = None
+
+
+class TokenUsage(BaseModel):
+    """Token cost of a single `AgentLLMPort.step` call."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    prompt_tokens: int
+    completion_tokens: int
+
+
+class ToolCallRequest(BaseModel):
+    """One tool call the model asked for in a step. `call_id` lets the matching
+    `AgentStepRecord`/tool result be paired back to this specific request when a
+    step asks for more than one call at once.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    call_id: str
+    tool_name: str
+    tool_arguments: dict[str, object]
+
+
+class AgentStep(BaseModel):
+    """What `AgentLLMPort.step` returns: either one or more tool calls to make, or
+    a final answer -- never both, never neither.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    tool_calls: list[ToolCallRequest] = []
+    final_answer: str | None = None
+    usage: TokenUsage
+
+    @model_validator(mode="after")
+    def _exactly_one_outcome(self) -> "AgentStep":
+        has_tool_calls = len(self.tool_calls) > 0
+        has_final_answer = self.final_answer is not None
+        if has_tool_calls == has_final_answer:
+            raise ValueError(
+                "a step has either tool_calls or a final_answer, never both or neither"
+            )
+        return self

@@ -5,7 +5,7 @@
 - [x] 1.1 Add `models/agent.py` (`AgentState`, `AgentStepRecord`, `StopReason`, `ToolSpec`,
       `ToolResult`, `AgentRunRequest`/`AgentRunResponse`, `ApproveRequest`) and verify
       `mypy --strict` passes on the new module.
-- [ ] 1.2 Add `AgentLLMPort` and `ToolExecutorPort` to `ports.py` and verify `import-linter`
+- [x] 1.2 Add `AgentLLMPort` and `ToolExecutorPort` to `ports.py` and verify `import-linter`
       still passes (`make check-imports`) with no new inward import from `app.ports`.
 - [ ] 1.3 Add `Status.TRIAGED` to `models/bug_report.py` and `ReportRepository.update_status` to
       `ports.py`, implement it on `PgReportRepository` (`adapters/pg_repository.py`) and on the
