@@ -326,3 +326,88 @@ def test_concurrent_approvals_execute_the_pending_call_exactly_once(
     assert statuses == [200, 409]
     propose_calls = [c for c in tools.calls if c[0] == "propose_ticket_update"]
     assert len(propose_calls) == 1
+
+
+def _lookup_tool_spec() -> ToolSpec:
+    return ToolSpec(
+        name="lookup_runbook",
+        description="look up a runbook step",
+        parameters={},
+        is_destructive=False,
+    )
+
+
+def test_approve_resumes_with_configured_limits_not_hardcoded_defaults(
+    repo: InMemoryReportRepository,
+) -> None:
+    """Regression test for the bug where `approve_agent_triage` called
+    `agent_runner.resume(...)` with no `max_steps`/`max_total_tokens` at all, silently
+    falling back to `agent_runner.py`'s hardcoded `DEFAULT_MAX_STEPS = 8` /
+    `DEFAULT_MAX_TOTAL_TOKENS = 20000` instead of the operator-configured
+    `AGENT_MAX_STEPS`/`AGENT_MAX_TOTAL_TOKENS` the `get_agent_limits` override below
+    simulates -- `start_agent_triage` already passed these through correctly; only the
+    approve path was missing them.
+
+    Overrides `get_agent_limits` to (3, 500) -- far below the module defaults of
+    (8, 20000) -- then drives a run to `awaiting_approval` and approves it. The fake
+    LLM is scripted with exactly 3 more non-final, non-destructive-tool-call steps
+    for the post-approval loop (plus the initial step that paused for approval).
+
+    With the fix, `resume()` is given `max_steps=3`, so the loop stops with
+    `max_steps_reached` after consuming exactly those 3 scripted steps. Without the
+    fix, `resume()` would fall back to `max_steps=8`: the loop would try a 4th
+    post-approval step, `FakeAgentLLM` would raise `AssertionError` (its outcomes
+    exhausted), and this test would fail with that exception instead of asserting
+    `max_steps_reached` -- proving the configured limit, not the hardcoded default,
+    is what actually governs the resumed run.
+    """
+    report_id = _seed(repo)
+    llm = FakeAgentLLM(
+        outcomes=[
+            AgentStep(
+                tool_calls=[
+                    ToolCallRequest(
+                        call_id="1",
+                        tool_name="propose_ticket_update",
+                        tool_arguments={
+                            "report_id": str(report_id),
+                            "new_status": "triaged",
+                        },
+                    )
+                ],
+                usage=_USAGE,
+            ),
+            *(
+                AgentStep(
+                    tool_calls=[
+                        ToolCallRequest(
+                            call_id=f"lookup-{i}",
+                            tool_name="lookup_runbook",
+                            tool_arguments={"query": f"step-{i}"},
+                        )
+                    ],
+                    usage=_USAGE,
+                )
+                for i in range(3)
+            ),
+        ]
+    )
+    tools = _RepoBackedToolExecutor(
+        repo, [_destructive_tool_spec(), _lookup_tool_spec()]
+    )
+    app.dependency_overrides[get_agent_llm] = lambda: llm
+    app.dependency_overrides[get_tool_executor] = lambda: tools
+    app.dependency_overrides[get_agent_limits] = lambda: (3, 500)
+
+    start = TestClient(app).post(f"/bug-reports/{report_id}/agent-triage")
+    assert start.status_code == 200
+    assert start.json()["stop_reason"] == "awaiting_approval"
+    run_id = start.json()["run_id"]
+
+    approve = TestClient(app).post(
+        f"/bug-reports/{report_id}/agent-triage/{run_id}/approve",
+        json={"approved": True},
+    )
+
+    assert approve.status_code == 200
+    assert approve.json()["stop_reason"] == "max_steps_reached"

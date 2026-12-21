@@ -168,8 +168,10 @@ def approve_agent_triage(
     body: ApproveRequest,
     llm: AgentLLM,
     tools: ToolExecutor,
+    limits: AgentLimits,
 ) -> AgentRunResponse:
     """Resume a run paused awaiting approval: approve its pending call, or decline it."""
+    max_steps, max_total_tokens = limits
     with _RUNS_LOCK:
         state = _RUNS.get(run_id)
         if state is None or state.report_id != report_id:
@@ -177,7 +179,12 @@ def approve_agent_triage(
         if state.stop_reason is not StopReason.AWAITING_APPROVAL:
             raise HTTPException(status_code=409, detail="Run is not awaiting approval")
         resumed = agent_runner.resume(
-            state, approved=body.approved, llm=llm, tools=tools
+            state,
+            approved=body.approved,
+            llm=llm,
+            tools=tools,
+            max_steps=max_steps,
+            max_total_tokens=max_total_tokens,
         )
         _RUNS[run_id] = resumed
         return _to_response(resumed)

@@ -408,7 +408,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `get_agent_limits` | `get_agent_limits() -> tuple[int, int]` | L101 | 0 |
 | `_to_response` | `_to_response(state: AgentState) -> AgentRunResponse` | L114 | 2 |
 | `start_agent_triage` | `start_agent_triage(report_id: UUID, repo: Repo, llm: AgentLLM, tools: ToolExecutor, limits: AgentLimits, body: AgentRunRequest) -> AgentRunResponse` | L133 | 0 |
-| `approve_agent_triage` | `approve_agent_triage(report_id: UUID, run_id: UUID, body: ApproveRequest, llm: AgentLLM, tools: ToolExecutor) -> AgentRunResponse` | L165 | 0 |
+| `approve_agent_triage` | `approve_agent_triage(report_id: UUID, run_id: UUID, body: ApproveRequest, llm: AgentLLM, tools: ToolExecutor, limits: AgentLimits) -> AgentRunResponse` | L165 | 0 |
 
 ### Types & Interfaces
 - `type_alias _RUNS_LOCK` (L63)
@@ -950,7 +950,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_max_steps_reached_without_failing` | `test_max_steps_reached_without_failing() -> None` | L113 | 0 |
 | `test_budget_exceeded_still_yields_an_answer` | `test_budget_exceeded_still_yields_an_answer() -> None` | L140 | 0 |
 | `test_loop_detected_on_third_identical_call` | `test_loop_detected_on_third_identical_call() -> None` | L188 | 0 |
-| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L233 | 6 |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L233 | 7 |
 | `test_awaiting_approval_without_executing_the_destructive_call` | `test_awaiting_approval_without_executing_the_destructive_call() -> None` | L242 | 0 |
 | `test_approve_executes_the_pending_call_and_continues` | `test_approve_executes_the_pending_call_and_continues() -> None` | L278 | 0 |
 | `test_decline_skips_the_pending_call_and_continues` | `test_decline_skips_the_pending_call_and_continues() -> None` | L319 | 0 |
@@ -978,11 +978,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L98 | 6 |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L98 | 7 |
 | `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L108 | 0 |
 | `_default_agent_limits` | `_default_agent_limits() -> Iterator[None]` | L115 | 0 |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L125 | 0 |
-| `_seed` | `_seed(repo: InMemoryReportRepository) -> UUID` | L131 | 6 |
+| `_seed` | `_seed(repo: InMemoryReportRepository) -> UUID` | L131 | 7 |
 | `test_start_agent_triage_returns_200_for_existing_report` | `test_start_agent_triage_returns_200_for_existing_report(repo: InMemoryReportRepository) -> None` | L144 | 0 |
 | `test_start_agent_triage_502_when_mcp_server_unreachable` | `test_start_agent_triage_502_when_mcp_server_unreachable(repo: InMemoryReportRepository) -> None` | L164 | 0 |
 | `test_start_agent_triage_404_for_missing_report` | `test_start_agent_triage_404_for_missing_report(repo: InMemoryReportRepository) -> None` | L177 | 0 |
@@ -990,6 +990,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_approve_409_for_already_resolved_run` | `test_approve_409_for_already_resolved_run(repo: InMemoryReportRepository) -> None` | L205 | 0 |
 | `test_full_awaiting_approval_then_approve_path_persists_status_only_after_approval` | `test_full_awaiting_approval_then_approve_path_persists_status_only_after_approval(repo: InMemoryReportRepository) -> None` | L224 | 0 |
 | `test_concurrent_approvals_execute_the_pending_call_exactly_once` | `test_concurrent_approvals_execute_the_pending_call_exactly_once(repo: InMemoryReportRepository) -> None` | L269 | 0 |
+| `_lookup_tool_spec` | `_lookup_tool_spec() -> ToolSpec` | L331 | 1 |
+| `test_approve_resumes_with_configured_limits_not_hardcoded_defaults` | `test_approve_resumes_with_configured_limits_not_hardcoded_defaults(repo: InMemoryReportRepository) -> None` | L340 | 0 |
 | `_UnreachableToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L44 | 5 |
 | `_UnreachableToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L47 | 15 |
 | `_RepoBackedToolExecutor.__init__` | `__init__(self, repo: InMemoryReportRepository, tools: list[ToolSpec]) -> None` | L61 | 1 |
