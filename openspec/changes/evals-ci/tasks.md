@@ -172,19 +172,19 @@
 
 ## 8. Documentation and context refresh
 
-- [ ] 8.1 Add an "Evals" section to `README.md`, matching the style of the existing
+- [x] 8.1 Add an "Evals" section to `README.md`, matching the style of the existing
       "Triage"/"Knowledge retrieval"/"Agent triage" sections (what it does, offline vs. live
       modes, the two new env vars, how to run both, an example report shape -- label it
       illustrative unless a real run's output is already available by the time this task
       executes), and verify by hand there is no broken markdown and every path referenced
       actually exists.
-- [ ] 8.2 Refresh `context/`: run the `ast_scanner.py`/`dependency_graph.py`/`symbol_graph.py`
+- [x] 8.2 Refresh `context/`: run the `ast_scanner.py`/`dependency_graph.py`/`symbol_graph.py`
       chain per `.claude/rules/project.md`'s Workflow section to regenerate
       `context/signatures.md`, then hand-update `modules.md`/`dependencies.md`/`architecture.md`
       for the new `evals/` tier, `JudgePort`, and the two new adapters, and verify
       `python3 .claude/skills/codebase-context-generator/scripts/verify_context.py --root .`
       (using `.venv/bin/python`) prints `PASS`.
-- [ ] 8.3 Run `make crap PYTHON=.venv/bin/python` and `make check PYTHON=.venv/bin/python` on the
+- [x] 8.3 Run `make crap PYTHON=.venv/bin/python` and `make check PYTHON=.venv/bin/python` on the
       full branch, fix anything either one flags (CRAP > 10 on any new function, lint/type
       errors, detect-secrets baseline drift), and verify both commands exit 0.
 
