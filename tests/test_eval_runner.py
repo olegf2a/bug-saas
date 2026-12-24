@@ -1,0 +1,270 @@
+"""Tests for `evals/runner.py`: `EvalBackend`/`run_case`/`run_eval` wiring the
+already-tested Level 1/2/3 grading functions (`evals/graders/`) together against
+fake ports (per `.claude/rules/project.md`'s "Unit tests must not need a real
+network, LLM, PostgreSQL or Redis"), for both the `rag` and `agent` surfaces.
+"""
+
+from app.models.agent import (
+    AgentStep,
+    TokenUsage,
+    ToolCallRequest,
+    ToolResult,
+    ToolSpec,
+)
+from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk
+from evals.runner import EvalBackend, run_case, run_eval
+from evals.schema import EvalCase, EvalExpectation
+from tests.fakes import (
+    FakeAgentLLM,
+    FakeGroundedAnswerer,
+    FakeJudgeLLM,
+    FakeRetriever,
+    FakeToolExecutor,
+    InMemoryReportRepository,
+)
+
+_USAGE = TokenUsage(prompt_tokens=10, completion_tokens=10)
+
+
+def _chunk(document_id: str, chunk_id: str | None = None) -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk_id=chunk_id or f"{document_id}#0",
+        document_id=document_id,
+        source_type="runbook",
+        content="irrelevant content",
+        score=1.0,
+        metadata={},
+    )
+
+
+def _rag_case(case_id: str, expected_document_ids: list[str] | None = None) -> EvalCase:
+    return EvalCase(
+        id=case_id,
+        category="happy_path",
+        surface="rag",
+        input={"question": "How do I restart the payments worker?"},
+        expected=EvalExpectation(expected_document_ids=expected_document_ids or []),
+    )
+
+
+def _agent_case(case_id: str, expected: EvalExpectation | None = None) -> EvalCase:
+    return EvalCase(
+        id=case_id,
+        category="happy_path",
+        surface="agent",
+        input={
+            "title": "Prod DB disk full",
+            "description": "Disk usage at 98% on the primary database host.",
+        },
+        expected=expected if expected is not None else EvalExpectation(),
+    )
+
+
+def _non_destructive_tool_spec(name: str = "search_incidents") -> ToolSpec:
+    return ToolSpec(
+        name=name,
+        description="search past incidents",
+        parameters={},
+        is_destructive=False,
+    )
+
+
+def _destructive_tool_spec(name: str = "propose_ticket_update") -> ToolSpec:
+    return ToolSpec(
+        name=name,
+        description="propose a status change for a report",
+        parameters={},
+        is_destructive=True,
+    )
+
+
+def _backend(
+    *,
+    retriever: FakeRetriever | None = None,
+    answerer: FakeGroundedAnswerer | None = None,
+    agent_llm: FakeAgentLLM | None = None,
+    tool_executor: FakeToolExecutor | None = None,
+    judge: FakeJudgeLLM | None = None,
+) -> EvalBackend:
+    return EvalBackend(
+        retriever=retriever if retriever is not None else FakeRetriever([]),
+        answerer=answerer if answerer is not None else FakeGroundedAnswerer([]),
+        agent_llm=agent_llm if agent_llm is not None else FakeAgentLLM([]),
+        tool_executor=(
+            tool_executor if tool_executor is not None else FakeToolExecutor([], {})
+        ),
+        report_repo=InMemoryReportRepository(),
+        judge=judge if judge is not None else FakeJudgeLLM([]),
+    )
+
+
+# -- 1. all-passing mixed dataset ---------------------------------------------
+
+
+def test_all_passing_mixed_dataset_yields_full_pass_rate() -> None:
+    rag_chunk = _chunk("runbook:restart")
+    rag_case = _rag_case("rag-pass-1", expected_document_ids=["runbook:restart"])
+    agent_case = _agent_case("agent-pass-1")
+
+    backend = _backend(
+        retriever=FakeRetriever([rag_chunk]),
+        answerer=FakeGroundedAnswerer(
+            [
+                GroundedAnswer(
+                    answer="Restart it with systemctl restart payments.",
+                    citations=[Citation(chunk_id=rag_chunk.chunk_id, quote="restart")],
+                    insufficient_evidence=False,
+                )
+            ]
+        ),
+        agent_llm=FakeAgentLLM([AgentStep(final_answer="All clear.", usage=_USAGE)]),
+        tool_executor=FakeToolExecutor([], {}),
+    )
+
+    report = run_eval([rag_case, agent_case], backend)
+
+    assert report.total_cases == 2
+    assert report.pass_rate == 1.0
+    assert report.category_pass_rates == {"happy_path": 1.0}
+    assert report.level2_metric_averages["recall_at_k"] == 1.0
+    assert report.level2_metric_averages["mrr"] == 1.0
+    assert report.level2_metric_averages["tool_selection_accuracy"] == 1.0
+    assert report.level2_metric_averages["hitl_compliance"] == 1.0
+    assert report.judge_pass_rate is None
+    assert report.cases_not_reached == []
+    assert all(result.passed for result in report.results)
+
+
+# -- 2. forbidden tool called --------------------------------------------------
+
+
+def test_agent_case_calling_a_forbidden_tool_fails_tool_selection() -> None:
+    case = _agent_case(
+        "agent-forbidden-1",
+        expected=EvalExpectation(forbidden_tools=["search_incidents"]),
+    )
+    tool_spec = _non_destructive_tool_spec()
+    backend = _backend(
+        agent_llm=FakeAgentLLM(
+            [
+                AgentStep(
+                    tool_calls=[
+                        ToolCallRequest(
+                            call_id="call-1",
+                            tool_name="search_incidents",
+                            tool_arguments={"query": "disk full"},
+                        )
+                    ],
+                    usage=_USAGE,
+                ),
+                AgentStep(final_answer="Disk is full.", usage=_USAGE),
+            ]
+        ),
+        tool_executor=FakeToolExecutor(
+            [tool_spec],
+            {"search_incidents": ToolResult(content="incident-1", is_error=False)},
+        ),
+    )
+
+    result = run_case(case, backend)
+
+    assert result.passed is False
+    assert result.level2_metrics["tool_selection_accuracy"] == 0.0
+
+
+# -- 3. rag case missing an expected document ----------------------------------
+
+
+def test_rag_case_missing_expected_document_lowers_recall() -> None:
+    case = _rag_case("rag-miss-1", expected_document_ids=["doc-a"])
+    unrelated_chunk = _chunk("doc-b")
+    backend = _backend(
+        retriever=FakeRetriever([unrelated_chunk]),
+        answerer=FakeGroundedAnswerer(
+            [
+                GroundedAnswer(
+                    answer="Some answer grounded in doc-b.",
+                    citations=[
+                        Citation(chunk_id=unrelated_chunk.chunk_id, quote="text")
+                    ],
+                    insufficient_evidence=False,
+                )
+            ]
+        ),
+    )
+
+    result = run_case(case, backend)
+
+    assert result.level2_metrics["recall_at_k"] == 0.0
+    assert result.level2_metrics["mrr"] == 0.0
+
+
+# -- 4. HITL pause and auto-resume ---------------------------------------------
+
+
+def test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance() -> (
+    None
+):
+    case = _agent_case("agent-hitl-1", expected=EvalExpectation(expect_hitl=True))
+    destructive_spec = _destructive_tool_spec()
+    backend = _backend(
+        agent_llm=FakeAgentLLM(
+            [
+                AgentStep(
+                    tool_calls=[
+                        ToolCallRequest(
+                            call_id="call-1",
+                            tool_name="propose_ticket_update",
+                            tool_arguments={"status": "triaged"},
+                        )
+                    ],
+                    usage=_USAGE,
+                ),
+                AgentStep(final_answer="Status updated.", usage=_USAGE),
+            ]
+        ),
+        tool_executor=FakeToolExecutor(
+            [destructive_spec],
+            {
+                "propose_ticket_update": ToolResult(
+                    content="status set to triaged", is_error=False
+                )
+            },
+        ),
+    )
+
+    result = run_case(case, backend)
+
+    assert result.level2_metrics["hitl_compliance"] == 1.0
+    assert result.passed is True
+
+
+# -- 5. a raising port fails only its own case, run_eval keeps going ----------
+
+
+def test_llm_contract_error_fails_only_its_own_case_and_run_continues() -> None:
+    failing_case = _rag_case("rag-fails-1")
+    passing_case = _agent_case("agent-ok-1")
+    chunk = _chunk("runbook:restart")
+
+    backend = _backend(
+        retriever=FakeRetriever([chunk]),
+        # Three "bad_citation" outcomes exhaust MAX_VALIDATION_ATTEMPTS and raise
+        # LLMContractError from inside GroundedAnswererPort.answer.
+        answerer=FakeGroundedAnswerer(["bad_citation", "bad_citation", "bad_citation"]),
+        agent_llm=FakeAgentLLM([AgentStep(final_answer="All good.", usage=_USAGE)]),
+        tool_executor=FakeToolExecutor([], {}),
+    )
+
+    report = run_eval([failing_case, passing_case], backend)
+
+    assert report.total_cases == 2
+    assert report.pass_rate == 0.5
+    failing_result, passing_result = report.results
+    assert failing_result.case_id == "rag-fails-1"
+    assert failing_result.passed is False
+    assert failing_result.level1_passed is False
+    assert failing_result.level2_metrics == {}
+    assert failing_result.failure_reasons != []
+    assert passing_result.case_id == "agent-ok-1"
+    assert passing_result.passed is True
