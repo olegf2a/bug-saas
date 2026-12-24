@@ -2,29 +2,29 @@
 
 ## 1. Judge port, model, and adapters
 
-- [ ] 1.1 Add `JudgeVerdict` (`src/app/models/judge.py`: `reasoning: str` before
+- [x] 1.1 Add `JudgeVerdict` (`src/app/models/judge.py`: `reasoning: str` before
       `verdict: Literal["PASS", "FAIL"]`) and the `JudgePort` protocol in `src/app/ports.py`
       (mirroring the other `*Port` docstring style: what it does, what it raises and why --
       `LLMContractError`/`LLMTransportError`, same convention as every other LLM port) and verify
       `mypy --strict` passes on both files.
-- [ ] 1.2 Implement `AnthropicJudgeLLM` (`src/app/adapters/llm/anthropic_judge.py`), mirroring
+- [x] 1.2 Implement `AnthropicJudgeLLM` (`src/app/adapters/llm/anthropic_judge.py`), mirroring
       `anthropic_classifier.py`'s structured-output + validation-retry + transport-retry
       machinery exactly, returning `JudgeVerdict`, add `tests/test_anthropic_judge.py` (mock the
       SDK client, mirror `tests/test_anthropic_classifier.py`'s test shape) covering a valid
       verdict parsing, malformed structured output retrying then raising `LLMContractError`, and
       transport failure retrying then raising `LLMTransportError`, and verify
       `pytest tests/test_anthropic_judge.py` passes.
-- [ ] 1.3 Implement `OllamaJudgeLLM` (`src/app/adapters/llm/ollama_judge.py`), mirroring
+- [x] 1.3 Implement `OllamaJudgeLLM` (`src/app/adapters/llm/ollama_judge.py`), mirroring
       `ollama_classifier.py`, add `tests/test_ollama_judge.py` with the same coverage as 1.2,
       mirroring `tests/test_ollama_classifier.py`, and verify `pytest tests/test_ollama_judge.py`
       passes.
-- [ ] 1.4 Add `eval_judge_provider`/`eval_judge_model` settings fields to
+- [x] 1.4 Add `eval_judge_provider`/`eval_judge_model` settings fields to
       `src/app/core/config.py`, reading `EVAL_JUDGE_PROVIDER`/`EVAL_JUDGE_MODEL`, defaulting to
       `settings.llm_provider`/`settings.llm_model` but independently overridable, add both to
       `.env.example` with a comment explaining the default-to-`LLM_PROVIDER` behavior, add a case
       to `tests/test_config.py` proving both the default-follows-`LLM_PROVIDER` behavior and the
       independent-override behavior, and verify `pytest tests/test_config.py` passes.
-- [ ] 1.5 Add `FakeJudgeLLM` to `tests/fakes.py`, scriptable the same way
+- [x] 1.5 Add `FakeJudgeLLM` to `tests/fakes.py`, scriptable the same way
       `FakeAgentLLM`/`FakeTriageClassifier` already are (a queue of `JudgeVerdict` results to
       return in order), add a case to `tests/test_fakes.py` exercising it the same way other
       fakes are exercised there, and verify `pytest tests/test_fakes.py` passes.
