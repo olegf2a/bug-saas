@@ -107,7 +107,7 @@
 
 ## 5. Runner: live backend
 
-- [ ] 5.1 Add `evals/runner.py --live`'s backend wiring AND the CLI entrypoint itself
+- [x] 5.1 Add `evals/runner.py --live`'s backend wiring AND the CLI entrypoint itself
       (`argparse`, `if __name__ == "__main__":`, since none exists yet -- tasks 4.2/4.3
       deliberately built `compare_reports`/`run_eval_capped` as pure functions first,
       deferring `--live`/`--compare`/`--max-cases`/`--max-cost-usd` flag wiring to this task
