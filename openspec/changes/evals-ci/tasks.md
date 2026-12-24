@@ -31,7 +31,7 @@
 
 ## 2. Eval harness data model and seeding
 
-- [ ] 2.1 Create `evals/__init__.py` (empty) and `evals/schema.py`
+- [x] 2.1 Create `evals/__init__.py` (empty) and `evals/schema.py`
       (`EvalCase`/`EvalExpectation`/`EvalResult`/`EvalReport` Pydantic v2 models per design.md's
       Decision 2 -- harness-local, not `src/app/models/` -- and spec.md's "Case declares
       identifier, target capability, input, and expected outcome" requirement; category must be
@@ -39,7 +39,7 @@
       `tests/test_eval_datasets.py` covering a valid case dict parsing, a case with an invalid
       category being rejected, and a case missing a required field being rejected, and verify
       `pytest tests/test_eval_datasets.py` passes.
-- [ ] 2.2 Create `evals/seed.py`, an idempotent helper that builds a `BugReportCreate` from an
+- [x] 2.2 Create `evals/seed.py`, an idempotent helper that builds a `BugReportCreate` from an
       agent-surface `EvalCase`'s input and calls a `ReportRepository`'s
       `add(..., source="eval", external_id=f"eval-{case.id}")`, add `tests/test_eval_seed.py`
       using the existing `InMemoryReportRepository` fake (no real Postgres needed) proving
