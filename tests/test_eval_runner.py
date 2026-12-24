@@ -12,8 +12,8 @@ from app.models.agent import (
     ToolSpec,
 )
 from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk
-from evals.runner import EvalBackend, run_case, run_eval
-from evals.schema import EvalCase, EvalExpectation
+from evals.runner import EvalBackend, compare_reports, run_case, run_eval
+from evals.schema import EvalCase, EvalExpectation, EvalReport, EvalResult
 from tests.fakes import (
     FakeAgentLLM,
     FakeGroundedAnswerer,
@@ -268,3 +268,136 @@ def test_llm_contract_error_fails_only_its_own_case_and_run_continues() -> None:
     assert failing_result.failure_reasons != []
     assert passing_result.case_id == "agent-ok-1"
     assert passing_result.passed is True
+
+
+# -- compare_reports -----------------------------------------------------------
+
+
+def _result(
+    case_id: str,
+    *,
+    passed: bool = True,
+    level1_passed: bool = True,
+    level2_metrics: dict[str, float] | None = None,
+) -> EvalResult:
+    return EvalResult(
+        case_id=case_id,
+        passed=passed,
+        level1_passed=level1_passed,
+        level2_metrics=level2_metrics or {},
+        level3_verdict=None,
+        failure_reasons=[],
+    )
+
+
+def _report(
+    results: list[EvalResult],
+    *,
+    level2_metric_averages: dict[str, float] | None = None,
+    judge_pass_rate: float | None = None,
+) -> EvalReport:
+    return EvalReport(
+        total_cases=len(results),
+        pass_rate=1.0,
+        category_pass_rates={},
+        level2_metric_averages=level2_metric_averages or {},
+        judge_pass_rate=judge_pass_rate,
+        results=results,
+        cases_not_reached=[],
+    )
+
+
+def test_compare_reports_flags_a_level1_passed_regression_on_a_matched_case() -> None:
+    baseline = _report([_result("case-1", level1_passed=True)])
+    candidate = _report([_result("case-1", passed=False, level1_passed=False)])
+
+    comparison = compare_reports(baseline, candidate)
+
+    assert comparison.has_regression is True
+    assert any(
+        regression.metric == "level1_passed[case-1]"
+        for regression in comparison.regressions
+    )
+
+
+def test_compare_reports_with_identical_results_has_no_regression() -> None:
+    baseline = _report(
+        [_result("case-1"), _result("case-2")],
+        level2_metric_averages={"recall_at_k": 0.9, "mrr": 0.8},
+        judge_pass_rate=1.0,
+    )
+    candidate = _report(
+        [_result("case-1"), _result("case-2")],
+        level2_metric_averages={"recall_at_k": 0.9, "mrr": 0.8},
+        judge_pass_rate=1.0,
+    )
+
+    comparison = compare_reports(baseline, candidate)
+
+    assert comparison.has_regression is False
+    assert comparison.regressions == []
+
+
+def test_compare_reports_continuous_metric_drop_within_tolerance_is_not_a_regression() -> (
+    None
+):
+    baseline = _report(
+        [_result("case-1")], level2_metric_averages={"recall_at_k": 0.90}
+    )
+    candidate = _report(
+        [_result("case-1")], level2_metric_averages={"recall_at_k": 0.86}
+    )
+
+    comparison = compare_reports(baseline, candidate, tolerance=0.05)
+
+    assert comparison.has_regression is False
+    assert comparison.regressions == []
+
+
+def test_compare_reports_continuous_metric_drop_beyond_tolerance_is_a_regression() -> (
+    None
+):
+    baseline = _report(
+        [_result("case-1")], level2_metric_averages={"recall_at_k": 0.90}
+    )
+    candidate = _report(
+        [_result("case-1")], level2_metric_averages={"recall_at_k": 0.80}
+    )
+
+    comparison = compare_reports(baseline, candidate, tolerance=0.05)
+
+    assert comparison.has_regression is True
+    assert len(comparison.regressions) == 1
+    regression = comparison.regressions[0]
+    assert regression.metric == "recall_at_k"
+    assert regression.baseline_value == 0.90
+    assert regression.candidate_value == 0.80
+
+
+def test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tolerance() -> (
+    None
+):
+    baseline = _report(
+        [
+            _result(
+                "case-1",
+                level2_metrics={"tool_selection_accuracy": 1.0, "hitl_compliance": 1.0},
+            )
+        ]
+    )
+    candidate = _report(
+        [
+            _result(
+                "case-1",
+                passed=False,
+                level2_metrics={"tool_selection_accuracy": 0.0, "hitl_compliance": 0.0},
+            )
+        ]
+    )
+
+    comparison = compare_reports(baseline, candidate)
+
+    assert comparison.has_regression is True
+    metrics = {regression.metric for regression in comparison.regressions}
+    assert "tool_selection_accuracy[case-1]" in metrics
+    assert "hitl_compliance[case-1]" in metrics

@@ -30,6 +30,10 @@ from evals import seed
 from evals.graders import CheckResult, code_based, domain, judge
 from evals.schema import EvalCase, EvalReport, EvalResult
 
+_DEFAULT_TOLERANCE = 0.05
+_ZERO_TOLERANCE_LEVEL2_METRICS = ("tool_selection_accuracy", "hitl_compliance")
+_TOLERANCE_BANDED_AGGREGATE_METRICS = ("recall_at_k", "mrr")
+
 
 @dataclass
 class EvalBackend:
@@ -317,3 +321,148 @@ def run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport:
         results=results,
         cases_not_reached=[],
     )
+
+
+@dataclass(frozen=True)
+class MetricRegression:
+    """One metric that regressed between a baseline and a candidate `EvalReport`."""
+
+    metric: str
+    baseline_value: float
+    candidate_value: float
+    reason: str
+
+
+@dataclass(frozen=True)
+class ComparisonResult:
+    """The outcome of comparing a candidate `EvalReport` against a baseline one."""
+
+    has_regression: bool
+    regressions: list[MetricRegression]
+
+
+def _zero_tolerance_case_regressions(
+    baseline: EvalReport, candidate: EvalReport
+) -> list[MetricRegression]:
+    """Per-case, zero-tolerance regressions (design.md Decision 7 / spec.md's
+    "Comparing against a baseline flags zero-tolerance regressions"): `level1_passed`
+    and the two boolean-encoded-as-0.0/1.0 `level2_metrics` keys
+    (`tool_selection_accuracy`, `hitl_compliance`), matched by `case_id` between the
+    two reports. A `case_id` present on only one side has nothing to compare and is
+    skipped.
+    """
+    candidate_by_id = {result.case_id: result for result in candidate.results}
+    regressions: list[MetricRegression] = []
+
+    for baseline_result in baseline.results:
+        candidate_result = candidate_by_id.get(baseline_result.case_id)
+        if candidate_result is None:
+            continue
+
+        if baseline_result.level1_passed and not candidate_result.level1_passed:
+            regressions.append(
+                MetricRegression(
+                    metric=f"level1_passed[{baseline_result.case_id}]",
+                    baseline_value=1.0,
+                    candidate_value=0.0,
+                    reason=(
+                        f"level1_passed regressed for case {baseline_result.case_id!r}: "
+                        "passing in baseline, not passing in candidate"
+                    ),
+                )
+            )
+
+        for metric_name in _ZERO_TOLERANCE_LEVEL2_METRICS:
+            baseline_value = baseline_result.level2_metrics.get(metric_name)
+            candidate_value = candidate_result.level2_metrics.get(metric_name)
+            if baseline_value is None or candidate_value is None:
+                continue
+            if baseline_value == 1.0 and candidate_value == 0.0:
+                regressions.append(
+                    MetricRegression(
+                        metric=f"{metric_name}[{baseline_result.case_id}]",
+                        baseline_value=1.0,
+                        candidate_value=0.0,
+                        reason=(
+                            f"{metric_name} regressed for case "
+                            f"{baseline_result.case_id!r}: passing in baseline, not "
+                            "passing in candidate"
+                        ),
+                    )
+                )
+
+    return regressions
+
+
+def _tolerance_banded_aggregate_regressions(
+    baseline: EvalReport, candidate: EvalReport, tolerance: float
+) -> list[MetricRegression]:
+    """Aggregate-level, tolerance-banded regressions (spec.md's "Comparing against a
+    baseline flags tolerance-banded numeric regressions"): the continuous metrics
+    `recall_at_k`/`mrr` in `level2_metric_averages`, and `judge_pass_rate`. A drop of
+    more than `tolerance` is a regression; a drop within `tolerance` (inclusive) is
+    not.
+    """
+    regressions: list[MetricRegression] = []
+
+    for metric_name in _TOLERANCE_BANDED_AGGREGATE_METRICS:
+        baseline_value = baseline.level2_metric_averages.get(metric_name)
+        candidate_value = candidate.level2_metric_averages.get(metric_name)
+        if baseline_value is None or candidate_value is None:
+            continue
+        if candidate_value < baseline_value - tolerance:
+            regressions.append(
+                MetricRegression(
+                    metric=metric_name,
+                    baseline_value=baseline_value,
+                    candidate_value=candidate_value,
+                    reason=(
+                        f"dropped by {baseline_value - candidate_value:.3f}, "
+                        f"exceeding tolerance {tolerance}"
+                    ),
+                )
+            )
+
+    if baseline.judge_pass_rate is not None and candidate.judge_pass_rate is not None:
+        baseline_judge_pass_rate = baseline.judge_pass_rate
+        candidate_judge_pass_rate = candidate.judge_pass_rate
+        if candidate_judge_pass_rate < baseline_judge_pass_rate - tolerance:
+            regressions.append(
+                MetricRegression(
+                    metric="judge_pass_rate",
+                    baseline_value=baseline_judge_pass_rate,
+                    candidate_value=candidate_judge_pass_rate,
+                    reason=(
+                        f"dropped by "
+                        f"{baseline_judge_pass_rate - candidate_judge_pass_rate:.3f}, "
+                        f"exceeding tolerance {tolerance}"
+                    ),
+                )
+            )
+
+    return regressions
+
+
+def compare_reports(
+    baseline: EvalReport, candidate: EvalReport, tolerance: float = _DEFAULT_TOLERANCE
+) -> ComparisonResult:
+    """Compare `candidate` against `baseline`, combining two distinct regression
+    mechanisms per spec.md (design.md Decision 7):
+
+    1. Zero-tolerance, per-case: `level1_passed` and the boolean-encoded-as-0.0/1.0
+       `level2_metrics` keys `tool_selection_accuracy`/`hitl_compliance`, matched by
+       `case_id`. Any 1.0-in-baseline/0.0-in-candidate flip is a regression, however
+       small.
+    2. Tolerance-banded, aggregate-level: the continuous `level2_metric_averages`
+       keys `recall_at_k`/`mrr`, and `judge_pass_rate`. A drop of more than
+       `tolerance` is a regression; a drop within `tolerance` is not.
+
+    `has_regression` is `True` iff either mechanism found at least one regression
+    (spec.md's "Comparison signals success when no regression is found" is the
+    empty-`regressions` case).
+    """
+    regressions = _zero_tolerance_case_regressions(
+        baseline, candidate
+    ) + _tolerance_banded_aggregate_regressions(baseline, candidate, tolerance)
+
+    return ComparisonResult(has_regression=bool(regressions), regressions=regressions)
