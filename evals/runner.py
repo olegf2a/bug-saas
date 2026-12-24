@@ -8,14 +8,49 @@ exists and is already tested; this is composition only, per
 `openspec/changes/evals-ci/design.md`.
 """
 
+import argparse
+import json
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, cast
 
+from sqlalchemy.orm import Session
+
+# Composition-root path shim, matching `scripts/index_knowledge.py`'s convention: this module
+# is also invoked directly as `python evals/runner.py` for a live run (not only imported by
+# pytest, which already has `src` on its path via `pyproject.toml`'s `pythonpath` setting). A
+# direct `python evals/runner.py` invocation puts only this file's own directory (`evals/`) on
+# `sys.path`, so both `src/` (for the `app.*` imports below) and the repo root (for this
+# module's own sibling `evals.*` imports, e.g. `from evals import seed`) need to be added
+# explicitly. Safe/idempotent to have even for the pytest-driven import path, which already
+# resolves both.
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
+
+from app.adapters.llm.anthropic_agent import AnthropicAgentLLM
+from app.adapters.llm.anthropic_grounded_answerer import AnthropicGroundedAnswerer
+from app.adapters.llm.anthropic_judge import AnthropicJudgeLLM
+from app.adapters.llm.ollama_agent import OllamaAgentLLM
+from app.adapters.llm.ollama_grounded_answerer import OllamaGroundedAnswerer
+from app.adapters.llm.ollama_judge import OllamaJudgeLLM
+from app.adapters.mcp.client_adapter import McpToolExecutorAdapter
+from app.adapters.pg_repository import PgReportRepository
+from app.adapters.retrieval.embeddings import (
+    OllamaEmbeddingAdapter,
+    OpenAIEmbeddingAdapter,
+)
+from app.adapters.retrieval.pg_hybrid_retriever import PgHybridRetriever
+from app.core.config import Settings, get_settings
+from app.db.session import get_session_factory
 from app.models.agent import StopReason
 from app.models.knowledge import SearchQuery
 from app.ports import (
     AgentLLMPort,
+    EmbeddingPort,
     GroundedAnswererPort,
     JudgePort,
     LLMContractError,
@@ -547,3 +582,259 @@ def compare_reports(
     ) + _tolerance_banded_aggregate_regressions(baseline, candidate, tolerance)
 
     return ComparisonResult(has_regression=bool(regressions), regressions=regressions)
+
+
+def _build_judge(settings: Settings) -> JudgePort:
+    """Pick `AnthropicJudgeLLM`/`OllamaJudgeLLM` by `settings.eval_judge_provider`, mirroring
+    `api/triage.py:get_classifier`'s/`api/agents.py:get_agent_llm`'s composition-root if/else
+    pattern.
+
+    Only the provider choice and `settings.eval_judge_model` are judge-specific
+    (design.md Decision 4 -- the judge can run on a different model than the system under
+    test, avoiding self-enhancement bias): there is no separate `eval_judge_api_key` setting,
+    so the credential/transport knobs (`settings.llm_api_key`, `settings.ollama_base_url`,
+    `settings.llm_timeout_seconds`, `settings.llm_max_output_tokens`) are reused regardless of
+    which provider the judge is pointed at.
+    """
+    if settings.eval_judge_provider == "anthropic":
+        return AnthropicJudgeLLM(
+            api_key=settings.llm_api_key,
+            model=settings.eval_judge_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+    return OllamaJudgeLLM(
+        base_url=settings.ollama_base_url,
+        model=settings.eval_judge_model,
+        timeout_seconds=settings.llm_timeout_seconds,
+        max_output_tokens=settings.llm_max_output_tokens,
+    )
+
+
+def build_live_backend(settings: Settings) -> tuple[EvalBackend, Session]:
+    """Build every port `--live` needs, exactly like the `api/*.py` composition roots build
+    their own request-scoped ports (`api/agents.py:get_agent_llm`/`get_tool_executor`,
+    `api/knowledge.py:get_retriever`/`get_answerer`, `api/bug_reports.py:get_repository`) --
+    same provider if/else, same adapter constructor shapes.
+
+    Unlike those per-HTTP-request functions, every port that needs a `Session` here (the
+    retriever and the report repository) shares exactly ONE session, opened once via
+    `get_session_factory()()`: this is a single-process CLI run, not a server handling
+    concurrent requests, so a seeded agent-surface report and a subsequent RAG-surface
+    retrieval query in the same run can simply share one connection/transaction boundary --
+    simpler than giving each port its own session for no benefit here.
+
+    Returns the backend AND the session, rather than closing the session itself: the caller
+    (`main()`, below) closes it in a `finally` block once the whole run -- every case, not just
+    one -- is done.
+    """
+    session = get_session_factory()()
+
+    embedder: EmbeddingPort
+    if settings.embedding_provider == "ollama":
+        embedder = OllamaEmbeddingAdapter(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_embed_model,
+            dim=settings.embedding_dim,
+            timeout_seconds=settings.llm_timeout_seconds,
+        )
+    else:
+        embedder = OpenAIEmbeddingAdapter(
+            api_key=settings.openai_api_key,
+            model=settings.openai_embed_model,
+            dim=settings.embedding_dim,
+            timeout_seconds=settings.llm_timeout_seconds,
+        )
+    retriever: RetrieverPort = PgHybridRetriever(session, embedder)
+
+    answerer: GroundedAnswererPort
+    agent_llm: AgentLLMPort
+    if settings.llm_provider == "anthropic":
+        answerer = AnthropicGroundedAnswerer(
+            api_key=settings.llm_api_key,
+            model=settings.llm_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+        agent_llm = AnthropicAgentLLM(
+            api_key=settings.llm_api_key,
+            model=settings.llm_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+    else:
+        answerer = OllamaGroundedAnswerer(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+        agent_llm = OllamaAgentLLM(
+            base_url=settings.ollama_base_url,
+            model=settings.ollama_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_output_tokens=settings.llm_max_output_tokens,
+        )
+
+    backend = EvalBackend(
+        retriever=retriever,
+        answerer=answerer,
+        agent_llm=agent_llm,
+        tool_executor=McpToolExecutorAdapter(base_url=settings.mcp_base_url),
+        report_repo=PgReportRepository(session),
+        judge=_build_judge(settings),
+        agent_max_steps=settings.agent_max_steps,
+        agent_max_total_tokens=settings.agent_max_total_tokens,
+    )
+    return backend, session
+
+
+_AGENT_CASE_COST_USD = 0.08
+_RAG_CASE_COST_USD = 0.03
+
+
+def estimate_live_case_cost(case: EvalCase) -> float:
+    """Rough, conservative per-case cost estimate for `--max-cost-usd` budget-capping only --
+    NOT accurate billing. No port in this project returns real per-call cost/token data (the
+    same limitation `run_eval_capped`'s docstring already documents), so this is a flat,
+    surface-based heuristic rather than a computed figure.
+
+    Based on this project's own earlier manual token-volume analysis: an agent-surface case
+    runs a multi-step loop (`AgentRunner`) whose context grows with every step and tool
+    result, so it costs noticeably more per case than a rag-surface case, which is exactly one
+    retrieval call plus one single grounded-answer call. The two flat figures below
+    (`_AGENT_CASE_COST_USD`, `_RAG_CASE_COST_USD`) are deliberately on the high side, so a
+    `--max-cost-usd` budget stops a live run a little early rather than a little late.
+    """
+    return _AGENT_CASE_COST_USD if case.surface == "agent" else _RAG_CASE_COST_USD
+
+
+def _load_dataset(path: Path) -> list[EvalCase]:
+    """Parse `path` (`evals/datasets/golden.jsonl`'s format: one JSON object per
+    non-blank line) into `EvalCase`s. No loader for this exists elsewhere yet
+    (`evals/schema.py` only defines the models, not how a `.jsonl` file is read), so this is
+    the one place that reads the dataset file off disk.
+    """
+    cases: list[EvalCase] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        cases.append(EvalCase.model_validate(json.loads(stripped)))
+    return cases
+
+
+def _print_report_summary(report: EvalReport) -> None:
+    """Human-readable summary of `report`, printed to stdout regardless of
+    `--output`/`--compare` -- every `--live` invocation should show the operator something,
+    even one that also happens to write a file or compare to a baseline.
+    """
+    print(f"Total cases: {report.total_cases}")
+    print(f"Pass rate: {report.pass_rate:.1%}")
+    print("Category pass rates:")
+    for category, rate in sorted(report.category_pass_rates.items()):
+        print(f"  {category}: {rate:.1%}")
+    if report.level2_metric_averages:
+        print("Level 2 metric averages:")
+        for metric, value in sorted(report.level2_metric_averages.items()):
+            print(f"  {metric}: {value:.3f}")
+    if report.judge_pass_rate is not None:
+        print(f"Judge pass rate: {report.judge_pass_rate:.1%}")
+    print(f"Cases not reached: {len(report.cases_not_reached)}")
+    if report.cases_not_reached:
+        print(f"  {', '.join(report.cases_not_reached)}")
+
+
+def _print_regressions(comparison: ComparisonResult) -> None:
+    if not comparison.regressions:
+        print("No regressions found.")
+        return
+    print(f"{len(comparison.regressions)} regression(s) found:")
+    for regression in comparison.regressions:
+        print(
+            f"  {regression.metric}: {regression.baseline_value} -> "
+            f"{regression.candidate_value} ({regression.reason})"
+        )
+
+
+def main() -> int:
+    """CLI entrypoint: `python evals/runner.py [--live] [--dataset PATH] [--max-cases N]
+    [--max-cost-usd F] [--compare PATH] [--output PATH]`.
+
+    Without `--live` this is a safe no-op (prints a message and exits 0) -- a bare
+    `python evals/runner.py` invocation must never accidentally spend real money against a
+    live Anthropic/Ollama/MCP/Postgres backend. A real function (not inline logic under
+    `if __name__ == "__main__":`) so it stays directly testable without subprocessing.
+    """
+    parser = argparse.ArgumentParser(description="Run the evals/ harness.")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Run against real infrastructure (costs real money). Without this flag, "
+        "the command is a safe no-op.",
+    )
+    parser.add_argument(
+        "--dataset",
+        type=Path,
+        default=Path("evals/datasets/golden.jsonl"),
+        help="Path to a JSONL dataset file (default: evals/datasets/golden.jsonl).",
+    )
+    parser.add_argument("--max-cases", type=int, default=None)
+    parser.add_argument("--max-cost-usd", type=float, default=None)
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        default=None,
+        help="Path to a baseline EvalReport JSON file to compare the run against.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Path to write the resulting EvalReport as JSON.",
+    )
+    args = parser.parse_args()
+
+    if not args.live:
+        print(
+            "Pass --live to run against real infrastructure (this costs real money); "
+            "exiting without running anything."
+        )
+        return 0
+
+    cases = _load_dataset(args.dataset)
+    settings = get_settings()
+    backend, session = build_live_backend(settings)
+    try:
+        report = run_eval_capped(
+            cases,
+            backend,
+            max_cases=args.max_cases,
+            max_cost_usd=args.max_cost_usd,
+            estimate_case_cost=(
+                estimate_live_case_cost if args.max_cost_usd is not None else None
+            ),
+        )
+    finally:
+        session.close()
+
+    _print_report_summary(report)
+
+    if args.output is not None:
+        args.output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+
+    exit_code = 0
+    if args.compare is not None:
+        baseline = EvalReport.model_validate_json(
+            args.compare.read_text(encoding="utf-8")
+        )
+        comparison = compare_reports(baseline, report)
+        _print_regressions(comparison)
+        if comparison.has_regression:
+            exit_code = 1
+
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
