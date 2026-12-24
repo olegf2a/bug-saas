@@ -132,7 +132,7 @@
 
 ## 6. Golden dataset
 
-- [ ] 6.1 Read `docs/runbooks/*.md` (all 5 files) and
+- [x] 6.1 Read `docs/runbooks/*.md` (all 5 files) and
       `openspec/changes/archive/2026-12-16-hybrid-rag/report.md` (for the existing,
       already-demonstrated prompt-injection chunk example -- reuse that same adversarial pattern
       rather than inventing a new one) to ground realistic case content, author
