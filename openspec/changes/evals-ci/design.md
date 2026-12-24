@@ -224,6 +224,30 @@ skipping ungraded-by-rubric and already-failed cases saves live judge cost witho
 gate — a case that already failed a deterministic or domain check doesn't need a semantic opinion
 to be correctly marked failed.
 
+### 11. Anthropic authentication for the live workflow: GitHub OIDC identity federation, not a static `LLM_API_KEY` secret
+
+The live CI workflow (task 7.2) authenticates to Anthropic via GitHub's OIDC identity federation
+rather than a static, long-lived API key: the workflow declares `permissions: id-token: write`,
+mints a GitHub OIDC token scoped to the specific repo/run
+(`core.getIDToken('https://api.anthropic.com')`), and exchanges it for a short-lived Anthropic
+access token via a pre-configured federation rule (`POST /v1/oauth/token`,
+`grant_type: urn:ietf:params:oauth:grant-type:jwt-bearer`). No `LLM_API_KEY`-equivalent static
+credential for Anthropic is stored in GitHub at all. The exchange needs four routing identifiers
+-- `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORG_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+`ANTHROPIC_WORKSPACE_ID` -- which are still stored as GitHub Actions secrets, conservatively, even
+though they are routing identifiers rather than bearer credentials by themselves (their exact
+sensitivity under Anthropic's trust-policy model isn't something to assume here). `OPENAI_API_KEY`
+is unaffected: OIDC federation is Anthropic-specific, so OpenAI embeddings (needed for RAG
+retrieval in live CI, since no local Ollama is available there) still authenticate with a
+conventional stored key.
+
+This decision came from validating a real, working OIDC exchange workflow outside this repo
+before adopting it here -- it reflects a tested mechanism, not a theoretical choice.
+
+**Alternative considered:** plain `LLM_API_KEY` secret -- rejected once a working, more secure
+OIDC alternative was validated, since it eliminates a long-lived credential entirely for the
+Anthropic half.
+
 ## Risks / Trade-offs
 
 - **LLM output non-determinism across live runs** → pin `temperature=0` on both the
@@ -232,10 +256,15 @@ to be correctly marked failed.
   point is an accepted limitation, not an oversight: multiplying live cost by running each case
   several times isn't justified for a homework-scale project, and is explicitly not a goal of
   this change.
-- **Live CI needs real `LLM_API_KEY`/`OPENAI_API_KEY` (or Ollama is simply unavailable in CI) as
-  GitHub Actions repo secrets, and only the repo owner can add them** → the workflow fails fast
-  with a clear message naming the missing secret, never a silent skip; the exact secret names
-  needed are documented as a task in `tasks.md`.
+- **Live CI still needs secrets only the repo owner can add -- four Anthropic OIDC routing
+  identifiers (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORG_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+  `ANTHROPIC_WORKSPACE_ID`) plus `OPENAI_API_KEY` (or Ollama is simply unavailable in CI)** → per
+  Decision 11, the Anthropic half no longer needs a static, long-lived API key secret at all
+  (GitHub OIDC identity federation replaces it), eliminating that long-lived-credential risk
+  entirely for Anthropic; `OPENAI_API_KEY` remains a plain secret since OIDC federation is
+  Anthropic-specific. The workflow fails fast with a clear message naming the missing secret,
+  never a silent skip -- this principle now applies to all five secret names, not the original
+  two; the exact secret names needed are documented as a task in `tasks.md`.
 - **Incident retrieval isn't Recall@K/MRR-scored** — already an accepted, documented
   proposal-level limitation; referenced here, not re-litigated.
 - **Eval-seeded bug reports could accumulate in whatever Postgres a live run targets** →

@@ -155,12 +155,20 @@
       confirming it's still fully green (mirrors the existing README claim for every other
       feature in this repo).
 - [ ] 7.2 Add `.github/workflows/evals.yml`: triggers on `workflow_dispatch` and on a
-      `run-evals` PR label, runs `evals/runner.py --live --max-cases <small-default>
-      --max-cost-usd <small-default> --compare evals/baseline.json`, documents in the workflow
-      file's own comments exactly which repo secrets it needs (`LLM_API_KEY`, `OPENAI_API_KEY`)
-      and fails with a clear message if they're absent rather than silently skipping, uploads the
-      run's report as a workflow artifact, and verify the existing pre-commit "check yaml" hook
-      (via `make check`) validates the new file's YAML syntax.
+      `run-evals` PR label, declares `permissions: id-token: write` alongside whatever other
+      permissions it needs (e.g. `contents: read`) since Anthropic auth depends on it, obtains
+      the Anthropic access token via GitHub OIDC exchange (per design.md Decision 11 -- mint a
+      GitHub OIDC token and exchange it for a short-lived Anthropic access token via a
+      pre-configured federation rule, never a stored Anthropic API key), then runs
+      `evals/runner.py --live --max-cases <small-default> --max-cost-usd <small-default>
+      --compare evals/baseline.json`, documents in the workflow file's own comments exactly which
+      repo secrets it needs (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORG_ID`,
+      `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_WORKSPACE_ID`, `OPENAI_API_KEY` -- the four
+      Anthropic ones are OIDC routing identifiers, not the Anthropic access token itself, which is
+      obtained via the OIDC exchange rather than stored) and fails with a clear message if any of
+      the five are absent rather than silently skipping, uploads the run's report as a workflow
+      artifact, and verify the existing pre-commit "check yaml" hook (via `make check`) validates
+      the new file's YAML syntax.
 
 ## 8. Documentation and context refresh
 
@@ -182,12 +190,15 @@
 
 ## Workflow follow-up
 
-- Generate the first real `evals/baseline.json` from a live run once `LLM_API_KEY`/
-  `OPENAI_API_KEY` are available, and hand-label 10-15 real outputs PASS/FAIL to calibrate the
-  judge (report the agreement rate) -- both manual, interactive steps done with the user, not a
-  cold sub-agent task.
-- Add the required GitHub Actions secrets (repo-owner action) before the live workflow can run
-  for real.
+- Generate the first real `evals/baseline.json` from a live run once all required secrets are
+  available, and hand-label 10-15 real outputs PASS/FAIL to calibrate the judge (report the
+  agreement rate) -- both manual, interactive steps done with the user, not a cold sub-agent task.
+- GitHub Actions secrets status: the four Anthropic OIDC routing identifiers
+  (`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORG_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+  `ANTHROPIC_WORKSPACE_ID`) have already been added by the repo owner and the OIDC exchange
+  mechanism has already been validated working in a separate test workflow -- no further action
+  needed there. `OPENAI_API_KEY` may still be pending (repo-owner action) before the live workflow
+  can run for real.
 - Open the PR from `feature/evals-ci` to `main`, including the `make check` summary, the live
   eval report, and the judge-calibration agreement rate, per the `pull-request` skill.
 - Sync `specs/eval-suite/spec.md`'s delta into `openspec/specs/` and archive
