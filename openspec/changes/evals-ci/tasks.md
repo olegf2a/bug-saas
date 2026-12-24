@@ -74,22 +74,30 @@
 
 ## 4. Runner: offline/fake backend and regression gate
 
-- [ ] 4.1 Create `evals/runner.py`'s fake-backend path: load `evals/datasets/golden.jsonl`, run
+- [x] 4.1 Create `evals/runner.py`'s fake-backend path: load `evals/datasets/golden.jsonl`, run
       Levels 1-3 (graders from Group 3) against injected fakes
       (`FakeRetriever`/`FakeGroundedAnswerer`/`FakeAgentLLM`/`FakeToolExecutor`/`FakeJudgeLLM`,
       each scripted per-case), produce an `EvalReport`, add `tests/test_eval_runner.py` covering
       a dataset of scripted all-passing cases producing `pass_rate == 1.0`, a case scripted to
       call a forbidden tool failing tool-selection, and a case scripted to omit an expected
       `document_id` failing recall, and verify `pytest tests/test_eval_runner.py` passes.
-- [ ] 4.2 Add `evals/runner.py`'s `--compare baseline.json` mode: zero-tolerance regression on
+- [x] 4.2 Add `evals/runner.py`'s `--compare baseline.json` mode (implemented as the pure,
+      directly-tested `compare_reports(baseline, candidate, tolerance)` function --
+      argparse/CLI flag wiring is deferred to task 5.1, once a live backend exists to run
+      against): zero-tolerance regression on
       any Level-1/tool-selection/HITL check that regressed from passing, tolerance-banded
-      (default 0.05) on numeric metrics, exit code 0/non-zero per design.md Decision 7, extend
+      (default 0.05) on numeric metrics, `ComparisonResult.has_regression` (0/non-zero exit
+      code is the CLI's job once 5.1 wires it up) per design.md Decision 7, extend
       `tests/test_eval_runner.py` covering a deliberately regressed candidate (vs. a fixed
       baseline fixture) returning a non-zero exit code and naming the regressed metric, a
       non-regressed candidate returning 0, and a metric that dropped but stayed within tolerance
       not triggering a regression, and verify `pytest tests/test_eval_runner.py` passes (this is
       the homework brief's explicit "Regression Gate" test requirement).
-- [ ] 4.3 Add `evals/runner.py`'s `--max-cases`/`--max-cost-usd` budget capping (design.md
+- [x] 4.3 Add `evals/runner.py`'s `--max-cases`/`--max-cost-usd` budget capping (implemented
+      as `run_eval_capped(..., max_cases, max_cost_usd, estimate_case_cost)` -- argparse/CLI
+      flag wiring deferred to task 5.1, same as 4.2; no port returns a per-call cost/token
+      figure today, so the cost estimator is caller-injected, a real one supplied once the
+      live backend exists) (design.md
       Decision 6 -- mirrors `agent_runner.py`'s graceful-degradation philosophy: stop before
       exceeding, report which cases were not reached, never crash), extend
       `tests/test_eval_runner.py` covering a run capped at N cases stopping after N and reporting
@@ -99,7 +107,12 @@
 
 ## 5. Runner: live backend
 
-- [ ] 5.1 Add `evals/runner.py --live`'s backend wiring: real
+- [ ] 5.1 Add `evals/runner.py --live`'s backend wiring AND the CLI entrypoint itself
+      (`argparse`, `if __name__ == "__main__":`, since none exists yet -- tasks 4.2/4.3
+      deliberately built `compare_reports`/`run_eval_capped` as pure functions first,
+      deferring `--live`/`--compare`/`--max-cases`/`--max-cost-usd` flag wiring to this task
+      once a real backend exists to run against; the CLI maps a regression to a non-zero
+      process exit code via `ComparisonResult.has_regression`): real
       `RetrieverPort`/`GroundedAnswererPort` for RAG-surface cases, real `AgentRunner` +
       `McpToolExecutorAdapter` for agent-surface cases (calling `evals/seed.py` from task 2.2
       first), real `JudgePort` adapter selected via
