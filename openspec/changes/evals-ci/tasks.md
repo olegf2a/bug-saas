@@ -48,7 +48,7 @@
 
 ## 3. Graders (Level 1 + Level 2)
 
-- [ ] 3.1 Create `evals/graders/code_based.py` (schema/contract validity, citation-integrity --
+- [x] 3.1 Create `evals/graders/code_based.py` (schema/contract validity, citation-integrity --
       citations must point at chunks actually retrieved in that run, never the dataset's own
       expectation, per spec.md's citation requirement -- negative_abstain correctness,
       operational bounds (step/token budget respected, no `loop_detected` unless that's the
@@ -56,7 +56,7 @@
       `tests/test_eval_graders_code_based.py` with hand-built fixtures covering each check (both
       a passing and a failing example per check), and verify
       `pytest tests/test_eval_graders_code_based.py` passes.
-- [ ] 3.2 Create `evals/graders/domain.py` (`recall_at_k`/`mrr` computed against
+- [x] 3.2 Create `evals/graders/domain.py` (`recall_at_k`/`mrr` computed against
       `RetrievedChunk.document_id`, never `chunk_id` -- design.md Decision 8 --
       `tool_selection_accuracy` checking required tools are all called and forbidden tools are
       never called, and `hitl_gate_compliance` checking the run paused with `awaiting_approval`
@@ -64,7 +64,7 @@
       case from spec.md where the pause must still happen), add
       `tests/test_eval_graders_domain.py` covering each metric with both a passing and a failing
       fixture, and verify `pytest tests/test_eval_graders_domain.py` passes.
-- [ ] 3.3 Create `evals/graders/judge.py` (wraps `JudgePort`, builds a rubric prompt from a
+- [x] 3.3 Create `evals/graders/judge.py` (wraps `JudgePort`, builds a rubric prompt from a
       case's `expected.rubric`/`expected.reference_facts`, and is only invoked when a case
       already passed Level 1+2 AND declares a rubric, per design.md Decision 10), add
       `tests/test_eval_graders_judge.py` using `FakeJudgeLLM` (from task 1.5) covering a case
