@@ -154,7 +154,7 @@
       shell with every `DATABASE_URL`/`LLM_*`/`OLLAMA_*`/`EVAL_JUDGE_*` variable unset and
       confirming it's still fully green (mirrors the existing README claim for every other
       feature in this repo).
-- [ ] 7.2 Add `.github/workflows/evals.yml`: triggers on `workflow_dispatch` and on a
+- [x] 7.2 Add `.github/workflows/evals.yml`: triggers on `workflow_dispatch` and on a
       `run-evals` PR label, declares `permissions: id-token: write` alongside whatever other
       permissions it needs (e.g. `contents: read`) since Anthropic auth depends on it, obtains
       the Anthropic access token via GitHub OIDC exchange (per design.md Decision 11 -- mint a
