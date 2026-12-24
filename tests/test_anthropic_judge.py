@@ -177,7 +177,9 @@ def test_transport_error_401_fails_immediately_no_retry() -> None:
     mock_client = _patch_client(judge, [auth_error])
 
     with pytest.raises(LLMTransportError):
-        judge.judge(FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS)
+        judge.judge(
+            FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS
+        )
 
     assert mock_client.messages.create.call_count == 1
 
@@ -193,7 +195,9 @@ def test_transport_retries_exhausted_raises_llm_transport_error(
     mock_client = _patch_client(judge, [server_error, server_error, server_error])
 
     with pytest.raises(LLMTransportError):
-        judge.judge(FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS)
+        judge.judge(
+            FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS
+        )
 
     assert mock_client.messages.create.call_count == 3
 
@@ -225,7 +229,9 @@ def test_transport_error_404_fails_immediately_no_retry() -> None:
     mock_client = _patch_client(judge, [not_found_error])
 
     with pytest.raises(LLMTransportError):
-        judge.judge(FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS)
+        judge.judge(
+            FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS
+        )
 
     assert mock_client.messages.create.call_count == 1
 
@@ -237,7 +243,9 @@ def test_transport_error_404_fails_immediately_no_retry() -> None:
 
 def test_validation_retry_recovers_from_truncated_response() -> None:
     judge = _make_judge()
-    truncated = _response(stop_reason="max_tokens", content=[_text_block("{incomplete")])
+    truncated = _response(
+        stop_reason="max_tokens", content=[_text_block("{incomplete")]
+    )
     valid = _final_response(_valid_verdict_payload())
     mock_client = _patch_client(judge, [truncated, valid])
 
@@ -300,7 +308,9 @@ def test_validation_retry_exhausted_raises_llm_contract_error() -> None:
     mock_client = _patch_client(judge, [invalid, invalid, invalid])
 
     with pytest.raises(LLMContractError):
-        judge.judge(FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS)
+        judge.judge(
+            FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS
+        )
 
     assert mock_client.messages.create.call_count == 3
 
@@ -337,7 +347,9 @@ def test_logging_includes_fields_and_excludes_secrets(
     _patch_client(judge, [_final_response(_valid_verdict_payload())])
 
     with caplog.at_level(logging.INFO, logger="app.adapters.llm.anthropic_judge"):
-        judge.judge(FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS)
+        judge.judge(
+            FAKE_RUBRIC, FAKE_INPUT_TEXT, FAKE_OUTPUT_TEXT, FAKE_REFERENCE_FACTS
+        )
 
     full_text = caplog.text
     assert "claude-haiku-4-5" in full_text

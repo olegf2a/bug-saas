@@ -81,7 +81,9 @@ def _escape_tag_boundary(content: str, tag: str) -> str:
     Generalizes `grounded_answerer._escape_chunk_boundary_tags` (see its docstring for the
     full rationale) across the three untrusted tag names this adapter wraps content in.
     """
-    return content.replace(f"</{tag}>", f"&lt;/{tag}&gt;").replace(f"<{tag}", f"&lt;{tag}")
+    return content.replace(f"</{tag}>", f"&lt;/{tag}&gt;").replace(
+        f"<{tag}", f"&lt;{tag}"
+    )
 
 
 def _render_untrusted(content: str, tag: str) -> str:
