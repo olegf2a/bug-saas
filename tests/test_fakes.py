@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 
 from app.models.bug_report import BugReportCreate, Kind, Source, Status
+from app.models.judge import JudgeVerdict
 from app.models.knowledge import (
     ChunkRecord,
     Citation,
@@ -16,6 +17,7 @@ from app.models.knowledge import (
 from app.ports import (
     EmbeddingPort,
     GroundedAnswererPort,
+    JudgePort,
     KnowledgeIndexPort,
     LLMContractError,
     ReportRepository,
@@ -24,6 +26,7 @@ from app.ports import (
 from tests.fakes import (
     FakeEmbeddingAdapter,
     FakeGroundedAnswerer,
+    FakeJudgeLLM,
     FakeRetriever,
     InMemoryKnowledgeIndexRepository,
     InMemoryReportRepository,
@@ -280,3 +283,34 @@ def test_fake_grounded_answerer_empty_chunks_short_circuits_without_consuming_ou
     assert result.insufficient_evidence is True
     assert result.citations == []
     assert answerer.attempts == 0
+
+
+def test_fake_judge_llm_satisfies_the_port() -> None:
+    port: JudgePort = FakeJudgeLLM(
+        outcomes=[JudgeVerdict(reasoning="meets the rubric", verdict="PASS")]
+    )
+    assert port.judge("rubric", "input", "output", ["fact"]).verdict == "PASS"
+
+
+def test_fake_judge_llm_returns_scripted_verdicts_in_order() -> None:
+    first = JudgeVerdict(reasoning="meets the rubric", verdict="PASS")
+    second = JudgeVerdict(reasoning="misses a fact", verdict="FAIL")
+    judge = FakeJudgeLLM(outcomes=[first, second])
+
+    result_1 = judge.judge("rubric", "input", "output", ["fact"])
+    result_2 = judge.judge("rubric", "input", "output", ["fact"])
+
+    assert result_1 == first
+    assert result_2 == second
+    assert judge.calls == [
+        ("rubric", "input", "output", ["fact"]),
+        ("rubric", "input", "output", ["fact"]),
+    ]
+
+
+def test_fake_judge_llm_raises_on_exhausted_outcomes() -> None:
+    judge = FakeJudgeLLM(outcomes=[JudgeVerdict(reasoning="ok", verdict="PASS")])
+    judge.judge("rubric", "input", "output", [])
+
+    with pytest.raises(AssertionError):
+        judge.judge("rubric", "input", "output", [])
