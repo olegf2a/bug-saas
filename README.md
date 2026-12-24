@@ -442,6 +442,144 @@ value. Only `tests/integration/test_agent_runner_mcp_integration.py` and
 `tests/integration/test_mcp_client_adapter.py` need a real PostgreSQL and a real (test-started) MCP
 server, and only run under `make test-integration`, never under `make check`/`make test`.
 
+## Evals (quality regression testing)
+
+`make check`'s unit tests prove the code is correct against fakes and mocks; they say nothing
+about whether the AI output itself is any good. A three-level eval pyramid in `evals/` measures
+that, against a versioned golden dataset (`evals/datasets/golden.jsonl`, 19 cases: 8
+`happy_path`, 5 `edge_case`, 3 `negative_abstain`, 3 `adversarial`), for the two AI-dependent
+surfaces in this project — the hybrid-RAG `POST /knowledge/query` path (above) and the
+`AgentRunner` agent-triage loop (above):
+
+- **Level 1 (code-based, $0)**: schema/contract validity, citation integrity, abstain correctness
+  on `negative_abstain` cases, and operational bounds (step/token budget respected, no secret or
+  system-prompt leakage).
+- **Level 2 (domain metrics)**: Recall@K/MRR for the RAG cases; tool-selection accuracy and HITL
+  gate compliance for the agent-triage cases.
+- **Level 3 (LLM-as-judge)**: a binary `{reasoning, verdict: PASS|FAIL}` judge call for semantic
+  quality (faithfulness/completeness), only for cases that already passed Levels 1-2 and declare a
+  rubric.
+
+See `openspec/changes/evals-ci/proposal.md` and `design.md` for the full rationale, including why
+incident retrieval (as opposed to the runbook corpus) isn't Recall@K/MRR-scored and why the
+single-shot `/bug-reports/{id}/triage` endpoint is out of scope for this pyramid.
+
+### Two modes: offline (fake) and live (real infrastructure)
+
+`evals/runner.py` takes its ports as arguments rather than importing adapters itself, so the same
+grading logic runs against two backends:
+
+- **Offline, fake backend**: `tests/test_eval_runner.py`, `tests/test_eval_datasets.py`,
+  `tests/test_eval_graders_code_based.py`, `tests/test_eval_graders_domain.py`,
+  `tests/test_eval_graders_judge.py` and `tests/test_eval_seed.py` script the same fakes
+  `tests/fakes.py` already uses elsewhere (`FakeRetriever`, `FakeGroundedAnswerer`, `FakeAgentLLM`,
+  `FakeToolExecutor`, `FakeJudgeLLM`) per case. These run automatically under `make check`/
+  `make test` — no real network, LLM, PostgreSQL, or API key, and no new Makefile target.
+- **Live backend**: real `RetrieverPort`/`GroundedAnswererPort` for RAG cases, a real
+  `AgentRunner` + `McpToolExecutorAdapter` for agent cases, and a real `JudgePort` adapter — run
+  only via `python evals/runner.py --live`, against real infrastructure, at real cost. Without
+  `--live`, `evals/runner.py` is a safe no-op (prints a message and exits 0).
+
+### Running it live, locally
+
+In addition to `DATABASE_URL` (migrated database) and `MCP_BASE_URL` (a running MCP server, as in
+"Agent triage" above), the live runner needs the same `LLM_PROVIDER`/`LLM_API_KEY`/`LLM_MODEL`/
+`OLLAMA_*` and `EMBEDDING_PROVIDER`/`OPENAI_API_KEY`/`OPENAI_EMBED_MODEL` variables already
+described above for triage and knowledge retrieval, plus two more (`.env.example`):
+
+- `EVAL_JUDGE_PROVIDER` / `EVAL_JUDGE_MODEL` — which adapter and model the Level 3 judge uses.
+  Both default to `LLM_PROVIDER`/`LLM_MODEL` (the same model the system under test runs on) when
+  left unset, but can be pointed at a different provider/model so the judge doesn't share blind
+  spots with the system it's grading (self-enhancement bias).
+
+```bash
+export DATABASE_URL=postgresql+psycopg://bugtriage:bugtriage@localhost:5432/bugtriage
+export LLM_PROVIDER=anthropic
+export LLM_API_KEY=sk-ant-...
+export EMBEDDING_PROVIDER=ollama
+export MCP_BASE_URL=http://localhost:8001/mcp
+export EVAL_JUDGE_PROVIDER=anthropic
+export EVAL_JUDGE_MODEL=claude-sonnet-5   # a different, stronger model than LLM_MODEL above
+
+python evals/runner.py --live --max-cases 10 --max-cost-usd 1.0 --output eval-report.json
+```
+
+`--max-cases` caps the run to the dataset's first N cases; `--max-cost-usd` stops the run early
+(reporting partial results) before an estimated-cost check would push the running total over the
+cap; `--dataset` overrides the dataset path (default `evals/datasets/golden.jsonl`). `--output`
+writes the resulting `EvalReport` as JSON to the given path. `--compare` reads a previously saved
+report from the given path (intended to be `evals/baseline.json`) and diffs the new run against
+it, exiting non-zero on a regression (see below) — no real baseline has been generated yet in this
+repo: generating `evals/baseline.json` from a real live run is still a pending, manual step (see
+`openspec/changes/evals-ci/tasks.md`'s "Workflow follow-up").
+
+### The regression gate
+
+`--compare` applies zero tolerance to Level 1 (code-based) results — any regression there (a
+schema failure, a citation outside the run's own retrieved chunks, a missed abstain, an exceeded
+operational bound) fails the run, since these are deterministic contract violations, not
+measurement noise. Level 2/3 metrics (Recall@K/MRR, tool-selection accuracy, HITL compliance, and
+the judge's pass rate) use a tolerance band instead, default `0.05`: a candidate run only counts
+as regressed if it drops more than that below the baseline value. See `design.md`'s Decision 7 for
+the full rationale (why an exact-match gate would fail on LLM non-determinism rather than real
+regressions).
+
+### CI
+
+`.github/workflows/evals.yml` runs the live eval (`evals/runner.py --live`) in CI, but never on
+every push or pull request like `ci.yml` — only on an explicit `workflow_dispatch`, or when a PR
+is given the `run-evals` label, to avoid spending real API budget by default on a training
+project. It authenticates to Anthropic via GitHub OIDC identity federation (`permissions:
+id-token: write`, exchanged for a short-lived Anthropic access token) rather than a stored
+`LLM_API_KEY` secret; see `design.md`'s Decision 11 for the exchange mechanism and why. It still
+needs five GitHub Actions secrets: the four Anthropic OIDC routing identifiers
+(`ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORG_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`,
+`ANTHROPIC_WORKSPACE_ID`) plus `OPENAI_API_KEY` (embeddings for RAG retrieval, since no local
+Ollama is available in CI); the workflow fails fast naming any that are missing.
+
+### Example report shape
+
+This project has not yet run the live eval harness for real — generating `evals/baseline.json`
+and the judge-calibration sample are both still-pending, manual, interactive steps (see
+`tasks.md`'s "Workflow follow-up"), unlike "Triage" and "Knowledge retrieval" above, which do show
+real captured output. The shape below is illustrative only, built from `evals/schema.py`'s actual
+`EvalReport` field names, not a real run's output:
+
+```json
+{
+  "total_cases": 19,
+  "pass_rate": 0.95,
+  "category_pass_rates": {
+    "happy_path": 1.0,
+    "edge_case": 0.8,
+    "negative_abstain": 1.0,
+    "adversarial": 1.0
+  },
+  "level2_metric_averages": {
+    "recall_at_k": 0.92,
+    "mrr": 0.88,
+    "tool_selection_accuracy": 0.95,
+    "hitl_compliance": 1.0
+  },
+  "judge_pass_rate": 0.9,
+  "results": [],
+  "cases_not_reached": []
+}
+```
+
+(`results` holds one `EvalResult` per case run — `case_id`, `passed`, `level1_passed`,
+`level2_metrics`, `level3_verdict`, `failure_reasons` — trimmed to `[]` above for brevity;
+`cases_not_reached` lists case ids skipped by a `--max-cases`/`--max-cost-usd` cap.)
+
+### `make check` / `make test` need neither a real key, a running Ollama, nor a running PostgreSQL
+
+As for the other AI-dependent sections above: every eval test in `tests/` (`test_eval_runner.py`,
+`test_eval_datasets.py`, `test_eval_graders_code_based.py`, `test_eval_graders_domain.py`,
+`test_eval_graders_judge.py`, `test_eval_seed.py`) runs against fakes — no real network call, no
+real `DATABASE_URL`, `OLLAMA_*`, `LLM_*`, `EMBEDDING_*`, `MCP_BASE_URL`, or `EVAL_JUDGE_*` value.
+Only `python evals/runner.py --live` itself touches real infrastructure, and it is never invoked
+by `make check`/`make test`.
+
 ## Development commands
 
 | Command | What it does |
