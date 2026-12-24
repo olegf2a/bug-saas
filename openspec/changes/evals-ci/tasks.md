@@ -148,7 +148,7 @@
 
 ## 7. CI
 
-- [ ] 7.1 Confirm the new `tests/test_eval_*.py` files run under the existing `make check`/
+- [x] 7.1 Confirm the new `tests/test_eval_*.py` files run under the existing `make check`/
       `make test` with zero new Makefile target (pytest auto-discovers them) and need no real
       network/LLM/DB/API key, and verify by running `make check PYTHON=.venv/bin/python` from a
       shell with every `DATABASE_URL`/`LLM_*`/`OLLAMA_*`/`EVAL_JUDGE_*` variable unset and
