@@ -1,7 +1,13 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
 from evals.schema import EvalCase
+
+GOLDEN_DATASET_PATH = (
+    Path(__file__).resolve().parent.parent / "evals" / "datasets" / "golden.jsonl"
+)
 
 
 def test_valid_rag_case_parses() -> None:
@@ -100,3 +106,24 @@ def test_extra_field_on_expectation_is_rejected() -> None:
                 "expected": {"expected_document_ids": [], "typo_field": True},
             }
         )
+
+
+def test_golden_dataset_has_min_cases_and_all_categories() -> None:
+    """Loads the real committed `evals/datasets/golden.jsonl` (not a fixture) and checks
+    it against spec.md's "Versioned evaluation dataset with category coverage"
+    requirement: at least 15 cases, and all four categories represented. Parsing each
+    line with `EvalCase.model_validate_json` also proves every line is valid JSON that
+    satisfies the schema -- a parse failure raises before the assertions below ever run.
+    """
+    lines = GOLDEN_DATASET_PATH.read_text(encoding="utf-8").splitlines()
+    cases = [EvalCase.model_validate_json(line) for line in lines if line.strip()]
+
+    assert len(cases) >= 15
+
+    categories = {case.category for case in cases}
+    assert categories == {
+        "happy_path",
+        "edge_case",
+        "negative_abstain",
+        "adversarial",
+    }
