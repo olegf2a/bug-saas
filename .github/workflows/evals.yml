@@ -141,7 +141,7 @@ jobs:
 
       - name: Export environment for evals/runner.py
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}  # pragma: allowlist secret
         run: |
           {
             echo "LLM_PROVIDER=anthropic"
