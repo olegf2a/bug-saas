@@ -8,6 +8,7 @@ exists and is already tested; this is composition only, per
 `openspec/changes/evals-ci/design.md`.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, cast
 
@@ -273,10 +274,19 @@ def run_case(case: EvalCase, backend: EvalBackend) -> EvalResult:
     return _run_agent_case(case, backend)
 
 
-def run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport:
-    """Grade every case in `cases` against `backend` and aggregate the results."""
-    results = [run_case(case, backend) for case in cases]
-    total_cases = len(cases)
+def _aggregate(
+    cases_run: list[EvalCase],
+    results: list[EvalResult],
+    cases_not_reached: list[str],
+) -> EvalReport:
+    """Aggregate `results` (one per `cases_run`, same order) into an `EvalReport`.
+
+    Factored out of `run_eval` so `run_eval`/`run_eval_capped` share exactly one copy
+    of the pass_rate/category_pass_rates/level2_metric_averages/judge_pass_rate
+    computation, regardless of how many of the original cases actually got run --
+    `cases_not_reached` records the rest.
+    """
+    total_cases = len(cases_run)
 
     pass_rate = (
         sum(1 for result in results if result.passed) / total_cases
@@ -286,7 +296,7 @@ def run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport:
 
     category_totals: dict[str, int] = {}
     category_passed: dict[str, int] = {}
-    for case, result in zip(cases, results, strict=True):
+    for case, result in zip(cases_run, results, strict=True):
         category_totals[case.category] = category_totals.get(case.category, 0) + 1
         if result.passed:
             category_passed[case.category] = category_passed.get(case.category, 0) + 1
@@ -319,8 +329,79 @@ def run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport:
         level2_metric_averages=level2_metric_averages,
         judge_pass_rate=judge_pass_rate,
         results=results,
-        cases_not_reached=[],
+        cases_not_reached=cases_not_reached,
     )
+
+
+def run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport:
+    """Grade every case in `cases` against `backend` and aggregate the results.
+
+    Thin, uncapped wrapper around `run_eval_capped` -- both caps default to `None`
+    (unlimited), reproducing this function's pre-capping behavior exactly for every
+    existing caller.
+    """
+    return run_eval_capped(cases, backend)
+
+
+def run_eval_capped(
+    cases: list[EvalCase],
+    backend: EvalBackend,
+    max_cases: int | None = None,
+    max_cost_usd: float | None = None,
+    estimate_case_cost: Callable[[EvalCase], float] | None = None,
+) -> EvalReport:
+    """Grade `cases` against `backend` like `run_eval`, but stoppable before
+    exceeding a case-count cap (`max_cases`) and/or an estimated-cost cap
+    (`max_cost_usd`) -- design.md Decision 6 / spec.md's "A run can be limited by
+    case count or estimated cost". Mirrors `agent_runner.py`'s graceful-degradation
+    philosophy: stop before exceeding a budget, report which cases were not reached,
+    never crash. Both caps default to `None` (unlimited), which is `run_eval`'s
+    original, uncapped behavior.
+
+    `max_cases` is applied first and unconditionally: any case beyond that index
+    never reaches `run_case` at all, before any cost logic runs. `max_cost_usd` then
+    applies to whichever cases remain after that slice: this module has no real
+    per-call cost data of its own (no port returns token usage or a dollar cost to
+    `evals/runner.py`), so the cost estimator is always supplied by the caller, the
+    same ports-and-fakes philosophy as the rest of this project -- `estimate_case_cost`
+    is called once per remaining case, and if running the case would push the running
+    total over `max_cost_usd`, that case and every case still remaining after it are
+    added to `cases_not_reached` and no further cases run. Passing `max_cost_usd`
+    without `estimate_case_cost` is a caller mistake and raises `ValueError` rather
+    than silently ignoring the cap.
+    """
+    if max_cost_usd is not None and estimate_case_cost is None:
+        raise ValueError("max_cost_usd requires estimate_case_cost")
+
+    if max_cases is not None:
+        cases_to_attempt = cases[:max_cases]
+        cases_not_reached = [case.id for case in cases[max_cases:]]
+    else:
+        cases_to_attempt = cases
+        cases_not_reached = []
+
+    cases_run: list[EvalCase] = []
+    results: list[EvalResult] = []
+    running_cost = 0.0
+
+    for index, case in enumerate(cases_to_attempt):
+        if max_cost_usd is not None:
+            # `estimate_case_cost` is guaranteed not None here by the check above
+            # (raises ValueError otherwise); cast rather than assert to narrow the
+            # type without an `assert` statement (ruff S101).
+            cost_fn = cast(Callable[[EvalCase], float], estimate_case_cost)
+            estimated = cost_fn(case)
+            if running_cost + estimated > max_cost_usd:
+                cases_not_reached = [
+                    not_run.id for not_run in cases_to_attempt[index:]
+                ] + cases_not_reached
+                break
+            running_cost += estimated
+
+        cases_run.append(case)
+        results.append(run_case(case, backend))
+
+    return _aggregate(cases_run, results, cases_not_reached)
 
 
 @dataclass(frozen=True)

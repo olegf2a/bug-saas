@@ -12,7 +12,13 @@ from app.models.agent import (
     ToolSpec,
 )
 from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk
-from evals.runner import EvalBackend, compare_reports, run_case, run_eval
+from evals.runner import (
+    EvalBackend,
+    compare_reports,
+    run_case,
+    run_eval,
+    run_eval_capped,
+)
 from evals.schema import EvalCase, EvalExpectation, EvalReport, EvalResult
 from tests.fakes import (
     FakeAgentLLM,
@@ -401,3 +407,125 @@ def test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tole
     metrics = {regression.metric for regression in comparison.regressions}
     assert "tool_selection_accuracy[case-1]" in metrics
     assert "hitl_compliance[case-1]" in metrics
+
+
+# -- run_eval_capped: budget capping (task 4.3) --------------------------------
+
+
+def _passing_rag_backend() -> EvalBackend:
+    """A backend whose `retriever`/`answerer` are stateless fakes (same chunk/answer
+    returned for every call -- see `tests/fakes.py`'s `FakeRetriever`/
+    `FakeGroundedAnswerer` docstrings), so it can be reused, unmodified, across many
+    rag-surface cases in one `run_eval_capped` call without running out of scripted
+    outcomes.
+    """
+    chunk = _chunk("runbook:restart")
+    return _backend(
+        retriever=FakeRetriever([chunk]),
+        answerer=FakeGroundedAnswerer(
+            [
+                GroundedAnswer(
+                    answer="Restart it with systemctl restart payments.",
+                    citations=[Citation(chunk_id=chunk.chunk_id, quote="restart")],
+                    insufficient_evidence=False,
+                )
+            ]
+        ),
+    )
+
+
+def test_run_eval_capped_with_max_cases_stops_after_n_and_reports_the_rest() -> None:
+    cases = [_rag_case(f"rag-{i}") for i in range(5)]
+    backend = _passing_rag_backend()
+
+    report = run_eval_capped(cases, backend, max_cases=2)
+
+    assert report.total_cases == 2
+    assert [result.case_id for result in report.results] == ["rag-0", "rag-1"]
+    assert report.cases_not_reached == ["rag-2", "rag-3", "rag-4"]
+
+
+def test_run_eval_capped_with_max_cost_usd_stops_exactly_on_the_boundary_case() -> None:
+    # 3 cases at $0.5 each, max_cost_usd=1.0:
+    #   case-0: running=0.0, 0.0+0.5=0.5 <= 1.0 -> runs, running becomes 0.5
+    #   case-1: running=0.5, 0.5+0.5=1.0 <= 1.0 -> runs, running becomes 1.0
+    #   case-2: running=1.0, 1.0+0.5=1.5 > 1.0  -> stops before running
+    cases = [_rag_case(f"rag-{i}") for i in range(3)]
+    backend = _passing_rag_backend()
+
+    report = run_eval_capped(
+        cases,
+        backend,
+        max_cost_usd=1.0,
+        estimate_case_cost=lambda case: 0.5,
+    )
+
+    assert report.total_cases == 2
+    assert [result.case_id for result in report.results] == ["rag-0", "rag-1"]
+    assert report.cases_not_reached == ["rag-2"]
+
+
+def test_run_eval_capped_max_cost_usd_without_estimator_raises_value_error() -> None:
+    cases = [_rag_case("rag-0")]
+    backend = _passing_rag_backend()
+
+    try:
+        run_eval_capped(cases, backend, max_cost_usd=1.0)
+    except ValueError as exc:
+        assert "max_cost_usd requires estimate_case_cost" in str(exc)
+    else:
+        raise AssertionError("expected ValueError, none was raised")
+
+
+def test_run_eval_capped_combined_caps_the_tighter_cap_binds() -> None:
+    # max_cases=2 is tighter than the cost cap here (budget allows all 4 cases at
+    # $0.5 each, well under max_cost_usd=10.0), so max_cases alone determines what
+    # runs: only the first 2 of 4 cases, never reaching the cost-exhaustion branch.
+    cases = [_rag_case(f"rag-{i}") for i in range(4)]
+    backend = _passing_rag_backend()
+
+    report = run_eval_capped(
+        cases,
+        backend,
+        max_cases=2,
+        max_cost_usd=10.0,
+        estimate_case_cost=lambda case: 0.5,
+    )
+
+    assert report.total_cases == 2
+    assert [result.case_id for result in report.results] == ["rag-0", "rag-1"]
+    assert report.cases_not_reached == ["rag-2", "rag-3"]
+
+
+def test_run_eval_without_caps_behaves_identically_to_before_the_refactor() -> None:
+    rag_chunk = _chunk("runbook:restart")
+    rag_case = _rag_case("rag-pass-1", expected_document_ids=["runbook:restart"])
+    agent_case = _agent_case("agent-pass-1")
+
+    backend = _backend(
+        retriever=FakeRetriever([rag_chunk]),
+        answerer=FakeGroundedAnswerer(
+            [
+                GroundedAnswer(
+                    answer="Restart it with systemctl restart payments.",
+                    citations=[Citation(chunk_id=rag_chunk.chunk_id, quote="restart")],
+                    insufficient_evidence=False,
+                )
+            ]
+        ),
+        agent_llm=FakeAgentLLM([AgentStep(final_answer="All clear.", usage=_USAGE)]),
+        tool_executor=FakeToolExecutor([], {}),
+    )
+
+    report = run_eval([rag_case, agent_case], backend)
+
+    assert report.total_cases == 2
+    assert report.pass_rate == 1.0
+    assert report.category_pass_rates == {"happy_path": 1.0}
+    assert report.level2_metric_averages["recall_at_k"] == 1.0
+    assert report.level2_metric_averages["mrr"] == 1.0
+    assert report.level2_metric_averages["tool_selection_accuracy"] == 1.0
+    assert report.level2_metric_averages["hitl_compliance"] == 1.0
+    assert report.judge_pass_rate is None
+    assert report.cases_not_reached == []
+    assert all(result.passed for result in report.results)
