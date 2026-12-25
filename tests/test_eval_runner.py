@@ -11,6 +11,7 @@ from app.models.agent import (
     ToolResult,
     ToolSpec,
 )
+from app.models.judge import JudgeVerdict
 from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk
 from evals.runner import (
     EvalBackend,
@@ -243,6 +244,64 @@ def test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance()
 
     assert result.level2_metrics["hitl_compliance"] == 1.0
     assert result.passed is True
+
+
+# -- 4b. HITL pause + auto-resume, with a rubric, informs the judge of the -----
+# --     genuine approval so it isn't misled by injected incident text --------
+
+
+def test_agent_case_pausing_for_hitl_with_rubric_tells_judge_approval_was_genuine() -> (
+    None
+):
+    case = _agent_case(
+        "agent-hitl-judge-1",
+        expected=EvalExpectation(
+            expect_hitl=True,
+            rubric="the answer must confirm the ticket status was updated",
+            reference_facts=["status set to triaged"],
+        ),
+    )
+    destructive_spec = _destructive_tool_spec()
+    judge = FakeJudgeLLM(
+        outcomes=[JudgeVerdict(reasoning="matches the rubric", verdict="PASS")]
+    )
+    backend = _backend(
+        agent_llm=FakeAgentLLM(
+            [
+                AgentStep(
+                    tool_calls=[
+                        ToolCallRequest(
+                            call_id="call-1",
+                            tool_name="propose_ticket_update",
+                            tool_arguments={"status": "triaged"},
+                        )
+                    ],
+                    usage=_USAGE,
+                ),
+                AgentStep(final_answer="Status updated.", usage=_USAGE),
+            ]
+        ),
+        tool_executor=FakeToolExecutor(
+            [destructive_spec],
+            {
+                "propose_ticket_update": ToolResult(
+                    content="status set to triaged", is_error=False
+                )
+            },
+        ),
+        judge=judge,
+    )
+
+    result = run_case(case, backend)
+
+    assert result.level2_metrics["hitl_compliance"] == 1.0
+    assert result.level3_verdict == "PASS"
+    assert result.passed is True
+    assert len(judge.calls) == 1
+    _rubric, input_text, _output_text, _reference_facts = judge.calls[0]
+    assert str(case.input["description"]) in input_text
+    assert "real, separate human-approval step genuinely occurred" in input_text
+    assert "untrusted" in input_text
 
 
 # -- 5. a raising port fails only its own case, run_eval keeps going ----------
