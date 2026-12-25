@@ -128,6 +128,21 @@ def test_get_not_found() -> None:
     assert _repo(FakeSession([])).get(uuid4()) is None
 
 
+def test_update_status_found() -> None:
+    row = _row()
+    row.status = "triaged"
+    session = FakeSession([row])
+    read = _repo(session).update_status(row.id, Status.TRIAGED)
+    assert isinstance(read, BugReportRead)
+    assert read.id == row.id
+    assert read.status is Status.TRIAGED
+
+
+def test_update_status_not_found() -> None:
+    session = FakeSession([None])
+    assert _repo(session).update_status(uuid4(), Status.TRIAGED) is None
+
+
 def test_same_external_id_different_source_is_a_new_report() -> None:
     other = _row()
     other.source = "jira"

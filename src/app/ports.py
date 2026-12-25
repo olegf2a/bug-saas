@@ -2,7 +2,8 @@ from collections.abc import Iterator
 from typing import Protocol
 from uuid import UUID
 
-from app.models.bug_report import BugReportCreate, BugReportRead, Source
+from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
+from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
 from app.models.knowledge import (
     ChunkRecord,
     GroundedAnswer,
@@ -27,6 +28,13 @@ class LLMTransportError(Exception):
     ticket text or a key."""
 
 
+class ToolExecutionTransportError(Exception):
+    """The underlying plumbing a tool call depends on (e.g. the MCP server) is unreachable or
+    failed, as opposed to the model having made a usage mistake (unknown tool, bad arguments) --
+    that case is reported back as a `ToolResult(is_error=True, ...)`, never raised. The message
+    never carries a credential or connection string."""
+
+
 class ReportRepository(Protocol):
     def add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
         """Store a report; return it and whether it was newly created.
@@ -39,6 +47,14 @@ class ReportRepository(Protocol):
 
     def get(self, report_id: UUID) -> BugReportRead | None:
         """Return the report with this id, or None if missing. Raises StorageUnavailable."""
+        ...
+
+    def update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        """Set this report's status; return the updated report, or None if no report with this
+        id exists (a clean not-found signal, mirroring `get`, not a raised exception -- the
+        caller turns a None into its own actionable error). Raises StorageUnavailable when the
+        store fails.
+        """
         ...
 
     def commit(self) -> None:
@@ -139,5 +155,37 @@ class GroundedAnswererPort(Protocol):
         that was actually among `chunks`. Raises LLMContractError if structured-output/
         citation validation is exhausted, and LLMTransportError if the underlying transport
         call fails after exhausting retries.
+        """
+        ...
+
+
+class AgentLLMPort(Protocol):
+    def step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep:
+        """Given the conversation so far and the tools available, return either one or more
+        tool calls to make next or a final answer -- never both, never neither (enforced by
+        `AgentStep` itself) -- plus the token usage this call cost. Unlike `TriageClassifierPort`/
+        `GroundedAnswererPort`, this is a single step of a longer, caller-driven loop: it makes no
+        decision about when to stop, retries, or budgets -- that is `AgentRunner`'s job. Raises
+        LLMTransportError if the underlying transport call fails after exhausting retries.
+        """
+        ...
+
+
+class ToolExecutorPort(Protocol):
+    def list_tools(self) -> list[ToolSpec]:
+        """Return the tools available to a run, each naming whether calling it changes
+        anything outside the conversation (`ToolSpec.is_destructive`) -- what `AgentRunner`'s
+        human-in-the-loop gate reads to decide whether a call needs approval before it runs.
+        Raises ToolExecutionTransportError when the underlying plumbing (e.g. the MCP server)
+        is unreachable.
+        """
+        ...
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        """Execute one tool call. A tool-usage mistake -- an unknown `tool_name`, or
+        `arguments` that do not match that tool's expected shape -- is reported back as
+        `ToolResult(is_error=True, ...)`, never raised, mirroring how `ToolDispatcher.invoke`
+        already reports tool mistakes to triage. Raises ToolExecutionTransportError only when
+        the underlying plumbing itself fails, as opposed to the call being rejected as invalid.
         """
         ...

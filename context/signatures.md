@@ -40,6 +40,27 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias SRC` (L37)
 
+## [`src/app/adapters/llm/anthropic_agent.py`](../src/app/adapters/llm/anthropic_agent.py)
+
+### Classes
+- **`class AnthropicAgentLLM`** (L73)
+  *`AgentLLMPort` backed by the Anthropic Messages API.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L37 | 2 |
+| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L65 | 2 |
+| `AnthropicAgentLLM.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L76 | 1 |
+| `AnthropicAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L89 | 13 |
+| `AnthropicAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L121 | 14 |
+| `AnthropicAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L124 | 6 |
+| `AnthropicAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L143 | 0 |
+| `AnthropicAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L150 | 0 |
+
+### Types & Interfaces
+- `type_alias _T` (L34)
+
 ## [`src/app/adapters/llm/anthropic_classifier.py`](../src/app/adapters/llm/anthropic_classifier.py)
 
 ### Classes
@@ -56,7 +77,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `AnthropicTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L207 | 14 |
 | `AnthropicTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], response: Any) -> Iterator[TriageEvent]` | L210 | 2 |
 | `AnthropicTriageClassifier._normalize_response` | `_normalize_response(self, response: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L235 | 4 |
-| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L248 | 4 |
+| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L248 | 6 |
 | `AnthropicTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L267 | 0 |
 | `AnthropicTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L274 | 0 |
 
@@ -76,7 +97,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `AnthropicGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L74 | 27 |
 | `AnthropicGroundedAnswerer._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L110 | 14 |
 | `AnthropicGroundedAnswerer._normalize_response` | `_normalize_response(self, response: Any, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L113 | 4 |
-| `AnthropicGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L126 | 4 |
+| `AnthropicGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L126 | 6 |
 | `AnthropicGroundedAnswerer._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L145 | 0 |
 | `AnthropicGroundedAnswerer._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L152 | 0 |
 
@@ -97,6 +118,28 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias _INSTRUCTION` (L33)
 
+## [`src/app/adapters/llm/ollama_agent.py`](../src/app/adapters/llm/ollama_agent.py)
+
+### Classes
+- **`class OllamaAgentLLM`** (L78)
+  *`AgentLLMPort` backed by Ollama's OpenAI-compatible chat-completions API.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L42 | 2 |
+| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L67 | 2 |
+| `OllamaAgentLLM.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L81 | 1 |
+| `OllamaAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L94 | 13 |
+| `OllamaAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L128 | 14 |
+| `OllamaAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L134 | 6 |
+| `OllamaAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L150 | 0 |
+| `OllamaAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L157 | 0 |
+
+### Types & Interfaces
+- `type_alias _DUMMY_API_KEY` (L37)
+- `type_alias _T` (L39)
+
 ## [`src/app/adapters/llm/ollama_classifier.py`](../src/app/adapters/llm/ollama_classifier.py)
 
 ### Classes
@@ -113,7 +156,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `OllamaTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L198 | 14 |
 | `OllamaTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], message: Any) -> Iterator[TriageEvent]` | L204 | 2 |
 | `OllamaTriageClassifier._normalize_response` | `_normalize_response(self, choice: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L241 | 4 |
-| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L252 | 4 |
+| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L252 | 6 |
 | `OllamaTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L268 | 0 |
 | `OllamaTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L275 | 0 |
 
@@ -134,7 +177,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `OllamaGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L73 | 27 |
 | `OllamaGroundedAnswerer._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L110 | 14 |
 | `OllamaGroundedAnswerer._normalize_response` | `_normalize_response(self, choice: Any, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L116 | 4 |
-| `OllamaGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L127 | 4 |
+| `OllamaGroundedAnswerer._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L127 | 6 |
 | `OllamaGroundedAnswerer._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L143 | 0 |
 | `OllamaGroundedAnswerer._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L150 | 0 |
 
@@ -153,7 +196,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `coerce_tool_args` | `coerce_tool_args(raw_args: dict[str, Any]) -> dict[str, str \| int]` | L43 | 3 |
 | `summarize` | `summarize(text: str, max_chars: int) -> str` | L50 | 3 |
 | `validate_triage_result` | `validate_triage_result(text: str) -> tuple[StopSignal, TriageResult \| None, str]` | L56 | 2 |
-| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L65 | 5 |
+| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L65 | 7 |
 
 ### Types & Interfaces
 - `type_alias MAX_TOOL_ROUNDS` (L24)
@@ -185,6 +228,51 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias MAX_TOOL_RESULT_CHARS` (L14)
 
+## [`src/app/adapters/mcp/client_adapter.py`](../src/app/adapters/mcp/client_adapter.py)
+
+### Classes
+- **`class McpToolExecutorAdapter`** (L95)
+  *`ToolExecutorPort` backed by a real MCP server over Streamable HTTP.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_tool_to_spec` | `_tool_to_spec(tool: Tool) -> ToolSpec` | L45 | 5 |
+| `_result_text` | `_result_text(result: CallToolResult) -> str` | L57 | 2 |
+| `_is_transport_failure` | `_is_transport_failure(exc: BaseException) -> bool` | L71 | 3 |
+| `_leaf_exception_name` | `_leaf_exception_name(exc: BaseException) -> str` | L86 | 1 |
+| `McpToolExecutorAdapter.__init__` | `__init__(self, base_url: str) -> None` | L98 | 1 |
+| `McpToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L101 | 4 |
+| `McpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L116 | 15 |
+| `McpToolExecutorAdapter._run` | `_run(self, call: Callable[[], Awaitable[_T]]) -> _T` | L138 | 2 |
+
+### Types & Interfaces
+- `type_alias _T` (L36)
+- `type_alias _DEFAULT_DESTRUCTIVE_WHEN_UNANNOTATED` (L42)
+
+## [`src/app/adapters/mcp/server.py`](../src/app/adapters/mcp/server.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_retriever` | `_retriever() -> Iterator[RetrieverPort]` | L56 | 6 |
+| `_report_repository` | `_report_repository() -> Iterator[ReportRepository]` | L85 | 1 |
+| `_truncate_snippet` | `_truncate_snippet(content: str) -> str` | L97 | 1 |
+| `_validate_limit` | `_validate_limit(limit: int) -> None` | L103 | 1 |
+| `_search` | `_search(query: str, limit: int, source_type: Literal['incident', 'runbook']) -> dict[str, object]` | L108 | 2 |
+| `search_incidents` | `search_incidents(query: str, limit: int) -> dict[str, object]` | L149 | 5 |
+| `get_runbook_steps` | `get_runbook_steps(topic: str, limit: int) -> dict[str, object]` | L164 | 1 |
+| `_parse_report_id` | `_parse_report_id(report_id: str) -> uuid.UUID` | L174 | 1 |
+| `propose_ticket_update` | `propose_ticket_update(report_id: str, new_status: str) -> dict[str, object]` | L192 | 4 |
+| `_aggregate_session` | `_aggregate_session() -> Iterator[Session]` | L211 | 1 |
+| `health_summary` | `health_summary() -> dict[str, object]` | L233 | 2 |
+
+### Types & Interfaces
+- `type_alias _MAX_RESULT_ITEMS` (L48)
+- `type_alias _MAX_SNIPPET_CHARS` (L51)
+- `type_alias _TRUNCATION_MARKER` (L52)
+- `type_alias _ALLOWED_NEW_STATUS` (L171)
+
 ## [`src/app/adapters/pg_recent_reports.py`](../src/app/adapters/pg_recent_reports.py)
 
 ### Classes
@@ -207,13 +295,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_guarded` | `_guarded(call: Callable[[], T]) -> T` | L14 | 8 |
-| `_to_read` | `_to_read(row: BugReportRow) -> BugReportRead` | L25 | 4 |
+| `_guarded` | `_guarded(call: Callable[[], T]) -> T` | L14 | 9 |
+| `_to_read` | `_to_read(row: BugReportRow) -> BugReportRead` | L25 | 5 |
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 1 |
-| `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 15 |
+| `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 21 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 47 |
-| `PgReportRepository.commit` | `commit(self) -> None` | L88 | 15 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 57 |
+| `PgReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L88 | 4 |
+| `PgReportRepository._update_status` | `_update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L91 | 1 |
+| `PgReportRepository.commit` | `commit(self) -> None` | L101 | 19 |
 
 ## [`src/app/adapters/retrieval/chunking.py`](../src/app/adapters/retrieval/chunking.py)
 
@@ -272,7 +362,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `PgHybridRetriever.__init__` | `__init__(self, session: Session, embedder: EmbeddingPort) -> None` | L53 | 1 |
-| `PgHybridRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L57 | 14 |
+| `PgHybridRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L57 | 15 |
 | `PgHybridRetriever._retrieve` | `_retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L60 | 1 |
 | `PgHybridRetriever._lexical_candidates` | `_lexical_candidates(self, query_text: str, source_type: str \| None, candidate_pool: int) -> list[str]` | L77 | 1 |
 | `PgHybridRetriever._vector_candidates` | `_vector_candidates(self, query_vector: list[float], source_type: str \| None, candidate_pool: int) -> list[str]` | L95 | 1 |
@@ -306,6 +396,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `fuse` | `fuse(bm25_ids: list[str], vector_ids: list[str], k: int) -> list[str]` | L12 | 6 |
+
+## [`src/app/api/agents.py`](../src/app/api/agents.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `tool_execution_transport_error_handler` | `tool_execution_transport_error_handler(request: Request, exc: Exception) -> JSONResponse` | L40 | 0 |
+| `get_agent_llm` | `get_agent_llm() -> Iterator[AgentLLMPort]` | L66 | 0 |
+| `get_tool_executor` | `get_tool_executor() -> Iterator[ToolExecutorPort]` | L91 | 0 |
+| `get_agent_limits` | `get_agent_limits() -> tuple[int, int]` | L101 | 0 |
+| `_to_response` | `_to_response(state: AgentState) -> AgentRunResponse` | L114 | 2 |
+| `start_agent_triage` | `start_agent_triage(report_id: UUID, repo: Repo, llm: AgentLLM, tools: ToolExecutor, limits: AgentLimits, body: AgentRunRequest) -> AgentRunResponse` | L133 | 0 |
+| `approve_agent_triage` | `approve_agent_triage(report_id: UUID, run_id: UUID, body: ApproveRequest, llm: AgentLLM, tools: ToolExecutor, limits: AgentLimits) -> AgentRunResponse` | L165 | 0 |
+
+### Types & Interfaces
+- `type_alias _RUNS_LOCK` (L63)
 
 ## [`src/app/api/body_limit.py`](../src/app/api/body_limit.py)
 
@@ -380,7 +486,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_settings` | `get_settings() -> Settings` | L37 | 9 |
+| `get_settings` | `get_settings() -> Settings` | L45 | 13 |
 
 ## [`src/app/db/base.py`](../src/app/db/base.py)
 
@@ -433,14 +539,48 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `get_engine` | `get_engine() -> Engine` | L10 | 4 |
-| `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L18 | 4 |
+| `get_session_factory` | `get_session_factory() -> sessionmaker[Session]` | L18 | 7 |
 
 ## [`src/app/main.py`](../src/app/main.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L15 | 1 |
+| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L20 | 1 |
+
+## [`src/app/models/agent.py`](../src/app/models/agent.py)
+
+### Classes
+- **`class StopReason`** (L8)
+- **`class ToolSpec`** (L16)
+  *What a tool looks like to the loop and to the model: its name, its argument*
+- **`class ToolResult`** (L29)
+  *What a tool call returns: already-formatted, already-truncated text, and*
+- **`class AgentStepRecord`** (L40)
+  *One step of a run's history. `tool_name`/`tool_arguments` are None for a*
+- **`class PendingApproval`** (L53)
+  *A destructive call the run has paused on, awaiting human approval.*
+- **`class AgentState`** (L62)
+  *A run's mutable state while the loop is executing.*
+- **`class AgentRunRequest`** (L76)
+  *Body of `POST /bug-reports/{report_id}/agent-triage`.*
+- **`class AgentRunResponse`** (L88)
+  *What both the start and the approve endpoints return: the run's identity,*
+- **`class ApproveRequest`** (L103)
+  *Body of `POST /bug-reports/{report_id}/agent-triage/{run_id}/approve`.*
+- **`class AgentMessage`** (L111)
+  *One message in the conversation an `AgentLLMPort` step is given.*
+- **`class TokenUsage`** (L132)
+  *Token cost of a single `AgentLLMPort.step` call.*
+- **`class ToolCallRequest`** (L141)
+  *One tool call the model asked for in a step. `call_id` lets the matching*
+- **`class AgentStep`** (L154)
+  *What `AgentLLMPort.step` returns: either one or more tool calls to make, or*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `AgentStep._exactly_one_outcome` | `_exactly_one_outcome(self) -> 'AgentStep'` | L166 | 0 |
 
 ## [`src/app/models/bug_report.py`](../src/app/models/bug_report.py)
 
@@ -448,14 +588,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - **`class Kind`** (L7)
 - **`class Source`** (L12)
 - **`class Status`** (L18)
-- **`class BugReportCreate`** (L22)
-- **`class BugReportRead`** (L45)
-- **`class BugReportAccepted`** (L51)
+- **`class BugReportCreate`** (L23)
+- **`class BugReportRead`** (L46)
+- **`class BugReportAccepted`** (L52)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `BugReportCreate._reject_nul` | `_reject_nul(cls, value: str \| None) -> str \| None` | L38 | 0 |
+| `BugReportCreate._reject_nul` | `_reject_nul(cls, value: str \| None) -> str \| None` | L39 | 0 |
 
 ## [`src/app/models/health.py`](../src/app/models/health.py)
 
@@ -499,36 +639,67 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/ports.py`](../src/app/ports.py)
 
 ### Classes
-- **`class StorageUnavailable`** (L15)
+- **`class StorageUnavailable`** (L16)
   *The report store is unreachable or failed; the message never carries report content.*
-- **`class LLMContractError`** (L19)
+- **`class LLMContractError`** (L20)
   *Structured-output/business-invariant validation of the LLM's response failed after*
-- **`class LLMTransportError`** (L24)
+- **`class LLMTransportError`** (L25)
   *The LLM transport call failed: either a non-retryable error (e.g. 401/403), or a*
-- **`class ReportRepository`** (L30)
-- **`class TriageClassifierPort`** (L49)
-- **`class RecentReportsPort`** (L72)
-- **`class RetrieverPort`** (L80)
-- **`class EmbeddingPort`** (L89)
-- **`class KnowledgeIndexPort`** (L104)
-- **`class GroundedAnswererPort`** (L135)
+- **`class ToolExecutionTransportError`** (L31)
+  *The underlying plumbing a tool call depends on (e.g. the MCP server) is unreachable or*
+- **`class ReportRepository`** (L38)
+- **`class TriageClassifierPort`** (L65)
+- **`class RecentReportsPort`** (L88)
+- **`class RetrieverPort`** (L96)
+- **`class EmbeddingPort`** (L105)
+- **`class KnowledgeIndexPort`** (L120)
+- **`class GroundedAnswererPort`** (L151)
+- **`class AgentLLMPort`** (L162)
+- **`class ToolExecutorPort`** (L174)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 15 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L40 | 48 |
-| `ReportRepository.commit` | `commit(self) -> None` | L44 | 15 |
-| `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L50 | 30 |
-| `TriageClassifierPort.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L60 | 14 |
-| `RecentReportsPort.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L73 | 6 |
-| `RetrieverPort.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L81 | 14 |
-| `EmbeddingPort.embed_query` | `embed_query(self, text: str) -> list[float]` | L90 | 13 |
-| `EmbeddingPort.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L96 | 3 |
-| `KnowledgeIndexPort.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L105 | 10 |
-| `KnowledgeIndexPort.replace_document_chunks` | `replace_document_chunks(self, document_id: str, source_type: str, doc_hash: str, chunks: list[ChunkRecord], embedding_model: str) -> None` | L111 | 11 |
-| `KnowledgeIndexPort.delete_documents_not_in` | `delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None` | L127 | 7 |
-| `GroundedAnswererPort.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L136 | 27 |
+| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L39 | 21 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L48 | 58 |
+| `ReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L52 | 4 |
+| `ReportRepository.commit` | `commit(self) -> None` | L60 | 19 |
+| `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L66 | 30 |
+| `TriageClassifierPort.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L76 | 14 |
+| `RecentReportsPort.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L89 | 6 |
+| `RetrieverPort.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L97 | 15 |
+| `EmbeddingPort.embed_query` | `embed_query(self, text: str) -> list[float]` | L106 | 13 |
+| `EmbeddingPort.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L112 | 3 |
+| `KnowledgeIndexPort.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L121 | 10 |
+| `KnowledgeIndexPort.replace_document_chunks` | `replace_document_chunks(self, document_id: str, source_type: str, doc_hash: str, chunks: list[ChunkRecord], embedding_model: str) -> None` | L127 | 11 |
+| `KnowledgeIndexPort.delete_documents_not_in` | `delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None` | L143 | 7 |
+| `GroundedAnswererPort.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L152 | 27 |
+| `AgentLLMPort.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L163 | 13 |
+| `ToolExecutorPort.list_tools` | `list_tools(self) -> list[ToolSpec]` | L175 | 5 |
+| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L184 | 15 |
+
+## [`src/app/services/agent_runner.py`](../src/app/services/agent_runner.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_normalize_args` | `_normalize_args(arguments: dict[str, object]) -> str` | L21 | 1 |
+| `_escape_tool_result_boundary_tags` | `_escape_tool_result_boundary_tags(content: str) -> str` | L42 | 1 |
+| `_untrusted_tool_content` | `_untrusted_tool_content(tool_name: str, content: str) -> str` | L58 | 3 |
+| `_opening_message` | `_opening_message(report_id: UUID) -> AgentMessage` | L79 | 2 |
+| `_rebuild_messages` | `_rebuild_messages(report_id: UUID, steps: list[AgentStepRecord]) -> list[AgentMessage]` | L88 | 1 |
+| `run` | `run(report_id: UUID, llm: AgentLLMPort, tools: ToolExecutorPort, repo: ReportRepository, max_steps: int, max_total_tokens: int) -> AgentState \| None` | L124 | 31 |
+| `resume` | `resume(state: AgentState, approved: bool, llm: AgentLLMPort, tools: ToolExecutorPort, max_steps: int, max_total_tokens: int) -> AgentState` | L151 | 6 |
+| `_run_loop` | `_run_loop(state: AgentState, messages: list[AgentMessage], llm: AgentLLMPort, tools: ToolExecutorPort, tool_specs: list[ToolSpec], max_steps: int, max_total_tokens: int) -> AgentState` | L253 | 2 |
+| `_repeated_too_many_times` | `_repeated_too_many_times(state: AgentState, tool_name: str, arguments: dict[str, object]) -> bool` | L327 | 1 |
+| `_finish_under_exhausted_budget` | `_finish_under_exhausted_budget(state: AgentState, llm: AgentLLMPort, messages: list[AgentMessage]) -> None` | L343 | 1 |
+| `_fallback_summary` | `_fallback_summary(state: AgentState) -> str` | L358 | 1 |
+
+### Types & Interfaces
+- `type_alias _MAX_IDENTICAL_CALL_ATTEMPTS` (L18)
+- `type_alias DEFAULT_MAX_STEPS` (L27)
+- `type_alias DEFAULT_MAX_TOTAL_TOKENS` (L30)
+- `type_alias _TOOL_RESULT_INSTRUCTION` (L33)
 
 ## [`src/app/services/indexing.py`](../src/app/services/indexing.py)
 
@@ -582,58 +753,93 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/fakes.py`](../tests/fakes.py)
 
 ### Classes
-- **`class InMemoryReportRepository`** (L46)
-- **`class FakeTriageClassifier`** (L87)
+- **`class InMemoryReportRepository`** (L47)
+- **`class FakeTriageClassifier`** (L97)
   *`TriageClassifierPort` double scripted by two independent, orthogonal inputs.*
-- **`class InMemoryKnowledgeIndexRepository`** (L182)
+- **`class InMemoryKnowledgeIndexRepository`** (L192)
   *`KnowledgeIndexPort` double over plain dicts: no DB, no transaction, no real failure*
-- **`class FakeEmbeddingAdapter`** (L236)
+- **`class FakeEmbeddingAdapter`** (L246)
   *`EmbeddingPort` double with no network call: a deterministic, content-derived*
-- **`class FakeRetriever`** (L273)
+- **`class FakeRetriever`** (L283)
   *`RetrieverPort` double over a fixed, in-memory list of `RetrievedChunk` fixtures.*
-- **`class FakeGroundedAnswerer`** (L302)
+- **`class FakeGroundedAnswerer`** (L312)
   *`GroundedAnswererPort` double scripted by `outcomes`, consumed in order and capped at*
+- **`class FakeAgentLLM`** (L370)
+  *`AgentLLMPort` double scripted by a fixed sequence of `AgentStep` outcomes, consumed*
+- **`class FakeToolExecutor`** (L392)
+  *`ToolExecutorPort` double over a fixed `ToolSpec` list and a dict of scripted*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L47 | 1 |
-| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 15 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L70 | 47 |
-| `InMemoryReportRepository.commit` | `commit(self) -> None` | L73 | 15 |
-| `InMemoryReportRepository.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L76 | 6 |
-| `FakeTriageClassifier.__init__` | `__init__(self, outcomes: Sequence[TriageResult \| Literal['invalid']], tool_turns: Sequence[ScriptedTurn], recent_reports: RecentReportsPort \| None, owners: dict[Source, str] \| None) -> None` | L108 | 1 |
-| `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L126 | 30 |
-| `FakeTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L136 | 14 |
-| `InMemoryKnowledgeIndexRepository.__init__` | `__init__(self) -> None` | L193 | 1 |
-| `InMemoryKnowledgeIndexRepository.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L199 | 10 |
-| `InMemoryKnowledgeIndexRepository.chunks_for` | `chunks_for(self, document_id: str) -> list[ChunkRecord]` | L202 | 4 |
-| `InMemoryKnowledgeIndexRepository.replace_document_chunks` | `replace_document_chunks(self, document_id: str, source_type: str, doc_hash: str, chunks: list[ChunkRecord], embedding_model: str) -> None` | L208 | 11 |
-| `InMemoryKnowledgeIndexRepository.delete_documents_not_in` | `delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None` | L221 | 7 |
-| `FakeEmbeddingAdapter.__init__` | `__init__(self, dim: int) -> None` | L251 | 1 |
-| `FakeEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L254 | 13 |
-| `FakeEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L257 | 3 |
-| `FakeEmbeddingAdapter._embed` | `_embed(self, text: str) -> list[float]` | L260 | 6 |
-| `FakeRetriever.__init__` | `__init__(self, chunks: Sequence[RetrievedChunk]) -> None` | L287 | 1 |
-| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L291 | 14 |
-| `FakeGroundedAnswerer.__init__` | `__init__(self, outcomes: Sequence[GroundedAnswer \| Literal['bad_citation']]) -> None` | L322 | 1 |
-| `FakeGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L329 | 27 |
+| `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L48 | 1 |
+| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L53 | 21 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L71 | 57 |
+| `InMemoryReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L74 | 4 |
+| `InMemoryReportRepository.commit` | `commit(self) -> None` | L83 | 19 |
+| `InMemoryReportRepository.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L86 | 6 |
+| `FakeTriageClassifier.__init__` | `__init__(self, outcomes: Sequence[TriageResult \| Literal['invalid']], tool_turns: Sequence[ScriptedTurn], recent_reports: RecentReportsPort \| None, owners: dict[Source, str] \| None) -> None` | L118 | 1 |
+| `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L136 | 30 |
+| `FakeTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L146 | 14 |
+| `InMemoryKnowledgeIndexRepository.__init__` | `__init__(self) -> None` | L203 | 1 |
+| `InMemoryKnowledgeIndexRepository.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L209 | 10 |
+| `InMemoryKnowledgeIndexRepository.chunks_for` | `chunks_for(self, document_id: str) -> list[ChunkRecord]` | L212 | 4 |
+| `InMemoryKnowledgeIndexRepository.replace_document_chunks` | `replace_document_chunks(self, document_id: str, source_type: str, doc_hash: str, chunks: list[ChunkRecord], embedding_model: str) -> None` | L218 | 11 |
+| `InMemoryKnowledgeIndexRepository.delete_documents_not_in` | `delete_documents_not_in(self, source_type: str, document_ids: set[str]) -> None` | L231 | 7 |
+| `FakeEmbeddingAdapter.__init__` | `__init__(self, dim: int) -> None` | L261 | 1 |
+| `FakeEmbeddingAdapter.embed_query` | `embed_query(self, text: str) -> list[float]` | L264 | 13 |
+| `FakeEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L267 | 3 |
+| `FakeEmbeddingAdapter._embed` | `_embed(self, text: str) -> list[float]` | L270 | 6 |
+| `FakeRetriever.__init__` | `__init__(self, chunks: Sequence[RetrievedChunk]) -> None` | L297 | 1 |
+| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L301 | 15 |
+| `FakeGroundedAnswerer.__init__` | `__init__(self, outcomes: Sequence[GroundedAnswer \| Literal['bad_citation']]) -> None` | L332 | 1 |
+| `FakeGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L339 | 27 |
+| `FakeAgentLLM.__init__` | `__init__(self, outcomes: Sequence[AgentStep]) -> None` | L381 | 1 |
+| `FakeAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L385 | 13 |
+| `FakeToolExecutor.__init__` | `__init__(self, tools: Sequence[ToolSpec], results: dict[str, ToolResult]) -> None` | L401 | 1 |
+| `FakeToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L408 | 5 |
+| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L411 | 15 |
 
 ### Types & Interfaces
-- `type_alias _WORD_RE` (L233)
+- `type_alias _WORD_RE` (L243)
 
 ## [`tests/integration/conftest.py`](../tests/integration/conftest.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_clear_caches` | `_clear_caches() -> None` | L20 | 1 |
-| `pg_schema` | `pg_schema() -> Iterator[str]` | L27 | 0 |
-| `engine` | `engine(pg_schema: str) -> Engine` | L66 | 0 |
-| `client` | `client(pg_schema: str) -> Iterator[TestClient]` | L71 | 0 |
+| `_clear_caches` | `_clear_caches() -> None` | L29 | 1 |
+| `pg_schema` | `pg_schema() -> Iterator[str]` | L36 | 0 |
+| `engine` | `engine(pg_schema: str) -> Engine` | L75 | 0 |
+| `client` | `client(pg_schema: str) -> Iterator[TestClient]` | L80 | 0 |
+| `_free_port` | `_free_port() -> int` | L86 | 1 |
+| `running_mcp_server` | `running_mcp_server(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]` | L93 | 0 |
 
 ### Types & Interfaces
-- `type_alias REPO_ROOT` (L17)
+- `type_alias REPO_ROOT` (L26)
+
+## [`tests/integration/test_agent_runner_mcp_integration.py`](../tests/integration/test_agent_runner_mcp_integration.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_seed_report` | `_seed_report(engine: Engine) -> str` | L39 | 2 |
+| `_stored_status` | `_stored_status(engine: Engine, report_id: str) -> str` | L56 | 1 |
+| `test_multi_step_run_pauses_for_approval_then_persists_only_after_it` | `test_multi_step_run_pauses_for_approval_then_persists_only_after_it(running_mcp_server: str, engine: Engine) -> None` | L64 | 0 |
+
+### Types & Interfaces
+- `type_alias _USAGE` (L36)
+
+## [`tests/integration/test_mcp_client_adapter.py`](../tests/integration/test_mcp_client_adapter.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_seed_report` | `_seed_report(engine: Engine) -> str` | L47 | 2 |
+| `test_list_tools_over_the_wire` | `test_list_tools_over_the_wire(running_mcp_server: str) -> None` | L64 | 0 |
+| `test_search_incidents_over_the_wire` | `test_search_incidents_over_the_wire(running_mcp_server: str) -> None` | L79 | 0 |
+| `test_bad_argument_returns_tool_error_not_a_transport_error` | `test_bad_argument_returns_tool_error_not_a_transport_error(running_mcp_server: str) -> None` | L88 | 0 |
+| `test_propose_ticket_update_persists_through_the_real_repository` | `test_propose_ticket_update_persists_through_the_real_repository(running_mcp_server: str, engine: Engine) -> None` | L99 | 0 |
 
 ## [`tests/integration/test_pg_hybrid_retriever.py`](../tests/integration/test_pg_hybrid_retriever.py)
 
@@ -645,7 +851,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_basis_vector` | `_basis_vector(primary: int) -> list[float]` | L41 | 3 |
-| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 16 |
+| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 21 |
 | `_index` | `_index(engine: Engine, document_id: str, source_type: str, content: str, embedding: list[float]) -> None` | L83 | 3 |
 | `test_lexical_channel_survives_punctuation_and_finds_its_chunk` | `test_lexical_channel_survives_punctuation_and_finds_its_chunk(engine: Engine) -> None` | L102 | 0 |
 | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer` | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer(engine: Engine) -> None` | L131 | 0 |
@@ -662,7 +868,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 16 |
+| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 21 |
 | `_doc_id` | `_doc_id(label: str) -> str` | L41 | 5 |
 | `test_get_document_hash_returns_none_when_not_indexed` | `test_get_document_hash_returns_none_when_not_indexed(engine: Engine) -> None` | L45 | 0 |
 | `test_replace_document_chunks_then_hash_roundtrip` | `test_replace_document_chunks_then_hash_roundtrip(engine: Engine) -> None` | L52 | 0 |
@@ -678,7 +884,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_row` | `_row(source: Source, created_at: datetime, title: str) -> BugReportRow` | L15 | 8 |
+| `_row` | `_row(source: Source, created_at: datetime, title: str) -> BugReportRow` | L15 | 9 |
 | `test_list_recent_returns_newest_first_and_respects_limit` | `test_list_recent_returns_newest_first_and_respects_limit(engine: Engine) -> None` | L31 | 0 |
 
 ## [`tests/integration/test_postgres.py`](../tests/integration/test_postgres.py)
@@ -732,6 +938,92 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias _SOFT_DESCRIPTION` (L34)
 - `type_alias _SOFT_STACK` (L35)
 
+## [`tests/test_agent_runner.py`](../tests/test_agent_runner.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_seeded_repo` | `_seeded_repo() -> tuple[InMemoryReportRepository, UUID]` | L19 | 14 |
+| `test_completed_after_one_tool_call_then_final_answer` | `test_completed_after_one_tool_call_then_final_answer() -> None` | L37 | 0 |
+| `test_run_returns_none_for_a_missing_report` | `test_run_returns_none_for_a_missing_report() -> None` | L85 | 0 |
+| `_tool_call_step` | `_tool_call_step(query: str) -> AgentStep` | L100 | 5 |
+| `test_max_steps_reached_without_failing` | `test_max_steps_reached_without_failing() -> None` | L113 | 0 |
+| `test_budget_exceeded_still_yields_an_answer` | `test_budget_exceeded_still_yields_an_answer() -> None` | L140 | 0 |
+| `test_loop_detected_on_third_identical_call` | `test_loop_detected_on_third_identical_call() -> None` | L188 | 0 |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L233 | 7 |
+| `test_awaiting_approval_without_executing_the_destructive_call` | `test_awaiting_approval_without_executing_the_destructive_call() -> None` | L242 | 0 |
+| `test_approve_executes_the_pending_call_and_continues` | `test_approve_executes_the_pending_call_and_continues() -> None` | L278 | 0 |
+| `test_decline_skips_the_pending_call_and_continues` | `test_decline_skips_the_pending_call_and_continues() -> None` | L319 | 0 |
+| `test_resume_on_a_non_paused_run_raises` | `test_resume_on_a_non_paused_run_raises() -> None` | L357 | 0 |
+| `test_different_arguments_do_not_trip_loop_detection` | `test_different_arguments_do_not_trip_loop_detection() -> None` | L374 | 0 |
+| `test_token_budget_carries_over_a_pause_and_resume` | `test_token_budget_carries_over_a_pause_and_resume() -> None` | L401 | 0 |
+| `test_tool_call_history_carries_the_assistant_request_before_the_result` | `test_tool_call_history_carries_the_assistant_request_before_the_result() -> None` | L466 | 0 |
+| `test_tool_result_content_is_wrapped_as_untrusted_before_the_next_step` | `test_tool_result_content_is_wrapped_as_untrusted_before_the_next_step() -> None` | L504 | 0 |
+| `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts` | `test_fallback_summary_used_when_forced_call_still_requests_tools_with_facts() -> None` | L549 | 0 |
+| `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts` | `test_fallback_summary_used_when_forced_call_requests_tools_with_no_facts() -> None` | L606 | 0 |
+
+### Types & Interfaces
+- `type_alias _USAGE` (L16)
+
+## [`tests/test_agents_api.py`](../tests/test_agents_api.py)
+
+### Classes
+- **`class _UnreachableToolExecutor`** (L37)
+  *`ToolExecutorPort` double simulating the real MCP server being unreachable --*
+- **`class _RepoBackedToolExecutor`** (L51)
+  *Local `ToolExecutorPort` double: `propose_ticket_update` really mutates the*
+- **`class _SlowRepoBackedToolExecutor`** (L84)
+  *Same as `_RepoBackedToolExecutor`, but `execute()` sleeps briefly first.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L98 | 7 |
+| `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L108 | 0 |
+| `_default_agent_limits` | `_default_agent_limits() -> Iterator[None]` | L115 | 0 |
+| `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L125 | 0 |
+| `_seed` | `_seed(repo: InMemoryReportRepository) -> UUID` | L131 | 7 |
+| `test_start_agent_triage_returns_200_for_existing_report` | `test_start_agent_triage_returns_200_for_existing_report(repo: InMemoryReportRepository) -> None` | L144 | 0 |
+| `test_start_agent_triage_502_when_mcp_server_unreachable` | `test_start_agent_triage_502_when_mcp_server_unreachable(repo: InMemoryReportRepository) -> None` | L164 | 0 |
+| `test_start_agent_triage_404_for_missing_report` | `test_start_agent_triage_404_for_missing_report(repo: InMemoryReportRepository) -> None` | L177 | 0 |
+| `test_approve_404_for_unknown_run` | `test_approve_404_for_unknown_run(repo: InMemoryReportRepository) -> None` | L190 | 0 |
+| `test_approve_409_for_already_resolved_run` | `test_approve_409_for_already_resolved_run(repo: InMemoryReportRepository) -> None` | L205 | 0 |
+| `test_full_awaiting_approval_then_approve_path_persists_status_only_after_approval` | `test_full_awaiting_approval_then_approve_path_persists_status_only_after_approval(repo: InMemoryReportRepository) -> None` | L224 | 0 |
+| `test_concurrent_approvals_execute_the_pending_call_exactly_once` | `test_concurrent_approvals_execute_the_pending_call_exactly_once(repo: InMemoryReportRepository) -> None` | L269 | 0 |
+| `_lookup_tool_spec` | `_lookup_tool_spec() -> ToolSpec` | L331 | 1 |
+| `test_approve_resumes_with_configured_limits_not_hardcoded_defaults` | `test_approve_resumes_with_configured_limits_not_hardcoded_defaults(repo: InMemoryReportRepository) -> None` | L340 | 0 |
+| `_UnreachableToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L44 | 5 |
+| `_UnreachableToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L47 | 15 |
+| `_RepoBackedToolExecutor.__init__` | `__init__(self, repo: InMemoryReportRepository, tools: list[ToolSpec]) -> None` | L61 | 1 |
+| `_RepoBackedToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L66 | 5 |
+| `_RepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L69 | 15 |
+| `_SlowRepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L93 | 14 |
+
+### Types & Interfaces
+- `type_alias _USAGE` (L34)
+
+## [`tests/test_anthropic_agent.py`](../tests/test_anthropic_agent.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_request` | `_request() -> httpx2.Request` | L16 | 21 |
+| `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L20 | 6 |
+| `_text_block` | `_text_block(text: str) -> MagicMock` | L27 | 7 |
+| `_tool_use_block` | `_tool_use_block(name: str, input_: dict[str, Any], block_id: str) -> MagicMock` | L34 | 4 |
+| `_response` | `_response() -> MagicMock` | L45 | 27 |
+| `_make_llm` | `_make_llm() -> AnthropicAgentLLM` | L54 | 11 |
+| `_patch_client` | `_patch_client(llm: AnthropicAgentLLM, create_side_effect: Any) -> MagicMock` | L63 | 74 |
+| `_tools` | `_tools() -> list[ToolSpec]` | L70 | 7 |
+| `test_step_returns_tool_calls_on_tool_use` | `test_step_returns_tool_calls_on_tool_use() -> None` | L81 | 0 |
+| `test_step_returns_final_answer_on_end_turn` | `test_step_returns_final_answer_on_end_turn() -> None` | L103 | 0 |
+| `test_step_omits_tools_kwarg_when_no_tools_given` | `test_step_omits_tools_kwarg_when_no_tools_given() -> None` | L115 | 0 |
+| `test_step_converts_tool_result_message_to_native_shape` | `test_step_converts_tool_result_message_to_native_shape() -> None` | L126 | 0 |
+| `test_non_retryable_transport_error_raises` | `test_non_retryable_transport_error_raises() -> None` | L152 | 0 |
+
+### Types & Interfaces
+- `type_alias FAKE_API_KEY` (L13)
+
 ## [`tests/test_anthropic_classifier.py`](../tests/test_anthropic_classifier.py)
 
 ### Classes
@@ -742,14 +1034,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_metadata` | `_metadata() -> TicketMetadata` | L23 | 37 |
 | `_valid_result_payload` | `_valid_result_payload() -> dict[str, Any]` | L31 | 23 |
-| `_request` | `_request() -> httpx2.Request` | L42 | 19 |
-| `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L46 | 4 |
-| `_text_block` | `_text_block(text: str) -> MagicMock` | L53 | 4 |
-| `_tool_use_block` | `_tool_use_block(name: str, input_: dict[str, Any], block_id: str) -> MagicMock` | L60 | 3 |
-| `_response` | `_response() -> MagicMock` | L71 | 18 |
+| `_request` | `_request() -> httpx2.Request` | L42 | 21 |
+| `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L46 | 6 |
+| `_text_block` | `_text_block(text: str) -> MagicMock` | L53 | 7 |
+| `_tool_use_block` | `_tool_use_block(name: str, input_: dict[str, Any], block_id: str) -> MagicMock` | L60 | 4 |
+| `_response` | `_response() -> MagicMock` | L71 | 27 |
 | `_final_response` | `_final_response(payload: dict[str, Any] \| str) -> MagicMock` | L85 | 42 |
 | `_make_classifier` | `_make_classifier(recent_reports: _StubRecentReports \| None) -> AnthropicTriageClassifier` | L110 | 31 |
-| `_patch_client` | `_patch_client(classifier: AnthropicTriageClassifier, create_side_effect: Any) -> MagicMock` | L123 | 63 |
+| `_patch_client` | `_patch_client(classifier: AnthropicTriageClassifier, create_side_effect: Any) -> MagicMock` | L123 | 74 |
 | `test_classify_succeeds_with_no_tool_calls` | `test_classify_succeeds_with_no_tool_calls() -> None` | L137 | 0 |
 | `_find_key` | `_find_key(value: Any, key: str) -> bool` | L153 | 3 |
 | `test_structured_output_schema_has_no_maxitems` | `test_structured_output_schema_has_no_maxitems() -> None` | L164 | 0 |
@@ -781,13 +1073,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_chunks` | `_chunks() -> list[RetrievedChunk]` | L20 | 19 |
 | `_valid_payload` | `_valid_payload(chunk_id: str) -> dict[str, Any]` | L41 | 19 |
-| `_request` | `_request() -> httpx2.Request` | L49 | 19 |
-| `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L53 | 4 |
-| `_text_block` | `_text_block(text: str) -> MagicMock` | L60 | 4 |
-| `_response` | `_response() -> MagicMock` | L67 | 18 |
+| `_request` | `_request() -> httpx2.Request` | L49 | 21 |
+| `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L53 | 6 |
+| `_text_block` | `_text_block(text: str) -> MagicMock` | L60 | 7 |
+| `_response` | `_response() -> MagicMock` | L67 | 27 |
 | `_final_response` | `_final_response(payload: dict[str, Any] \| str) -> MagicMock` | L78 | 42 |
 | `_make_answerer` | `_make_answerer() -> AnthropicGroundedAnswerer` | L83 | 21 |
-| `_patch_client` | `_patch_client(answerer: AnthropicGroundedAnswerer, create_side_effect: Any) -> MagicMock` | L92 | 63 |
+| `_patch_client` | `_patch_client(answerer: AnthropicGroundedAnswerer, create_side_effect: Any) -> MagicMock` | L92 | 74 |
 | `test_answer_succeeds_with_valid_citation` | `test_answer_succeeds_with_valid_citation() -> None` | L106 | 0 |
 | `_find_key` | `_find_key(value: Any, key: str) -> bool` | L122 | 3 |
 | `test_structured_output_schema_has_no_maxitems` | `test_structured_output_schema_has_no_maxitems() -> None` | L132 | 0 |
@@ -901,11 +1193,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_get_is_read_only` | `test_get_is_read_only(client: TestClient, repo: InMemoryReportRepository) -> None` | L285 | 0 |
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
-| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 14 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 48 |
-| `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 15 |
+| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 18 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 58 |
+| `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 21 |
 | `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 0 |
-| `_EventRepository.commit` | `commit(self) -> None` | L77 | 14 |
+| `_EventRepository.commit` | `commit(self) -> None` | L77 | 18 |
 
 ### Types & Interfaces
 - `type_alias TITLE` (L16)
@@ -967,13 +1259,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_request` | `_request() -> httpx2.Request` | L20 | 19 |
+| `_request` | `_request() -> httpx2.Request` | L20 | 21 |
 | `_vector` | `_vector(seed: float) -> list[float]` | L24 | 8 |
 | `_embedding_item` | `_embedding_item(vector: list[float], index: int) -> MagicMock` | L28 | 1 |
 | `_embedding_response` | `_embedding_response(vectors: list[list[float]], model: str) -> MagicMock` | L35 | 8 |
 | `_make_ollama_adapter` | `_make_ollama_adapter() -> OllamaEmbeddingAdapter` | L46 | 6 |
 | `_make_openai_adapter` | `_make_openai_adapter() -> OpenAIEmbeddingAdapter` | L55 | 5 |
-| `_patch_client` | `_patch_client(adapter: Any, create_side_effect: Any) -> MagicMock` | L64 | 63 |
+| `_patch_client` | `_patch_client(adapter: Any, create_side_effect: Any) -> MagicMock` | L64 | 74 |
 | `test_ollama_embed_query_returns_vector_of_embedding_dim` | `test_ollama_embed_query_returns_vector_of_embedding_dim() -> None` | L76 | 0 |
 | `test_ollama_embed_documents_batches_in_one_call` | `test_ollama_embed_documents_batches_in_one_call() -> None` | L89 | 0 |
 | `test_openai_embed_query_returns_vector_of_embedding_dim_and_passes_dimensions` | `test_openai_embed_query_returns_vector_of_embedding_dim_and_passes_dimensions() -> None` | L106 | 0 |
@@ -1021,7 +1313,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_same_external_id_other_source_creates_new` | `test_same_external_id_other_source_creates_new() -> None` | L63 | 0 |
 | `test_no_external_id_is_not_deduplicated` | `test_no_external_id_is_not_deduplicated() -> None` | L71 | 0 |
 | `test_get_missing_returns_none` | `test_get_missing_returns_none() -> None` | L79 | 0 |
-| `_chunk` | `_chunk() -> ChunkRecord` | L83 | 16 |
+| `_chunk` | `_chunk() -> ChunkRecord` | L83 | 21 |
 | `test_knowledge_index_repository_satisfies_the_port` | `test_knowledge_index_repository_satisfies_the_port() -> None` | L87 | 0 |
 | `test_knowledge_index_repository_delete_only_affects_matching_source_type` | `test_knowledge_index_repository_delete_only_affects_matching_source_type() -> None` | L99 | 0 |
 | `_cosine_similarity` | `_cosine_similarity(a: list[float], b: list[float]) -> float` | L115 | 1 |
@@ -1054,15 +1346,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_closes_session_when_generator_is_closed` | `test_closes_session_when_generator_is_closed(session: _Session) -> None` | L54 | 0 |
 | `test_closes_session_when_error_is_thrown_in` | `test_closes_session_when_error_is_thrown_in(session: _Session) -> None` | L61 | 0 |
 | `_Session.__init__` | `__init__(self) -> None` | L19 | 1 |
-| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 48 |
-| `_Session.close` | `close(self) -> None` | L26 | 5 |
+| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 58 |
+| `_Session.close` | `close(self) -> None` | L26 | 8 |
 
 ## [`tests/test_grounded_answerer.py`](../tests/test_grounded_answerer.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 16 |
+| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 21 |
 | `_valid_payload` | `_valid_payload(chunk_id: str) -> str` | L27 | 19 |
 | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk` | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk() -> None` | L42 | 0 |
 | `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content` | `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content() -> None` | L61 | 0 |
@@ -1104,7 +1396,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L29 | 0 |
 | `_override` | `_override(retriever: object, answerer: object) -> None` | L34 | 7 |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 16 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 21 |
 | `test_question_with_relevant_chunks_returns_200_with_a_citation` | `test_question_with_relevant_chunks_returns_200_with_a_citation() -> None` | L50 | 0 |
 | `test_empty_question_returns_422` | `test_empty_question_returns_422() -> None` | L69 | 0 |
 | `test_out_of_range_top_k_returns_422` | `test_out_of_range_top_k_returns_422(top_k: int) -> None` | L78 | 0 |
@@ -1112,7 +1404,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_storage_unavailable_from_retriever_returns_503` | `test_storage_unavailable_from_retriever_returns_503() -> None` | L106 | 0 |
 | `test_llm_contract_error_from_answerer_returns_502` | `test_llm_contract_error_from_answerer_returns_502() -> None` | L119 | 0 |
 | `test_knowledge_query_logs_no_question_or_chunk_content` | `test_knowledge_query_logs_no_question_or_chunk_content(caplog: pytest.LogCaptureFixture) -> None` | L128 | 0 |
-| `_StorageDownRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L102 | 14 |
+| `_StorageDownRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L102 | 15 |
 | `_ContractFailingAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L115 | 27 |
 
 ### Types & Interfaces
@@ -1145,10 +1437,63 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 16 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 21 |
 | `test_pre_filtering_never_surfaces_a_wrong_source_chunk` | `test_pre_filtering_never_surfaces_a_wrong_source_chunk() -> None` | L24 | 0 |
 | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model` | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model() -> None` | L49 | 0 |
 | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged` | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged() -> None` | L66 | 0 |
+
+## [`tests/test_mcp_client_adapter.py`](../tests/test_mcp_client_adapter.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_unannotated_tool_defaults_to_destructive` | `test_unannotated_tool_defaults_to_destructive() -> None` | L23 | 0 |
+| `test_annotation_present_but_destructive_hint_missing_defaults_to_destructive` | `test_annotation_present_but_destructive_hint_missing_defaults_to_destructive() -> None` | L31 | 0 |
+| `test_explicit_destructive_hint_false_is_trusted` | `test_explicit_destructive_hint_false_is_trusted() -> None` | L46 | 0 |
+| `test_explicit_destructive_hint_true_is_trusted` | `test_explicit_destructive_hint_true_is_trusted() -> None` | L60 | 0 |
+| `test_is_transport_failure_unwraps_exception_group` | `test_is_transport_failure_unwraps_exception_group() -> None` | L73 | 0 |
+| `test_is_transport_failure_rejects_group_with_an_unexpected_leaf` | `test_is_transport_failure_rejects_group_with_an_unexpected_leaf() -> None` | L82 | 0 |
+| `test_list_tools_against_an_unreachable_server_raises_transport_error` | `test_list_tools_against_an_unreachable_server_raises_transport_error() -> None` | L90 | 0 |
+| `test_result_text_joins_only_text_blocks` | `test_result_text_joins_only_text_blocks() -> None` | L100 | 0 |
+
+## [`tests/test_mcp_server.py`](../tests/test_mcp_server.py)
+
+### Classes
+- **`class _FakeResult`** (L228)
+- **`class FakeAggregateSession`** (L241)
+  *Stub `Session`: `execute()` pops queued results in call order, mirroring*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str, score: float) -> RetrievedChunk` | L29 | 21 |
+| `_patch_retriever` | `_patch_retriever(monkeypatch: pytest.MonkeyPatch, fake: FakeRetriever) -> None` | L42 | 5 |
+| `_patch_report_repository` | `_patch_report_repository(monkeypatch: pytest.MonkeyPatch, fake: ReportRepository) -> None` | L50 | 2 |
+| `_create_report` | `_create_report() -> BugReportCreate` | L60 | 2 |
+| `test_list_tools_includes_both_read_only_tools` | `test_list_tools_includes_both_read_only_tools() -> None` | L70 | 0 |
+| `test_search_incidents_passes_limit_through_as_top_k` | `test_search_incidents_passes_limit_through_as_top_k(monkeypatch: pytest.MonkeyPatch) -> None` | L83 | 0 |
+| `test_get_runbook_steps_filters_to_runbooks` | `test_get_runbook_steps_filters_to_runbooks(monkeypatch: pytest.MonkeyPatch) -> None` | L96 | 0 |
+| `test_long_snippet_is_truncated_with_marker` | `test_long_snippet_is_truncated_with_marker(monkeypatch: pytest.MonkeyPatch) -> None` | L106 | 0 |
+| `test_repeated_read_only_calls_never_mutate` | `test_repeated_read_only_calls_never_mutate(monkeypatch: pytest.MonkeyPatch) -> None` | L118 | 0 |
+| `test_out_of_range_limit_rejected_without_calling_retriever` | `test_out_of_range_limit_rejected_without_calling_retriever(monkeypatch: pytest.MonkeyPatch, limit: int) -> None` | L132 | 0 |
+| `test_list_tools_includes_the_destructive_tool` | `test_list_tools_includes_the_destructive_tool() -> None` | L150 | 0 |
+| `test_propose_ticket_update_changes_only_the_named_report` | `test_propose_ticket_update_changes_only_the_named_report(monkeypatch: pytest.MonkeyPatch) -> None` | L160 | 0 |
+| `test_propose_ticket_update_unknown_id_rejected` | `test_propose_ticket_update_unknown_id_rejected(monkeypatch: pytest.MonkeyPatch) -> None` | L176 | 0 |
+| `test_propose_ticket_update_malformed_id_rejected` | `test_propose_ticket_update_malformed_id_rejected(monkeypatch: pytest.MonkeyPatch) -> None` | L189 | 0 |
+| `test_propose_ticket_update_invalid_status_rejected` | `test_propose_ticket_update_invalid_status_rejected(monkeypatch: pytest.MonkeyPatch) -> None` | L207 | 0 |
+| `_patch_aggregate_session` | `_patch_aggregate_session(monkeypatch: pytest.MonkeyPatch, fake: FakeAggregateSession) -> None` | L256 | 2 |
+| `test_list_resources_includes_health_summary` | `test_list_resources_includes_health_summary() -> None` | L266 | 0 |
+| `test_health_summary_returns_aggregate_counts_only` | `test_health_summary_returns_aggregate_counts_only(monkeypatch: pytest.MonkeyPatch) -> None` | L272 | 0 |
+| `test_tools_list_schema_names_each_tools_parameters` | `test_tools_list_schema_names_each_tools_parameters() -> None` | L299 | 0 |
+| `test_underlying_storage_failure_never_leaks_into_the_tool_error` | `test_underlying_storage_failure_never_leaks_into_the_tool_error(monkeypatch: pytest.MonkeyPatch) -> None` | L323 | 0 |
+| `test_search_logs_diagnostics_without_leaking_into_the_response` | `test_search_logs_diagnostics_without_leaking_into_the_response(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None` | L368 | 0 |
+| `test_health_summary_zero_fills_every_known_status` | `test_health_summary_zero_fills_every_known_status(monkeypatch: pytest.MonkeyPatch) -> None` | L393 | 0 |
+| `_FakeResult.__init__` | `__init__(self, rows: Sequence[Any], scalar: int \| None) -> None` | L229 | 1 |
+| `_FakeResult.all` | `all(self) -> list[Any]` | L233 | 16 |
+| `_FakeResult.scalar_one` | `scalar_one(self) -> int` | L236 | 4 |
+| `FakeAggregateSession.__init__` | `__init__(self, results: Sequence[_FakeResult]) -> None` | L246 | 1 |
+| `FakeAggregateSession.execute` | `execute(self, stmt: Any) -> _FakeResult` | L249 | 15 |
+| `FakeAggregateSession.close` | `close(self) -> None` | L252 | 8 |
 
 ## [`tests/test_nul_regression.py`](../tests/test_nul_regression.py)
 
@@ -1166,6 +1511,28 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias TEXT_FIELDS` (L19)
 - `type_alias NUL_VALUES` (L21)
 
+## [`tests/test_ollama_agent.py`](../tests/test_ollama_agent.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_request` | `_request() -> httpx2.Request` | L16 | 21 |
+| `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L20 | 6 |
+| `_tool_call` | `_tool_call(name: str, arguments: dict[str, Any], call_id: str) -> MagicMock` | L27 | 4 |
+| `_response` | `_response() -> MagicMock` | L37 | 27 |
+| `_make_llm` | `_make_llm() -> OllamaAgentLLM` | L56 | 11 |
+| `_patch_client` | `_patch_client(llm: OllamaAgentLLM, create_side_effect: Any) -> MagicMock` | L65 | 74 |
+| `_tools` | `_tools() -> list[ToolSpec]` | L72 | 7 |
+| `test_step_returns_tool_calls_on_tool_calls_finish` | `test_step_returns_tool_calls_on_tool_calls_finish() -> None` | L83 | 0 |
+| `test_step_returns_final_answer_on_stop_finish` | `test_step_returns_final_answer_on_stop_finish() -> None` | L105 | 0 |
+| `test_step_omits_tools_kwarg_when_no_tools_given` | `test_step_omits_tools_kwarg_when_no_tools_given() -> None` | L115 | 0 |
+| `test_step_converts_tool_result_message_to_native_shape` | `test_step_converts_tool_result_message_to_native_shape() -> None` | L124 | 0 |
+| `test_missing_usage_raises_transport_error` | `test_missing_usage_raises_transport_error() -> None` | L148 | 0 |
+| `test_non_retryable_transport_error_raises` | `test_non_retryable_transport_error_raises() -> None` | L158 | 0 |
+
+### Types & Interfaces
+- `type_alias FAKE_BASE_URL` (L13)
+
 ## [`tests/test_ollama_classifier.py`](../tests/test_ollama_classifier.py)
 
 ### Classes
@@ -1176,14 +1543,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_metadata` | `_metadata() -> TicketMetadata` | L22 | 37 |
 | `_valid_result_payload` | `_valid_result_payload() -> dict[str, Any]` | L30 | 23 |
-| `_request` | `_request() -> httpx2.Request` | L41 | 19 |
-| `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L45 | 4 |
-| `_tool_call` | `_tool_call(name: str, arguments: dict[str, Any], call_id: str) -> MagicMock` | L52 | 3 |
+| `_request` | `_request() -> httpx2.Request` | L41 | 21 |
+| `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L45 | 6 |
+| `_tool_call` | `_tool_call(name: str, arguments: dict[str, Any], call_id: str) -> MagicMock` | L52 | 4 |
 | `_message` | `_message(content: str \| None, tool_calls: list[Any] \| None) -> MagicMock` | L62 | 9 |
-| `_response` | `_response() -> MagicMock` | L71 | 18 |
+| `_response` | `_response() -> MagicMock` | L71 | 27 |
 | `_final_response` | `_final_response(payload: dict[str, Any] \| str) -> MagicMock` | L87 | 42 |
 | `_make_classifier` | `_make_classifier(recent_reports: _StubRecentReports \| None) -> OllamaTriageClassifier` | L112 | 31 |
-| `_patch_client` | `_patch_client(classifier: OllamaTriageClassifier, create_side_effect: Any) -> MagicMock` | L125 | 63 |
+| `_patch_client` | `_patch_client(classifier: OllamaTriageClassifier, create_side_effect: Any) -> MagicMock` | L125 | 74 |
 | `test_classify_succeeds_with_no_tool_calls` | `test_classify_succeeds_with_no_tool_calls() -> None` | L139 | 0 |
 | `test_classify_stream_makes_tool_calls_before_final_answer` | `test_classify_stream_makes_tool_calls_before_final_answer() -> None` | L155 | 0 |
 | `test_classify_stream_handles_two_tool_call_rounds` | `test_classify_stream_handles_two_tool_call_rounds() -> None` | L180 | 0 |
@@ -1213,13 +1580,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_chunks` | `_chunks() -> list[RetrievedChunk]` | L19 | 19 |
 | `_valid_payload` | `_valid_payload(chunk_id: str) -> dict[str, Any]` | L40 | 19 |
-| `_request` | `_request() -> httpx2.Request` | L48 | 19 |
-| `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L52 | 4 |
+| `_request` | `_request() -> httpx2.Request` | L48 | 21 |
+| `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L52 | 6 |
 | `_message` | `_message(content: str \| None) -> MagicMock` | L59 | 9 |
-| `_response` | `_response() -> MagicMock` | L65 | 18 |
+| `_response` | `_response() -> MagicMock` | L65 | 27 |
 | `_final_response` | `_final_response(payload: dict[str, Any] \| str) -> MagicMock` | L78 | 42 |
 | `_make_answerer` | `_make_answerer() -> OllamaGroundedAnswerer` | L83 | 21 |
-| `_patch_client` | `_patch_client(answerer: OllamaGroundedAnswerer, create_side_effect: Any) -> MagicMock` | L92 | 63 |
+| `_patch_client` | `_patch_client(answerer: OllamaGroundedAnswerer, create_side_effect: Any) -> MagicMock` | L92 | 74 |
 | `test_answer_succeeds_with_valid_citation` | `test_answer_succeeds_with_valid_citation() -> None` | L106 | 0 |
 | `test_answer_never_sends_tools` | `test_answer_never_sends_tools() -> None` | L117 | 0 |
 | `test_answer_with_no_chunks_returns_insufficient_evidence_without_calling_client` | `test_answer_with_no_chunks_returns_insufficient_evidence_without_calling_client() -> None` | L131 | 0 |
@@ -1250,7 +1617,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_retriever` | `_retriever(session: FakeSession, embedder: EmbeddingPort) -> PgHybridRetriever` | L77 | 5 |
+| `_retriever` | `_retriever(session: FakeSession, embedder: EmbeddingPort) -> PgHybridRetriever` | L77 | 6 |
 | `test_retrieve_embeds_query_text_before_running_the_vector_channel` | `test_retrieve_embeds_query_text_before_running_the_vector_channel() -> None` | L82 | 0 |
 | `test_retrieve_returns_empty_without_fetching_when_both_channels_are_empty` | `test_retrieve_returns_empty_without_fetching_when_both_channels_are_empty() -> None` | L91 | 0 |
 | `test_retrieve_fuses_both_channels_and_reorders_fetched_rows_to_match` | `test_retrieve_fuses_both_channels_and_reorders_fetched_rows_to_match() -> None` | L101 | 0 |
@@ -1258,12 +1625,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_retrieve_with_source_type_filter_does_not_change_channel_call_count` | `test_retrieve_with_source_type_filter_does_not_change_channel_call_count() -> None` | L143 | 0 |
 | `test_driver_error_becomes_storage_unavailable_without_leaking_params` | `test_driver_error_becomes_storage_unavailable_without_leaking_params() -> None` | L157 | 0 |
 | `_ScalarsResult.__init__` | `__init__(self, rows: list[Any]) -> None` | L24 | 1 |
-| `_ScalarsResult.all` | `all(self) -> list[Any]` | L27 | 13 |
+| `_ScalarsResult.all` | `all(self) -> list[Any]` | L27 | 16 |
 | `_ExecuteResult.__init__` | `__init__(self, rows: list[tuple[Any, Any]]) -> None` | L32 | 1 |
-| `_ExecuteResult.all` | `all(self) -> list[tuple[Any, Any]]` | L35 | 13 |
+| `_ExecuteResult.all` | `all(self) -> list[tuple[Any, Any]]` | L35 | 16 |
 | `FakeSession.__init__` | `__init__(self, scalars_results: list[list[Any]] \| None, execute_rows: list[tuple[Any, Any]] \| None) -> None` | L44 | 1 |
-| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L54 | 9 |
-| `FakeSession.execute` | `execute(self, stmt: Any) -> _ExecuteResult` | L59 | 8 |
+| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L54 | 10 |
+| `FakeSession.execute` | `execute(self, stmt: Any) -> _ExecuteResult` | L59 | 15 |
 | `FakeEmbedder.__init__` | `__init__(self, vector: list[float]) -> None` | L65 | 1 |
 | `FakeEmbedder.embed_query` | `embed_query(self, text: str) -> list[float]` | L69 | 13 |
 | `FakeEmbedder.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L73 | 3 |
@@ -1278,8 +1645,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_repo` | `_repo(session: FakeSession) -> PgKnowledgeIndexRepository` | L36 | 19 |
-| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 16 |
+| `_repo` | `_repo(session: FakeSession) -> PgKnowledgeIndexRepository` | L36 | 21 |
+| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 21 |
 | `test_get_document_hash_returns_the_stored_hash` | `test_get_document_hash_returns_the_stored_hash() -> None` | L47 | 0 |
 | `test_get_document_hash_returns_none_when_missing` | `test_get_document_hash_returns_none_when_missing() -> None` | L52 | 0 |
 | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order` | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order() -> None` | L57 | 0 |
@@ -1289,10 +1656,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_driver_error_on_get_becomes_storage_unavailable_without_leaking_params` | `test_driver_error_on_get_becomes_storage_unavailable_without_leaking_params() -> None` | L95 | 0 |
 | `test_driver_error_on_replace_becomes_storage_unavailable_without_leaking_params` | `test_driver_error_on_replace_becomes_storage_unavailable_without_leaking_params() -> None` | L109 | 0 |
 | `_ScalarsResult.__init__` | `__init__(self, value: Any) -> None` | L13 | 1 |
-| `_ScalarsResult.one_or_none` | `one_or_none(self) -> Any` | L16 | 2 |
+| `_ScalarsResult.one_or_none` | `one_or_none(self) -> Any` | L16 | 3 |
 | `FakeSession.__init__` | `__init__(self, scalar_value: str \| None) -> None` | L25 | 1 |
-| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L29 | 9 |
-| `FakeSession.execute` | `execute(self, stmt: Any) -> None` | L32 | 8 |
+| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L29 | 10 |
+| `FakeSession.execute` | `execute(self, stmt: Any) -> None` | L32 | 15 |
 
 ## [`tests/test_pg_recent_reports.py`](../tests/test_pg_recent_reports.py)
 
@@ -1304,15 +1671,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_repo` | `_repo(session: FakeSession) -> PgRecentReportsRepository` | L36 | 19 |
-| `_row` | `_row(source: str) -> BugReportRow` | L41 | 8 |
+| `_repo` | `_repo(session: FakeSession) -> PgRecentReportsRepository` | L36 | 21 |
+| `_row` | `_row(source: str) -> BugReportRow` | L41 | 9 |
 | `test_list_recent_builds_filtered_limited_query` | `test_list_recent_builds_filtered_limited_query() -> None` | L57 | 0 |
 | `test_list_recent_returns_bug_report_reads_for_each_row` | `test_list_recent_returns_bug_report_reads_for_each_row() -> None` | L67 | 0 |
 | `test_driver_error_becomes_storage_unavailable_without_leaking_params` | `test_driver_error_becomes_storage_unavailable_without_leaking_params() -> None` | L78 | 0 |
 | `_Result.__init__` | `__init__(self, rows: list[BugReportRow]) -> None` | L17 | 1 |
-| `_Result.all` | `all(self) -> list[BugReportRow]` | L20 | 13 |
+| `_Result.all` | `all(self) -> list[BugReportRow]` | L20 | 16 |
 | `FakeSession.__init__` | `__init__(self, rows: list[BugReportRow]) -> None` | L27 | 1 |
-| `FakeSession.scalars` | `scalars(self, stmt: Select[Any]) -> _Result` | L31 | 9 |
+| `FakeSession.scalars` | `scalars(self, stmt: Select[Any]) -> _Result` | L31 | 10 |
 
 ## [`tests/test_pg_repository.py`](../tests/test_pg_repository.py)
 
@@ -1324,23 +1691,25 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_repo` | `_repo(session: FakeSession) -> PgReportRepository` | L43 | 19 |
+| `_repo` | `_repo(session: FakeSession) -> PgReportRepository` | L43 | 21 |
 | `_create` | `_create(external_id: str \| None) -> BugReportCreate` | L48 | 14 |
-| `_row` | `_row(external_id: str \| None) -> BugReportRow` | L59 | 8 |
+| `_row` | `_row(external_id: str \| None) -> BugReportRow` | L59 | 9 |
 | `test_add_new_row` | `test_add_new_row() -> None` | L75 | 0 |
 | `test_add_duplicate_returns_existing` | `test_add_duplicate_returns_existing() -> None` | L92 | 0 |
 | `test_add_without_external_id_inserts` | `test_add_without_external_id_inserts() -> None` | L103 | 0 |
 | `test_get_found` | `test_get_found() -> None` | L113 | 0 |
 | `test_get_not_found` | `test_get_not_found() -> None` | L127 | 0 |
-| `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L131 | 0 |
-| `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L143 | 0 |
-| `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L153 | 0 |
+| `test_update_status_found` | `test_update_status_found() -> None` | L131 | 0 |
+| `test_update_status_not_found` | `test_update_status_not_found() -> None` | L141 | 0 |
+| `test_same_external_id_different_source_is_a_new_report` | `test_same_external_id_different_source_is_a_new_report() -> None` | L146 | 0 |
+| `test_add_without_external_id_twice_inserts_twice` | `test_add_without_external_id_twice_inserts_twice() -> None` | L158 | 0 |
+| `test_conflict_but_existing_row_missing_fails_loudly` | `test_conflict_but_existing_row_missing_fails_loudly() -> None` | L168 | 0 |
 | `_Result.__init__` | `__init__(self, row: BugReportRow \| None) -> None` | L15 | 1 |
-| `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L18 | 2 |
+| `_Result.one_or_none` | `one_or_none(self) -> BugReportRow \| None` | L18 | 3 |
 | `_Result.one` | `one(self) -> BugReportRow` | L21 | 1 |
 | `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L30 | 1 |
-| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L36 | 9 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 48 |
+| `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L36 | 10 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 58 |
 
 ## [`tests/test_pg_storage_errors.py`](../tests/test_pg_storage_errors.py)
 
@@ -1351,7 +1720,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_repo` | `_repo() -> PgReportRepository` | L25 | 19 |
+| `_repo` | `_repo() -> PgReportRepository` | L25 | 21 |
 | `_create` | `_create() -> BugReportCreate` | L30 | 14 |
 | `test_add_translates_driver_error` | `test_add_translates_driver_error() -> None` | L40 | 0 |
 | `test_get_translates_driver_error` | `test_get_translates_driver_error() -> None` | L47 | 0 |

@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     openai_embed_model: str = "text-embedding-3-small"
     knowledge_runbooks_dir: str = "docs/runbooks"
 
+    # Agent-triage (homework 7): the custom MCP server's Streamable HTTP endpoint.
+    # Not a secret -- no credential is sent to reach it (see docs/security/threat-model.md).
+    mcp_base_url: str = "http://localhost:8001/mcp"
+    # Agent-triage safeguards (services/agent_runner.py): bounds on a single run, tunable
+    # without a code change. Defaults match agent_runner.py's own DEFAULT_MAX_* constants.
+    agent_max_steps: int = 8
+    agent_max_total_tokens: int = 20000
+
 
 @lru_cache
 def get_settings() -> Settings:

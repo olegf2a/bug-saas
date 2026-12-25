@@ -20,6 +20,7 @@ from app.adapters.llm.retry import (
     summarize,
 )
 from app.adapters.llm.tools import ToolDispatcher
+from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
 from app.models.knowledge import (
     ChunkRecord,
@@ -69,6 +70,15 @@ class InMemoryReportRepository:
 
     def get(self, report_id: UUID) -> BugReportRead | None:
         return self._by_id.get(report_id)
+
+    def update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        self.calls.append("update_status")
+        existing = self._by_id.get(report_id)
+        if existing is None:
+            return None
+        updated = existing.model_copy(update={"status": status})
+        self._by_id[report_id] = updated
+        return updated
 
     def commit(self) -> None:
         self.calls.append("commit")
@@ -355,3 +365,54 @@ class FakeGroundedAnswerer:
         raise LLMContractError(
             f"LLM response failed validation after {self.attempts} attempts"
         )
+
+
+class FakeAgentLLM:
+    """`AgentLLMPort` double scripted by a fixed sequence of `AgentStep` outcomes, consumed
+    in order -- one outcome per `step()` call, regardless of the `messages`/`tools` given.
+    Mirrors `FakeTriageClassifier`/`FakeGroundedAnswerer`'s scripted-sequence style so later
+    agent-loop tasks (step limit, token budget, doom-loop detection, HITL gate) can script
+    their own sequences through this same fake rather than each inventing one.
+
+    Running out of scripted outcomes raises `AssertionError`, not a silent default: a test's
+    script length should match exactly the number of `step()` calls its scenario expects.
+    """
+
+    def __init__(self, outcomes: Sequence[AgentStep]) -> None:
+        self._outcomes = list(outcomes)
+        self.calls: list[tuple[list[AgentMessage], list[ToolSpec]]] = []
+
+    def step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep:
+        self.calls.append((list(messages), list(tools)))
+        if not self._outcomes:
+            raise AssertionError("FakeAgentLLM ran out of scripted outcomes")
+        return self._outcomes.pop(0)
+
+
+class FakeToolExecutor:
+    """`ToolExecutorPort` double over a fixed `ToolSpec` list and a dict of scripted
+    `ToolResult`s keyed by tool name. A tool name with no scripted result is reported as an
+    unknown-tool error via `ToolResult(is_error=True, ...)`, mirroring the real contract:
+    `execute()` never raises for a tool-usage mistake, only for the underlying plumbing
+    failing (which this fake has no way to simulate yet -- add a flag the same way
+    `InMemoryReportRepository`/`FakeTriageClassifier` would if a later test needs one).
+    """
+
+    def __init__(
+        self, tools: Sequence[ToolSpec], results: dict[str, ToolResult]
+    ) -> None:
+        self._tools = list(tools)
+        self._results = dict(results)
+        self.calls: list[tuple[str, dict[str, object]]] = []
+
+    def list_tools(self) -> list[ToolSpec]:
+        return list(self._tools)
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        self.calls.append((tool_name, dict(arguments)))
+        result = self._results.get(tool_name)
+        if result is None:
+            return ToolResult(
+                content=f"error: unknown tool '{tool_name}'", is_error=True
+            )
+        return result

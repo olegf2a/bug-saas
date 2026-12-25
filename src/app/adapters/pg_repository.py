@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import InterfaceError, InternalError, OperationalError
 from sqlalchemy.orm import Session
@@ -84,6 +84,19 @@ class PgReportRepository:
     def get(self, report_id: UUID) -> BugReportRead | None:
         row = _guarded(lambda: self._session.get(BugReportRow, report_id))
         return _to_read(row) if row is not None else None
+
+    def update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        return _guarded(lambda: self._update_status(report_id, status))
+
+    def _update_status(self, report_id: UUID, status: Status) -> BugReportRead | None:
+        stmt = (
+            update(BugReportRow)
+            .where(BugReportRow.id == report_id)
+            .values(status=status.value)
+            .returning(BugReportRow)
+        )
+        updated = self._session.scalars(stmt).one_or_none()
+        return _to_read(updated) if updated is not None else None
 
     def commit(self) -> None:
         _guarded(self._session.commit)
