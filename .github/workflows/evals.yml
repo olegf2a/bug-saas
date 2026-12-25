@@ -95,6 +95,19 @@ jobs:
           fi
           echo "All required secrets are present."
 
+      - name: Index the knowledge base
+        # The service-container Postgres is freshly created every run -- `alembic upgrade
+        # head` above only creates the schema, it never populates knowledge_chunks. Without
+        # this step every RAG-surface case's retrieval returns nothing, which would look
+        # exactly like a catastrophic quality regression (recall_at_k/mrr near zero) but is
+        # really just an empty knowledge base, not a real model-quality drop. Must run before
+        # the MCP server starts too, since search_incidents/get_runbook_steps depend on the
+        # same index.
+        env:
+          EMBEDDING_PROVIDER: openai
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python scripts/index_knowledge.py
+
       - name: Start the MCP server
         env:
           EMBEDDING_PROVIDER: openai
