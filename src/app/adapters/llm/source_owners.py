@@ -13,4 +13,8 @@ SOURCE_OWNERS: dict[Source, str] = {
     Source.SENTRY: "platform-reliability@example.com",
     Source.JIRA: "support-triage@example.com",
     Source.MANUAL: "on-call@example.com",
+    # Eval-harness-seeded reports (Source.EVAL) are never routed to a real owner; this entry
+    # only exists so `tests/test_source_owners.py`'s every-Source-has-an-owner check (and the
+    # get_source_owner tool, if ever called on one) stay total over the enum.
+    Source.EVAL: "eval-harness@example.com",
 }

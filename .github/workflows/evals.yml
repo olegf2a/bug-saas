@@ -1,0 +1,226 @@
+name: evals
+
+# Runs the evals/ harness (evals/runner.py --live) against real infrastructure: a live
+# LLM (Anthropic), the real MCP server, and a scratch PostgreSQL service container. This
+# costs real money and real API calls, so it never runs on every push/PR like ci.yml --
+# only on an explicit manual dispatch, or when a PR is given the `run-evals` label.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_cases:
+        description: "Maximum number of eval cases to run (evals/runner.py --max-cases)."
+        type: string
+        default: "10"
+      max_cost_usd:
+        description: "Maximum USD cost budget for the run (evals/runner.py --max-cost-usd)."
+        type: string
+        default: "1.0"
+  pull_request:
+    types: [labeled]
+
+# id-token: write is required to mint the GitHub OIDC token exchanged for a short-lived
+# Anthropic access token below (design.md Decision 11) -- no long-lived Anthropic API key
+# is stored as a secret. contents: read is the usual checkout permission; nothing else
+# (no pushing commits, no opening PRs) is needed.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    # Only actually run on a manual dispatch, or when the label that triggered this
+    # `labeled` event is specifically `run-evals` (every other label add on a PR also
+    # fires `pull_request: types: [labeled]`, so this condition is required to avoid
+    # spending real money on unrelated labels).
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-evals'
+    services:
+      postgres:
+        # Same image + health-check shape as ci.yml's `integration` job: pgvector's own
+        # image (Postgres 17 with the `vector` extension pre-built), needed by the
+        # knowledge_chunks migration (0002).
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - run: make install
+
+      - run: alembic upgrade head
+
+      - name: Verify required secrets are present
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORG_ID: ${{ secrets.ANTHROPIC_ORG_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          # Fail fast, before anything costly (the OIDC exchange, the live run itself),
+          # naming exactly which secret is absent rather than silently skipping or
+          # continuing with a partial setup. The four ANTHROPIC_* secrets are OIDC
+          # routing identifiers for the federation-rule exchange below (design.md
+          # Decision 11), not the Anthropic access token itself -- that token is minted
+          # fresh on every run via OIDC, never stored. OPENAI_API_KEY remains a plain
+          # secret since OIDC federation is Anthropic-specific.
+          missing=0
+          for name in ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORG_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID OPENAI_API_KEY; do
+            value="${!name}"
+            if [ -z "$value" ]; then
+              echo "Missing required secret: $name" >&2
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All required secrets are present."
+
+      - name: Index the knowledge base
+        # The service-container Postgres is freshly created every run -- `alembic upgrade
+        # head` above only creates the schema, it never populates knowledge_chunks. Without
+        # this step every RAG-surface case's retrieval returns nothing, which would look
+        # exactly like a catastrophic quality regression (recall_at_k/mrr near zero) but is
+        # really just an empty knowledge base, not a real model-quality drop. Must run before
+        # the MCP server starts too, since search_incidents/get_runbook_steps depend on the
+        # same index.
+        env:
+          EMBEDDING_PROVIDER: openai
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python scripts/index_knowledge.py
+
+      - name: Start the MCP server
+        env:
+          EMBEDDING_PROVIDER: openai
+        run: |
+          uvicorn app.adapters.mcp.server:mcp_app --app-dir src --host 0.0.0.0 --port 8001 &
+          echo "Waiting for the MCP server to accept connections..."
+          for i in $(seq 1 15); do
+            # Same bare-TCP-connect check docker-compose.yml's `mcp` service healthcheck
+            # uses -- no `curl` assumption, just proof the port is accepting connections.
+            if python3 -c "import socket; socket.create_connection(('localhost', 8001), timeout=2)" 2>/dev/null; then
+              echo "MCP server is up."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MCP server did not become ready in time" >&2
+          exit 1
+
+      - name: Fetch GitHub OIDC token
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.exportVariable('JWT', token);
+
+      - name: Exchange for a short-lived Anthropic access token
+        run: |
+          ACCESS_TOKEN=$(curl -sS https://api.anthropic.com/v1/oauth/token \
+            -H "content-type: application/json" \
+            --data @- <<JSON | jq -er '.access_token // error(tojson)'
+          {
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": "$JWT",
+            "federation_rule_id": "${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}",
+            "organization_id":  "${{ secrets.ANTHROPIC_ORG_ID }}",
+            "service_account_id": "${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}",
+            "workspace_id": "${{ secrets.ANTHROPIC_WORKSPACE_ID }}"
+          }
+          JSON
+          )
+          echo "::add-mask::$ACCESS_TOKEN"
+          echo "ANTHROPIC_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
+
+      - name: Export environment for evals/runner.py
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}  # pragma: allowlist secret
+        run: |
+          {
+            echo "LLM_PROVIDER=anthropic"
+            # CAVEAT -- NOT YET VERIFIED END-TO-END: ANTHROPIC_ACCESS_TOKEN (above) is a
+            # short-lived bearer token obtained via GitHub OIDC federation. It was validated
+            # to work via a direct `curl -H "authorization: Bearer $ANTHROPIC_ACCESS_TOKEN"`
+            # call against /v1/messages. This repo's AnthropicAgentLLM /
+            # AnthropicGroundedAnswerer / AnthropicJudgeLLM adapters, however, all construct
+            # the Python SDK client as `anthropic.Anthropic(api_key=settings.llm_api_key
+            # .get_secret_value(), ...)` -- i.e. they only know how to authenticate via the
+            # `api_key` parameter, which the SDK sends as an `x-api-key` header, NOT via an
+            # `Authorization: Bearer` header. Whether setting LLM_API_KEY to this exchanged
+            # access token actually authenticates correctly through these adapters' existing
+            # `anthropic.Anthropic(api_key=...)` construction (versus needing the SDK's
+            # separate `auth_token=` parameter, which none of this repo's adapters currently
+            # expose) has NOT been verified -- only the raw curl exchange above was proven to
+            # work, not a round-trip through this repo's own adapter code. The first real run
+            # of this workflow is the actual validation of whether this works end-to-end. If
+            # it turns out the SDK needs `auth_token=` instead of `api_key=`, that would
+            # require a small adapter change (out of scope for this task) as a likely
+            # follow-up.
+            echo "LLM_API_KEY=$ANTHROPIC_ACCESS_TOKEN"
+            echo "LLM_MODEL=claude-haiku-4-5"
+            # Deliberately a different (stronger) model than LLM_MODEL above, not a copy of
+            # it: design.md Decision 4's whole point is letting the judge avoid sharing blind
+            # spots with the system it grades (self-enhancement bias). Reusing the same model
+            # here would silently defeat that.
+            echo "EVAL_JUDGE_PROVIDER=anthropic"
+            echo "EVAL_JUDGE_MODEL=claude-sonnet-5"
+            echo "EMBEDDING_PROVIDER=openai"
+            echo "OPENAI_API_KEY=$OPENAI_API_KEY"
+            echo "MCP_BASE_URL=http://localhost:8001/mcp"
+          } >> "$GITHUB_ENV"
+
+      - name: Check for an existing eval baseline
+        id: baseline
+        run: |
+          # evals/baseline.json does not exist yet as of this task -- no baseline has been
+          # generated from a real live run. Generating it is a separate, manual follow-up
+          # (see tasks.md's "Workflow follow-up"). Until then, --compare must be omitted
+          # entirely so this workflow doesn't hard-fail before a baseline ever exists.
+          if [ -f evals/baseline.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run live evals
+        run: |
+          args=(
+            --live
+            --max-cases "${{ github.event.inputs.max_cases || '10' }}"
+            --max-cost-usd "${{ github.event.inputs.max_cost_usd || '1.0' }}"
+            --output eval-report.json
+          )
+          if [ "${{ steps.baseline.outputs.exists }}" = "true" ]; then
+            args+=(--compare evals/baseline.json)
+          fi
+          python evals/runner.py "${args[@]}"
+
+      - name: Upload eval report
+        # Always upload, even if the run step above exited non-zero (a --compare
+        # regression signals failure via exit code) -- the report is exactly what's
+        # needed to see what regressed.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: eval-report.json

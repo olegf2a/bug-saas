@@ -22,6 +22,7 @@ from app.adapters.llm.retry import (
 from app.adapters.llm.tools import ToolDispatcher
 from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
 from app.models.bug_report import BugReportCreate, BugReportRead, Source, Status
+from app.models.judge import JudgeVerdict
 from app.models.knowledge import (
     ChunkRecord,
     Citation,
@@ -416,3 +417,32 @@ class FakeToolExecutor:
                 content=f"error: unknown tool '{tool_name}'", is_error=True
             )
         return result
+
+
+class FakeJudgeLLM:
+    """`JudgePort` double scripted by a fixed sequence of `JudgeVerdict` outcomes, consumed
+    in order -- one outcome per `judge()` call, regardless of the `rubric`/`input_text`/
+    `output_text`/`reference_facts` given. Mirrors `FakeAgentLLM`'s scripted-sequence style:
+    `judge()`, like `AgentLLMPort.step()`, is a single call with no retry loop of its own
+    (unlike `FakeTriageClassifier`/`FakeGroundedAnswerer`'s `outcomes`, which are consumed by
+    a retry loop inside the fake).
+
+    Running out of scripted outcomes raises `AssertionError`, not a silent default: a test's
+    script length should match exactly the number of `judge()` calls its scenario expects.
+    """
+
+    def __init__(self, outcomes: Sequence[JudgeVerdict]) -> None:
+        self._outcomes = list(outcomes)
+        self.calls: list[tuple[str, str, str, list[str]]] = []
+
+    def judge(
+        self,
+        rubric: str,
+        input_text: str,
+        output_text: str,
+        reference_facts: list[str],
+    ) -> JudgeVerdict:
+        self.calls.append((rubric, input_text, output_text, list(reference_facts)))
+        if not self._outcomes:
+            raise AssertionError("FakeJudgeLLM ran out of scripted outcomes")
+        return self._outcomes.pop(0)

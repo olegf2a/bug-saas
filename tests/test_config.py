@@ -150,6 +150,38 @@ def test_embedding_settings_default(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.knowledge_runbooks_dir == "docs/runbooks"
 
 
+def test_eval_judge_defaults_to_llm_provider_and_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    _set_required_llm_env(monkeypatch)
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.delenv("EVAL_JUDGE_PROVIDER", raising=False)
+    monkeypatch.delenv("EVAL_JUDGE_MODEL", raising=False)
+
+    settings = Settings()  # type: ignore[call-arg]
+
+    assert settings.eval_judge_provider == settings.llm_provider == "ollama"
+    assert settings.eval_judge_model == settings.llm_model == "claude-haiku-4-5"
+
+
+def test_eval_judge_overridable_independently_of_llm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
+    _set_required_llm_env(monkeypatch)
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("EVAL_JUDGE_PROVIDER", "anthropic")
+    monkeypatch.setenv("EVAL_JUDGE_MODEL", "claude-opus-4-1")
+
+    settings = Settings()  # type: ignore[call-arg]
+
+    assert settings.llm_provider == "ollama"
+    assert settings.llm_model == "claude-haiku-4-5"
+    assert settings.eval_judge_provider == "anthropic"
+    assert settings.eval_judge_model == "claude-opus-4-1"
+
+
 def test_embedding_settings_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
     _set_required_llm_env(monkeypatch)
