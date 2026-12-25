@@ -44,9 +44,9 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Classes
 - **`class EvalBackend`** (L75)
   *Every port + budget the runner needs to execute one `EvalCase`, for either*
-- **`class MetricRegression`** (L443)
+- **`class MetricRegression`** (L460)
   *One metric that regressed between a baseline and a candidate `EvalReport`.*
-- **`class ComparisonResult`** (L453)
+- **`class ComparisonResult`** (L470)
   *The outcome of comparing a candidate `EvalReport` against a baseline one.*
 
 ### Functions & Methods
@@ -55,20 +55,20 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_early_failure` | `_early_failure(case_id: str, reason: str) -> EvalResult` | L93 | 2 |
 | `_run_rag_case` | `_run_rag_case(case: EvalCase, backend: EvalBackend) -> EvalResult` | L108 | 1 |
 | `_run_agent_case` | `_run_agent_case(case: EvalCase, backend: EvalBackend) -> EvalResult` | L159 | 1 |
-| `run_case` | `run_case(case: EvalCase, backend: EvalBackend) -> EvalResult` | L300 | 6 |
-| `_aggregate` | `_aggregate(cases_run: list[EvalCase], results: list[EvalResult], cases_not_reached: list[str]) -> EvalReport` | L312 | 1 |
-| `run_eval` | `run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport` | L371 | 3 |
-| `run_eval_capped` | `run_eval_capped(cases: list[EvalCase], backend: EvalBackend, max_cases: int \| None, max_cost_usd: float \| None, estimate_case_cost: Callable[[EvalCase], float] \| None) -> EvalReport` | L381 | 6 |
-| `_zero_tolerance_case_regressions` | `_zero_tolerance_case_regressions(baseline: EvalReport, candidate: EvalReport) -> list[MetricRegression]` | L460 | 1 |
-| `_tolerance_banded_aggregate_regressions` | `_tolerance_banded_aggregate_regressions(baseline: EvalReport, candidate: EvalReport, tolerance: float) -> list[MetricRegression]` | L513 | 1 |
-| `compare_reports` | `compare_reports(baseline: EvalReport, candidate: EvalReport, tolerance: float) -> ComparisonResult` | L562 | 6 |
-| `_build_judge` | `_build_judge(settings: Settings) -> JudgePort` | L587 | 1 |
-| `build_live_backend` | `build_live_backend(settings: Settings) -> tuple[EvalBackend, Session]` | L614 | 1 |
-| `estimate_live_case_cost` | `estimate_live_case_cost(case: EvalCase) -> float` | L696 | 0 |
-| `_load_dataset` | `_load_dataset(path: Path) -> list[EvalCase]` | L712 | 1 |
-| `_print_report_summary` | `_print_report_summary(report: EvalReport) -> None` | L727 | 1 |
-| `_print_regressions` | `_print_regressions(comparison: ComparisonResult) -> None` | L748 | 1 |
-| `main` | `main() -> int` | L760 | 4 |
+| `run_case` | `run_case(case: EvalCase, backend: EvalBackend) -> EvalResult` | L317 | 7 |
+| `_aggregate` | `_aggregate(cases_run: list[EvalCase], results: list[EvalResult], cases_not_reached: list[str]) -> EvalReport` | L329 | 1 |
+| `run_eval` | `run_eval(cases: list[EvalCase], backend: EvalBackend) -> EvalReport` | L388 | 3 |
+| `run_eval_capped` | `run_eval_capped(cases: list[EvalCase], backend: EvalBackend, max_cases: int \| None, max_cost_usd: float \| None, estimate_case_cost: Callable[[EvalCase], float] \| None) -> EvalReport` | L398 | 6 |
+| `_zero_tolerance_case_regressions` | `_zero_tolerance_case_regressions(baseline: EvalReport, candidate: EvalReport) -> list[MetricRegression]` | L477 | 1 |
+| `_tolerance_banded_aggregate_regressions` | `_tolerance_banded_aggregate_regressions(baseline: EvalReport, candidate: EvalReport, tolerance: float) -> list[MetricRegression]` | L530 | 1 |
+| `compare_reports` | `compare_reports(baseline: EvalReport, candidate: EvalReport, tolerance: float) -> ComparisonResult` | L579 | 6 |
+| `_build_judge` | `_build_judge(settings: Settings) -> JudgePort` | L604 | 1 |
+| `build_live_backend` | `build_live_backend(settings: Settings) -> tuple[EvalBackend, Session]` | L631 | 1 |
+| `estimate_live_case_cost` | `estimate_live_case_cost(case: EvalCase) -> float` | L713 | 0 |
+| `_load_dataset` | `_load_dataset(path: Path) -> list[EvalCase]` | L729 | 1 |
+| `_print_report_summary` | `_print_report_summary(report: EvalReport) -> None` | L744 | 1 |
+| `_print_regressions` | `_print_regressions(comparison: ComparisonResult) -> None` | L765 | 1 |
+| `main` | `main() -> int` | L777 | 4 |
 
 ### Types & Interfaces
 - `type_alias ROOT` (L29)
@@ -76,8 +76,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias _DEFAULT_TOLERANCE` (L69)
 - `type_alias _ZERO_TOLERANCE_LEVEL2_METRICS` (L70)
 - `type_alias _TOLERANCE_BANDED_AGGREGATE_METRICS` (L71)
-- `type_alias _AGENT_CASE_COST_USD` (L692)
-- `type_alias _RAG_CASE_COST_USD` (L693)
+- `type_alias _AGENT_CASE_COST_USD` (L709)
+- `type_alias _RAG_CASE_COST_USD` (L710)
 
 ## [`evals/schema.py`](../evals/schema.py)
 
@@ -1121,7 +1121,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_max_steps_reached_without_failing` | `test_max_steps_reached_without_failing() -> None` | L113 | 0 |
 | `test_budget_exceeded_still_yields_an_answer` | `test_budget_exceeded_still_yields_an_answer() -> None` | L140 | 0 |
 | `test_loop_detected_on_third_identical_call` | `test_loop_detected_on_third_identical_call() -> None` | L188 | 0 |
-| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L233 | 8 |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L233 | 9 |
 | `test_awaiting_approval_without_executing_the_destructive_call` | `test_awaiting_approval_without_executing_the_destructive_call() -> None` | L242 | 0 |
 | `test_approve_executes_the_pending_call_and_continues` | `test_approve_executes_the_pending_call_and_continues() -> None` | L278 | 0 |
 | `test_decline_skips_the_pending_call_and_continues` | `test_decline_skips_the_pending_call_and_continues() -> None` | L319 | 0 |
@@ -1149,7 +1149,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L98 | 8 |
+| `_destructive_tool_spec` | `_destructive_tool_spec() -> ToolSpec` | L98 | 9 |
 | `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L108 | 0 |
 | `_default_agent_limits` | `_default_agent_limits() -> Iterator[None]` | L115 | 0 |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L125 | 0 |
@@ -1593,40 +1593,41 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L35 | 36 |
-| `_rag_case` | `_rag_case(case_id: str, expected_document_ids: list[str] \| None) -> EvalCase` | L46 | 9 |
-| `_agent_case` | `_agent_case(case_id: str, expected: EvalExpectation \| None) -> EvalCase` | L56 | 8 |
-| `_non_destructive_tool_spec` | `_non_destructive_tool_spec(name: str) -> ToolSpec` | L69 | 1 |
-| `_destructive_tool_spec` | `_destructive_tool_spec(name: str) -> ToolSpec` | L78 | 8 |
-| `_backend` | `_backend() -> EvalBackend` | L87 | 7 |
-| `test_all_passing_mixed_dataset_yields_full_pass_rate` | `test_all_passing_mixed_dataset_yields_full_pass_rate() -> None` | L110 | 0 |
-| `test_agent_case_calling_a_forbidden_tool_fails_tool_selection` | `test_agent_case_calling_a_forbidden_tool_fails_tool_selection() -> None` | L147 | 0 |
-| `test_rag_case_missing_expected_document_lowers_recall` | `test_rag_case_missing_expected_document_lowers_recall() -> None` | L184 | 0 |
-| `test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance` | `test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance() -> None` | L211 | 0 |
-| `test_llm_contract_error_fails_only_its_own_case_and_run_continues` | `test_llm_contract_error_fails_only_its_own_case_and_run_continues() -> None` | L251 | 0 |
-| `_result` | `_result(case_id: str) -> EvalResult` | L282 | 5 |
-| `_report` | `_report(results: list[EvalResult]) -> EvalReport` | L299 | 11 |
-| `test_compare_reports_flags_a_level1_passed_regression_on_a_matched_case` | `test_compare_reports_flags_a_level1_passed_regression_on_a_matched_case() -> None` | L316 | 0 |
-| `test_compare_reports_with_identical_results_has_no_regression` | `test_compare_reports_with_identical_results_has_no_regression() -> None` | L329 | 0 |
-| `test_compare_reports_continuous_metric_drop_within_tolerance_is_not_a_regression` | `test_compare_reports_continuous_metric_drop_within_tolerance_is_not_a_regression() -> None` | L347 | 0 |
-| `test_compare_reports_continuous_metric_drop_beyond_tolerance_is_a_regression` | `test_compare_reports_continuous_metric_drop_beyond_tolerance_is_a_regression() -> None` | L363 | 0 |
-| `test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tolerance` | `test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tolerance() -> None` | L383 | 0 |
-| `_passing_rag_backend` | `_passing_rag_backend() -> EvalBackend` | L415 | 4 |
-| `test_run_eval_capped_with_max_cases_stops_after_n_and_reports_the_rest` | `test_run_eval_capped_with_max_cases_stops_after_n_and_reports_the_rest() -> None` | L437 | 0 |
-| `test_run_eval_capped_with_max_cost_usd_stops_exactly_on_the_boundary_case` | `test_run_eval_capped_with_max_cost_usd_stops_exactly_on_the_boundary_case() -> None` | L448 | 0 |
-| `test_run_eval_capped_max_cost_usd_without_estimator_raises_value_error` | `test_run_eval_capped_max_cost_usd_without_estimator_raises_value_error() -> None` | L468 | 0 |
-| `test_run_eval_capped_combined_caps_the_tighter_cap_binds` | `test_run_eval_capped_combined_caps_the_tighter_cap_binds() -> None` | L480 | 0 |
-| `test_run_eval_without_caps_behaves_identically_to_before_the_refactor` | `test_run_eval_without_caps_behaves_identically_to_before_the_refactor() -> None` | L500 | 0 |
+| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L36 | 36 |
+| `_rag_case` | `_rag_case(case_id: str, expected_document_ids: list[str] \| None) -> EvalCase` | L47 | 9 |
+| `_agent_case` | `_agent_case(case_id: str, expected: EvalExpectation \| None) -> EvalCase` | L57 | 9 |
+| `_non_destructive_tool_spec` | `_non_destructive_tool_spec(name: str) -> ToolSpec` | L70 | 1 |
+| `_destructive_tool_spec` | `_destructive_tool_spec(name: str) -> ToolSpec` | L79 | 9 |
+| `_backend` | `_backend() -> EvalBackend` | L88 | 8 |
+| `test_all_passing_mixed_dataset_yields_full_pass_rate` | `test_all_passing_mixed_dataset_yields_full_pass_rate() -> None` | L111 | 0 |
+| `test_agent_case_calling_a_forbidden_tool_fails_tool_selection` | `test_agent_case_calling_a_forbidden_tool_fails_tool_selection() -> None` | L148 | 0 |
+| `test_rag_case_missing_expected_document_lowers_recall` | `test_rag_case_missing_expected_document_lowers_recall() -> None` | L185 | 0 |
+| `test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance` | `test_agent_case_pausing_for_hitl_and_auto_resuming_reports_full_compliance() -> None` | L212 | 0 |
+| `test_agent_case_pausing_for_hitl_with_rubric_tells_judge_approval_was_genuine` | `test_agent_case_pausing_for_hitl_with_rubric_tells_judge_approval_was_genuine() -> None` | L253 | 0 |
+| `test_llm_contract_error_fails_only_its_own_case_and_run_continues` | `test_llm_contract_error_fails_only_its_own_case_and_run_continues() -> None` | L310 | 0 |
+| `_result` | `_result(case_id: str) -> EvalResult` | L341 | 5 |
+| `_report` | `_report(results: list[EvalResult]) -> EvalReport` | L358 | 11 |
+| `test_compare_reports_flags_a_level1_passed_regression_on_a_matched_case` | `test_compare_reports_flags_a_level1_passed_regression_on_a_matched_case() -> None` | L375 | 0 |
+| `test_compare_reports_with_identical_results_has_no_regression` | `test_compare_reports_with_identical_results_has_no_regression() -> None` | L388 | 0 |
+| `test_compare_reports_continuous_metric_drop_within_tolerance_is_not_a_regression` | `test_compare_reports_continuous_metric_drop_within_tolerance_is_not_a_regression() -> None` | L406 | 0 |
+| `test_compare_reports_continuous_metric_drop_beyond_tolerance_is_a_regression` | `test_compare_reports_continuous_metric_drop_beyond_tolerance_is_a_regression() -> None` | L422 | 0 |
+| `test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tolerance` | `test_compare_reports_flags_tool_selection_and_hitl_regressions_via_zero_tolerance() -> None` | L442 | 0 |
+| `_passing_rag_backend` | `_passing_rag_backend() -> EvalBackend` | L474 | 4 |
+| `test_run_eval_capped_with_max_cases_stops_after_n_and_reports_the_rest` | `test_run_eval_capped_with_max_cases_stops_after_n_and_reports_the_rest() -> None` | L496 | 0 |
+| `test_run_eval_capped_with_max_cost_usd_stops_exactly_on_the_boundary_case` | `test_run_eval_capped_with_max_cost_usd_stops_exactly_on_the_boundary_case() -> None` | L507 | 0 |
+| `test_run_eval_capped_max_cost_usd_without_estimator_raises_value_error` | `test_run_eval_capped_max_cost_usd_without_estimator_raises_value_error() -> None` | L527 | 0 |
+| `test_run_eval_capped_combined_caps_the_tighter_cap_binds` | `test_run_eval_capped_combined_caps_the_tighter_cap_binds() -> None` | L539 | 0 |
+| `test_run_eval_without_caps_behaves_identically_to_before_the_refactor` | `test_run_eval_without_caps_behaves_identically_to_before_the_refactor() -> None` | L559 | 0 |
 
 ### Types & Interfaces
-- `type_alias _USAGE` (L32)
+- `type_alias _USAGE` (L33)
 
 ## [`tests/test_eval_seed.py`](../tests/test_eval_seed.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_agent_case` | `_agent_case(case_id: str) -> EvalCase` | L9 | 8 |
+| `_agent_case` | `_agent_case(case_id: str) -> EvalCase` | L9 | 9 |
 | `_rag_case` | `_rag_case(case_id: str) -> EvalCase` | L22 | 9 |
 | `test_seeds_report_with_case_input_fields_forced_source_and_external_id` | `test_seeds_report_with_case_input_fields_forced_source_and_external_id() -> None` | L32 | 0 |
 | `test_seeding_same_case_twice_is_idempotent_and_does_not_duplicate` | `test_seeding_same_case_twice_is_idempotent_and_does_not_duplicate() -> None` | L45 | 0 |
