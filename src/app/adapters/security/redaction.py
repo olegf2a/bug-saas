@@ -37,7 +37,9 @@ _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 # US-shaped phone number: optional "+1"/"1" country code, optional parens around the area code,
 # then 3-3-4 digit groups separated by space/dot/dash. Deliberately narrower than the card
 # pattern below (10-11 total digits vs. 13-19) so the two never contend for the same digits.
-_PHONE_PATTERN = re.compile(r"(?<!\d)(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?!\d)")
+_PHONE_PATTERN = re.compile(
+    r"(?<!\d)(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}(?!\d)"
+)
 
 # Card-number candidate: 13-19 digits total, optionally grouped with single spaces or dashes
 # between digits (so "4111 1111 1111 1111" and "4111-1111-1111-1111" both match, but a longer
