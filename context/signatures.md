@@ -225,6 +225,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias _T` (L58)
 - `type_alias _INSTRUCTION` (L60)
 
+## [`src/app/adapters/llm/circuit_breaker.py`](../src/app/adapters/llm/circuit_breaker.py)
+
+### Classes
+- **`class CircuitState`** (L22)
+- **`class CircuitBreaker`** (L28)
+  *Tracks consecutive failures for one provider/port and gates whether a call may proceed.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `CircuitBreaker.__init__` | `__init__(self) -> None` | L35 | 2 |
+| `CircuitBreaker.state` | `state(self) -> CircuitState` | L50 | 0 |
+| `CircuitBreaker.allow_request` | `allow_request(self) -> bool` | L53 | 4 |
+| `CircuitBreaker.record_success` | `record_success(self) -> None` | L71 | 1 |
+| `CircuitBreaker.record_failure` | `record_failure(self) -> None` | L82 | 4 |
+
 ## [`src/app/adapters/llm/grounded_answerer.py`](../src/app/adapters/llm/grounded_answerer.py)
 
 ### Functions & Methods
@@ -1517,6 +1533,28 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Types & Interfaces
 - `type_alias NAIVE_SLICE_SIZE` (L7)
 - `type_alias RUNBOOK_MD` (L9)
+
+## [`tests/test_circuit_breaker.py`](../tests/test_circuit_breaker.py)
+
+### Classes
+- **`class _FakeClock`** (L19)
+  *A controllable monotonic clock: advances only when the test tells it to.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_make_breaker` | `_make_breaker(clock: _FakeClock) -> CircuitBreaker` | L32 | 4 |
+| `test_n_consecutive_failures_open_the_breaker` | `test_n_consecutive_failures_open_the_breaker() -> None` | L40 | 0 |
+| `test_allow_request_denies_while_open_before_cooldown_elapses` | `test_allow_request_denies_while_open_before_cooldown_elapses() -> None` | L55 | 0 |
+| `test_successful_probe_after_cooldown_closes_the_breaker` | `test_successful_probe_after_cooldown_closes_the_breaker() -> None` | L71 | 0 |
+| `test_failed_probe_after_cooldown_reopens_the_breaker` | `test_failed_probe_after_cooldown_reopens_the_breaker() -> None` | L99 | 0 |
+| `_FakeClock.__init__` | `__init__(self, start: float) -> None` | L22 | 2 |
+| `_FakeClock.__call__` | `__call__(self) -> float` | L25 | 0 |
+| `_FakeClock.advance` | `advance(self, seconds: float) -> None` | L28 | 3 |
+
+### Types & Interfaces
+- `type_alias FAILURE_THRESHOLD` (L15)
+- `type_alias COOLDOWN_SECONDS` (L16)
 
 ## [`tests/test_config.py`](../tests/test_config.py)
 

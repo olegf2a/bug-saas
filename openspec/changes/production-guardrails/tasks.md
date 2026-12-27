@@ -84,7 +84,7 @@
       jitter, without changing its existing retryable/non-retryable exception split, and verify
       existing retry tests still pass plus a new test asserting jitter varies the backoff delay
       across attempts.
-- [ ] 3.2 Implement a `CircuitBreaker` (CLOSED/OPEN/HALF_OPEN) keyed per provider/port, with a
+- [x] 3.2 Implement a `CircuitBreaker` (CLOSED/OPEN/HALF_OPEN) keyed per provider/port, with a
       configurable consecutive-failure threshold and cooldown, and verify unit tests for: N
       consecutive failures opens it; a call while OPEN is routed away with no attempt recorded
       against the primary; a successful probe after cooldown closes it; a failed probe after
