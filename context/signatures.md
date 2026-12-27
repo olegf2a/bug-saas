@@ -633,7 +633,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_settings` | `get_settings() -> Settings` | L61 | 14 |
+| `get_settings` | `get_settings() -> Settings` | L97 | 14 |
 | `Settings._default_eval_judge_to_llm` | `_default_eval_judge_to_llm(self) -> 'Settings'` | L52 | 0 |
 
 ## [`src/app/db/base.py`](../src/app/db/base.py)
@@ -2164,6 +2164,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_ingest_without_external_id_twice_creates_two` | `test_ingest_without_external_id_twice_creates_two() -> None` | L69 | 0 |
 | `test_get_report_found_and_missing` | `test_get_report_found_and_missing() -> None` | L77 | 0 |
 | `test_commit_failure_propagates_from_ingest` | `test_commit_failure_propagates_from_ingest() -> None` | L84 | 0 |
+
+## [`tests/test_settings_production.py`](../tests/test_settings_production.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_production_guardrail_settings_default_safely` | `test_production_guardrail_settings_default_safely() -> None` | L4 | 0 |
 
 ## [`tests/test_settings_secrets.py`](../tests/test_settings_secrets.py)
 

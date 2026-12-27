@@ -56,6 +56,42 @@ class Settings(BaseSettings):
             self.eval_judge_model = self.llm_model
         return self
 
+    # Production guardrails (design.md Decision 9): budget caps, circuit-breaker tuning,
+    # cache TTL, tracing, and the Redis cache connection. Conservative defaults so a later
+    # task's guardrail/tracing/cache logic is safe out of the box with no env configuration.
+
+    # Hard per-call limits (checked before a call is made): exceeding any of these raises
+    # BudgetExceededError instead of spending money on an oversized or runaway request.
+    max_request_cost_usd: float = 0.50
+    max_input_tokens: int = 50_000
+    # Bounds what the budget gate allows before a provider request is even built; distinct
+    # from llm_max_output_tokens above, which bounds the provider's own completion parameter.
+    max_output_tokens: int = 4_096
+    # Rolling cumulative spend allowed per tenant/session/CI-run scope (design.md Decision 8:
+    # an opaque caller-supplied or generated id, not an auth identity).
+    rolling_budget_usd: float = 5.00
+
+    # Circuit breaker (per provider): consecutive failures before it opens, and how long it
+    # stays OPEN before allowing one HALF_OPEN probe.
+    circuit_breaker_failure_threshold: int = 5
+    circuit_breaker_cooldown_seconds: float = 30.0
+
+    # Redis-backed exact-match response cache: TTL for a cached entry.
+    cache_ttl_seconds: int = 3600
+
+    # Tracing (design.md Decision 3/9): whether raw prompt/response content is attached to
+    # spans/logs at all. Content is still redacted either way by a separate scrubber; this
+    # toggle only chooses metadata-only vs metadata+content.
+    trace_content_enabled: bool = True
+    # "" means no live OTLP endpoint configured, which selects an in-memory/no-op span
+    # processor instead of real network export (design.md Decision 3) -- so tests and
+    # `make check` never need a live collector.
+    otel_exporter_endpoint: str = ""
+
+    # Cache's Redis connection string (design.md Decision 7: additive to, not a replacement
+    # for, REDIS_URL's existing Dramatiq-broker role -- one instance, two namespaced uses).
+    redis_url: str = "redis://localhost:6379/0"
+
 
 @lru_cache
 def get_settings() -> Settings:

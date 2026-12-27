@@ -6,7 +6,7 @@
       `requirements.txt` and to the `additional_dependencies` of the `mypy`, `pytest`, and `crap`
       pre-commit hooks in `.pre-commit-config.yaml`, and verify `make check` (or
       `pre-commit run mypy --all-files`) resolves the new packages with no missing-import errors.
-- [ ] 1.2 Add new `Settings` fields to `src/app/core/config.py` — budget caps
+- [x] 1.2 Add new `Settings` fields to `src/app/core/config.py` — budget caps
       (`max_request_cost_usd`, `max_input_tokens`, `max_output_tokens`, a rolling-budget limit),
       circuit-breaker threshold/cooldown, cache TTL, `trace_content_enabled: bool`,
       `otel_exporter_endpoint: str = ""`, and `redis_url: str` (same value `REDIS_URL` already
