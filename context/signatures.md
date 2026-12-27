@@ -168,7 +168,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L109 | 2 |
 | `AnthropicTriageClassifier.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L131 | 1 |
-| `AnthropicTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L147 | 37 |
+| `AnthropicTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L147 | 38 |
 | `AnthropicTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L159 | 16 |
 | `AnthropicTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L207 | 14 |
 | `AnthropicTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], response: Any) -> Iterator[TriageEvent]` | L210 | 2 |
@@ -272,7 +272,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L99 | 2 |
 | `OllamaTriageClassifier.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L121 | 1 |
-| `OllamaTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 37 |
+| `OllamaTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 38 |
 | `OllamaTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L149 | 16 |
 | `OllamaTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L198 | 14 |
 | `OllamaTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], message: Any) -> Iterator[TriageEvent]` | L204 | 2 |
@@ -389,8 +389,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_is_transport_failure` | `_is_transport_failure(exc: BaseException) -> bool` | L71 | 3 |
 | `_leaf_exception_name` | `_leaf_exception_name(exc: BaseException) -> str` | L86 | 1 |
 | `McpToolExecutorAdapter.__init__` | `__init__(self, base_url: str) -> None` | L98 | 1 |
-| `McpToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L101 | 5 |
-| `McpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L116 | 15 |
+| `McpToolExecutorAdapter.list_tools` | `list_tools(self) -> list[ToolSpec]` | L101 | 7 |
+| `McpToolExecutorAdapter.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L116 | 19 |
 | `McpToolExecutorAdapter._run` | `_run(self, call: Callable[[], Awaitable[_T]]) -> _T` | L138 | 2 |
 
 ### Types & Interfaces
@@ -423,39 +423,48 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/adapters/observability/instrumented.py`](../src/app/adapters/observability/instrumented.py)
 
 ### Classes
-- **`class InstrumentedTriageClassifier`** (L227)
+- **`class InstrumentedTriageClassifier`** (L273)
   *`TriageClassifierPort` wrapper tracing `classify`/`classify_stream` as a*
-- **`class InstrumentedGroundedAnswerer`** (L309)
+- **`class InstrumentedGroundedAnswerer`** (L355)
   *`GroundedAnswererPort` wrapper tracing `answer` as a `"knowledge.answer"` span.*
-- **`class InstrumentedAgentLLM`** (L358)
+- **`class InstrumentedAgentLLM`** (L404)
   *`AgentLLMPort` wrapper tracing `step` as an `"agent.step"` span. Uses the real*
-- **`class InstrumentedJudge`** (L415)
+- **`class InstrumentedJudge`** (L461)
   *`JudgePort` wrapper tracing `judge` as an `"eval.judge"` span. Token/cost are*
+- **`class InstrumentedRetriever`** (L514)
+  *`RetrieverPort` wrapper tracing `retrieve` as a `"retrieval"` span (task 2.3,*
+- **`class InstrumentedToolExecutor`** (L564)
+  *`ToolExecutorPort` wrapper tracing `execute` as a `"tool-call"` span (task 2.3,*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_estimate_tokens` | `_estimate_tokens(text: str) -> int` | L96 | 4 |
-| `_is_local_model` | `_is_local_model(model: str) -> bool` | L105 | 1 |
-| `_estimate_cost_usd` | `_estimate_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float` | L117 | 1 |
-| `_traced_call` | `_traced_call(tracer: Tracer, span_name: str, settings: Settings) -> Iterator[Span]` | L137 | 5 |
-| `_record_success` | `_record_success(span: Span, settings: Settings) -> None` | L194 | 5 |
-| `_render_tool_calls` | `_render_tool_calls(step: AgentStep) -> str` | L217 | 1 |
-| `InstrumentedTriageClassifier.__init__` | `__init__(self, wrapped: TriageClassifierPort, tracer: Tracer, settings: Settings) -> None` | L234 | 1 |
-| `InstrumentedTriageClassifier._output_text` | `_output_text(self, result: TriageResult) -> str` | L253 | 2 |
-| `InstrumentedTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L256 | 36 |
-| `InstrumentedTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L279 | 15 |
-| `InstrumentedGroundedAnswerer.__init__` | `__init__(self, wrapped: GroundedAnswererPort, tracer: Tracer, settings: Settings) -> None` | L316 | 1 |
-| `InstrumentedGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L335 | 31 |
-| `InstrumentedAgentLLM.__init__` | `__init__(self, wrapped: AgentLLMPort, tracer: Tracer, settings: Settings) -> None` | L367 | 1 |
-| `InstrumentedAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L386 | 16 |
-| `InstrumentedJudge.__init__` | `__init__(self, wrapped: JudgePort, tracer: Tracer, settings: Settings) -> None` | L421 | 1 |
-| `InstrumentedJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L440 | 35 |
+| `_estimate_tokens` | `_estimate_tokens(text: str) -> int` | L110 | 4 |
+| `_is_local_model` | `_is_local_model(model: str) -> bool` | L119 | 1 |
+| `_estimate_cost_usd` | `_estimate_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float` | L131 | 1 |
+| `_traced_call` | `_traced_call(tracer: Tracer, span_name: str, settings: Settings) -> Iterator[Span]` | L153 | 7 |
+| `_record_success` | `_record_success(span: Span, settings: Settings) -> None` | L221 | 5 |
+| `_render_tool_calls` | `_render_tool_calls(step: AgentStep) -> str` | L263 | 1 |
+| `InstrumentedTriageClassifier.__init__` | `__init__(self, wrapped: TriageClassifierPort, tracer: Tracer, settings: Settings) -> None` | L280 | 1 |
+| `InstrumentedTriageClassifier._output_text` | `_output_text(self, result: TriageResult) -> str` | L299 | 2 |
+| `InstrumentedTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L302 | 37 |
+| `InstrumentedTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L325 | 15 |
+| `InstrumentedGroundedAnswerer.__init__` | `__init__(self, wrapped: GroundedAnswererPort, tracer: Tracer, settings: Settings) -> None` | L362 | 1 |
+| `InstrumentedGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L381 | 31 |
+| `InstrumentedAgentLLM.__init__` | `__init__(self, wrapped: AgentLLMPort, tracer: Tracer, settings: Settings) -> None` | L413 | 1 |
+| `InstrumentedAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L432 | 16 |
+| `InstrumentedJudge.__init__` | `__init__(self, wrapped: JudgePort, tracer: Tracer, settings: Settings) -> None` | L467 | 1 |
+| `InstrumentedJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L486 | 35 |
+| `InstrumentedRetriever.__init__` | `__init__(self, wrapped: RetrieverPort, tracer: Tracer, settings: Settings) -> None` | L528 | 1 |
+| `InstrumentedRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L547 | 19 |
+| `InstrumentedToolExecutor.__init__` | `__init__(self, wrapped: ToolExecutorPort, tracer: Tracer, settings: Settings) -> None` | L585 | 1 |
+| `InstrumentedToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L604 | 7 |
+| `InstrumentedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L607 | 18 |
 
 ### Types & Interfaces
-- `type_alias _CHARS_PER_TOKEN` (L80)
-- `type_alias _DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS` (L91)
-- `type_alias _LOCAL_RATE_USD_PER_1K_TOKENS` (L93)
+- `type_alias _CHARS_PER_TOKEN` (L94)
+- `type_alias _DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS` (L105)
+- `type_alias _LOCAL_RATE_USD_PER_1K_TOKENS` (L107)
 
 ## [`src/app/adapters/observability/tracing.py`](../src/app/adapters/observability/tracing.py)
 
@@ -557,7 +566,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `PgHybridRetriever.__init__` | `__init__(self, session: Session, embedder: EmbeddingPort) -> None` | L53 | 1 |
-| `PgHybridRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L57 | 17 |
+| `PgHybridRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L57 | 20 |
 | `PgHybridRetriever._retrieve` | `_retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L60 | 1 |
 | `PgHybridRetriever._lexical_candidates` | `_lexical_candidates(self, query_text: str, source_type: str \| None, candidate_pool: int) -> list[str]` | L77 | 1 |
 | `PgHybridRetriever._vector_candidates` | `_vector_candidates(self, query_vector: list[float], source_type: str \| None, candidate_pool: int) -> list[str]` | L95 | 1 |
@@ -882,10 +891,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L49 | 64 |
 | `ReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L53 | 4 |
 | `ReportRepository.commit` | `commit(self) -> None` | L61 | 21 |
-| `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L67 | 37 |
+| `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L67 | 38 |
 | `TriageClassifierPort.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L77 | 16 |
 | `RecentReportsPort.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L90 | 8 |
-| `RetrieverPort.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L98 | 17 |
+| `RetrieverPort.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L98 | 20 |
 | `EmbeddingPort.embed_query` | `embed_query(self, text: str) -> list[float]` | L107 | 13 |
 | `EmbeddingPort.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L113 | 4 |
 | `KnowledgeIndexPort.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L122 | 10 |
@@ -894,8 +903,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `GroundedAnswererPort.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L153 | 32 |
 | `JudgePort.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L164 | 36 |
 | `AgentLLMPort.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L177 | 17 |
-| `ToolExecutorPort.list_tools` | `list_tools(self) -> list[ToolSpec]` | L189 | 6 |
-| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L198 | 15 |
+| `ToolExecutorPort.list_tools` | `list_tools(self) -> list[ToolSpec]` | L189 | 8 |
+| `ToolExecutorPort.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L198 | 19 |
 
 ## [`src/app/services/agent_runner.py`](../src/app/services/agent_runner.py)
 
@@ -1000,7 +1009,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `InMemoryReportRepository.commit` | `commit(self) -> None` | L84 | 21 |
 | `InMemoryReportRepository.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L87 | 8 |
 | `FakeTriageClassifier.__init__` | `__init__(self, outcomes: Sequence[TriageResult \| Literal['invalid']], tool_turns: Sequence[ScriptedTurn], recent_reports: RecentReportsPort \| None, owners: dict[Source, str] \| None) -> None` | L119 | 1 |
-| `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 37 |
+| `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 38 |
 | `FakeTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L147 | 16 |
 | `InMemoryKnowledgeIndexRepository.__init__` | `__init__(self) -> None` | L204 | 1 |
 | `InMemoryKnowledgeIndexRepository.get_document_hash` | `get_document_hash(self, document_id: str) -> str \| None` | L210 | 10 |
@@ -1012,14 +1021,14 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `FakeEmbeddingAdapter.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L268 | 4 |
 | `FakeEmbeddingAdapter._embed` | `_embed(self, text: str) -> list[float]` | L271 | 6 |
 | `FakeRetriever.__init__` | `__init__(self, chunks: Sequence[RetrievedChunk]) -> None` | L298 | 1 |
-| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L302 | 17 |
+| `FakeRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L302 | 20 |
 | `FakeGroundedAnswerer.__init__` | `__init__(self, outcomes: Sequence[GroundedAnswer \| Literal['bad_citation']]) -> None` | L333 | 1 |
 | `FakeGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L340 | 32 |
 | `FakeAgentLLM.__init__` | `__init__(self, outcomes: Sequence[AgentStep]) -> None` | L382 | 1 |
 | `FakeAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L386 | 17 |
 | `FakeToolExecutor.__init__` | `__init__(self, tools: Sequence[ToolSpec], results: dict[str, ToolResult]) -> None` | L402 | 1 |
-| `FakeToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L409 | 6 |
-| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L412 | 15 |
+| `FakeToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L409 | 8 |
+| `FakeToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L412 | 19 |
 | `FakeJudgeLLM.__init__` | `__init__(self, outcomes: Sequence[JudgeVerdict]) -> None` | L434 | 1 |
 | `FakeJudgeLLM.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L438 | 36 |
 
@@ -1085,7 +1094,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_basis_vector` | `_basis_vector(primary: int) -> list[float]` | L41 | 3 |
-| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 39 |
+| `_chunk` | `_chunk(content: str, embedding: list[float]) -> ChunkRecord` | L73 | 40 |
 | `_index` | `_index(engine: Engine, document_id: str, source_type: str, content: str, embedding: list[float]) -> None` | L83 | 3 |
 | `test_lexical_channel_survives_punctuation_and_finds_its_chunk` | `test_lexical_channel_survives_punctuation_and_finds_its_chunk(engine: Engine) -> None` | L102 | 0 |
 | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer` | `test_prefiltering_excludes_other_source_type_even_when_its_vector_is_closer(engine: Engine) -> None` | L131 | 0 |
@@ -1102,7 +1111,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 39 |
+| `_chunk` | `_chunk(index: int, content: str) -> ChunkRecord` | L31 | 40 |
 | `_doc_id` | `_doc_id(label: str) -> str` | L41 | 5 |
 | `test_get_document_hash_returns_none_when_not_indexed` | `test_get_document_hash_returns_none_when_not_indexed(engine: Engine) -> None` | L45 | 0 |
 | `test_replace_document_chunks_then_hash_roundtrip` | `test_replace_document_chunks_then_hash_roundtrip(engine: Engine) -> None` | L52 | 0 |
@@ -1226,12 +1235,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_concurrent_approvals_execute_the_pending_call_exactly_once` | `test_concurrent_approvals_execute_the_pending_call_exactly_once(repo: InMemoryReportRepository) -> None` | L269 | 0 |
 | `_lookup_tool_spec` | `_lookup_tool_spec() -> ToolSpec` | L331 | 1 |
 | `test_approve_resumes_with_configured_limits_not_hardcoded_defaults` | `test_approve_resumes_with_configured_limits_not_hardcoded_defaults(repo: InMemoryReportRepository) -> None` | L340 | 0 |
-| `_UnreachableToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L44 | 6 |
-| `_UnreachableToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L47 | 15 |
+| `_UnreachableToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L44 | 8 |
+| `_UnreachableToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L47 | 19 |
 | `_RepoBackedToolExecutor.__init__` | `__init__(self, repo: InMemoryReportRepository, tools: list[ToolSpec]) -> None` | L61 | 1 |
-| `_RepoBackedToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L66 | 6 |
-| `_RepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L69 | 15 |
-| `_SlowRepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L93 | 14 |
+| `_RepoBackedToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L66 | 8 |
+| `_RepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L69 | 19 |
+| `_SlowRepoBackedToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L93 | 18 |
 
 ### Types & Interfaces
 - `type_alias _USAGE` (L34)
@@ -1266,7 +1275,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_metadata` | `_metadata() -> TicketMetadata` | L23 | 44 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L23 | 45 |
 | `_valid_result_payload` | `_valid_result_payload() -> dict[str, Any]` | L31 | 23 |
 | `_request` | `_request() -> httpx2.Request` | L42 | 31 |
 | `_usage` | `_usage(input_tokens: int, output_tokens: int) -> MagicMock` | L46 | 8 |
@@ -1596,7 +1605,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, document_id: str) -> RetrievedChunk` | L19 | 39 |
+| `_chunk` | `_chunk(chunk_id: str, document_id: str) -> RetrievedChunk` | L19 | 40 |
 | `_answer` | `_answer(citations: list[Citation], insufficient_evidence: bool) -> GroundedAnswer` | L30 | 6 |
 | `test_schema_validity_passes_for_an_already_valid_instance` | `test_schema_validity_passes_for_an_already_valid_instance() -> None` | L43 | 0 |
 | `test_schema_validity_passes_for_a_well_formed_dict` | `test_schema_validity_passes_for_a_well_formed_dict() -> None` | L52 | 0 |
@@ -1619,7 +1628,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L17 | 39 |
+| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L17 | 40 |
 | `test_recall_at_k_full_match` | `test_recall_at_k_full_match() -> None` | L31 | 0 |
 | `test_recall_at_k_partial_match` | `test_recall_at_k_partial_match() -> None` | L36 | 0 |
 | `test_recall_at_k_no_match` | `test_recall_at_k_no_match() -> None` | L41 | 0 |
@@ -1656,7 +1665,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L36 | 39 |
+| `_chunk` | `_chunk(document_id: str, chunk_id: str \| None) -> RetrievedChunk` | L36 | 40 |
 | `_rag_case` | `_rag_case(case_id: str, expected_document_ids: list[str] \| None) -> EvalCase` | L47 | 9 |
 | `_agent_case` | `_agent_case(case_id: str, expected: EvalExpectation \| None) -> EvalCase` | L57 | 9 |
 | `_non_destructive_tool_spec` | `_non_destructive_tool_spec(name: str) -> ToolSpec` | L70 | 1 |
@@ -1708,7 +1717,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_same_external_id_other_source_creates_new` | `test_same_external_id_other_source_creates_new() -> None` | L66 | 0 |
 | `test_no_external_id_is_not_deduplicated` | `test_no_external_id_is_not_deduplicated() -> None` | L74 | 0 |
 | `test_get_missing_returns_none` | `test_get_missing_returns_none() -> None` | L82 | 0 |
-| `_chunk` | `_chunk() -> ChunkRecord` | L86 | 39 |
+| `_chunk` | `_chunk() -> ChunkRecord` | L86 | 40 |
 | `test_knowledge_index_repository_satisfies_the_port` | `test_knowledge_index_repository_satisfies_the_port() -> None` | L90 | 0 |
 | `test_knowledge_index_repository_delete_only_affects_matching_source_type` | `test_knowledge_index_repository_delete_only_affects_matching_source_type() -> None` | L102 | 0 |
 | `_cosine_similarity` | `_cosine_similarity(a: list[float], b: list[float]) -> float` | L118 | 1 |
@@ -1752,7 +1761,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 39 |
+| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L16 | 40 |
 | `_valid_payload` | `_valid_payload(chunk_id: str) -> str` | L27 | 19 |
 | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk` | `test_build_messages_wraps_each_chunk_as_untrusted_retrieved_chunk() -> None` | L42 | 0 |
 | `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content` | `test_build_messages_escapes_a_fake_closing_tag_in_chunk_content() -> None` | L61 | 0 |
@@ -1786,49 +1795,63 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/test_instrumented.py`](../tests/test_instrumented.py)
 
 ### Classes
-- **`class _RaisingAgentLLM`** (L113)
+- **`class _RaisingAgentLLM`** (L135)
   *Smallest `AgentLLMPort` double that always raises -- `tests/fakes.py`'s*
-- **`class _SucceedingAgentLLM`** (L124)
-- **`class _RaisingJudge`** (L132)
+- **`class _SucceedingAgentLLM`** (L146)
+- **`class _RaisingJudge`** (L154)
   *Smallest `JudgePort` double that always raises -- same rationale as*
-- **`class _SucceedingJudge`** (L143)
+- **`class _SucceedingJudge`** (L165)
+- **`class _RaisingRetriever`** (L175)
+  *Smallest `RetrieverPort` double that always raises -- `tests/fakes.py`'s*
+- **`class _RaisingToolExecutor`** (L185)
+  *Smallest `ToolExecutorPort` double that always raises on `execute` -- `tests/fakes.py`'s*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_settings` | `_settings() -> Settings` | L43 | 3 |
-| `_bundle` | `_bundle() -> tuple[TracerProviderBundle, Settings]` | L54 | 15 |
-| `_finished_spans` | `_finished_spans(bundle: TracerProviderBundle) -> tuple[ReadableSpan, ...]` | L59 | 15 |
-| `_attrs` | `_attrs(span: ReadableSpan) -> dict[str, object]` | L65 | 3 |
-| `_str_attr` | `_str_attr(span: ReadableSpan, key: str) -> str` | L71 | 12 |
-| `_num_attr` | `_num_attr(span: ReadableSpan, key: str) -> float` | L77 | 5 |
-| `_metadata` | `_metadata() -> TicketMetadata` | L83 | 44 |
-| `_valid_triage_result` | `_valid_triage_result() -> TriageResult` | L91 | 6 |
-| `_chunk` | `_chunk() -> RetrievedChunk` | L102 | 39 |
-| `test_successful_triage_classify_closes_span_with_ok_status_and_cost` | `test_successful_triage_classify_closes_span_with_ok_status_and_cost() -> None` | L158 | 0 |
-| `test_successful_triage_classify_stream_closes_one_span_at_done` | `test_successful_triage_classify_stream_closes_one_span_at_done() -> None` | L179 | 0 |
-| `test_successful_knowledge_answer_closes_span_with_ok_status_and_cost` | `test_successful_knowledge_answer_closes_span_with_ok_status_and_cost() -> None` | L195 | 0 |
-| `test_successful_agent_step_closes_span_with_ok_status_and_real_usage` | `test_successful_agent_step_closes_span_with_ok_status_and_real_usage() -> None` | L220 | 0 |
-| `test_successful_agent_step_with_tool_calls_renders_output_text` | `test_successful_agent_step_with_tool_calls_renders_output_text() -> None` | L245 | 0 |
-| `test_successful_judge_closes_span_with_ok_status_and_cost` | `test_successful_judge_closes_span_with_ok_status_and_cost() -> None` | L266 | 0 |
-| `test_failed_triage_classify_closes_span_with_error_status_and_reraises` | `test_failed_triage_classify_closes_span_with_error_status_and_reraises() -> None` | L290 | 0 |
-| `test_failed_knowledge_answer_closes_span_with_error_status_and_reraises` | `test_failed_knowledge_answer_closes_span_with_error_status_and_reraises() -> None` | L310 | 0 |
-| `test_failed_agent_step_closes_span_with_error_status_and_reraises` | `test_failed_agent_step_closes_span_with_error_status_and_reraises() -> None` | L326 | 0 |
-| `test_failed_judge_closes_span_with_error_status_and_reraises` | `test_failed_judge_closes_span_with_error_status_and_reraises() -> None` | L343 | 0 |
-| `test_secret_in_input_is_redacted_before_reaching_span` | `test_secret_in_input_is_redacted_before_reaching_span() -> None` | L361 | 0 |
-| `test_secret_in_output_is_redacted_before_reaching_span` | `test_secret_in_output_is_redacted_before_reaching_span() -> None` | L375 | 0 |
-| `test_trace_content_disabled_omits_content_but_keeps_metadata` | `test_trace_content_disabled_omits_content_but_keeps_metadata() -> None` | L401 | 0 |
-| `test_tenant_and_session_id_default_to_generated_uuids_when_not_given` | `test_tenant_and_session_id_default_to_generated_uuids_when_not_given() -> None` | L428 | 0 |
-| `test_explicit_tenant_and_session_id_are_used_verbatim` | `test_explicit_tenant_and_session_id_are_used_verbatim() -> None` | L442 | 0 |
-| `_RaisingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L120 | 17 |
-| `_SucceedingAgentLLM.__init__` | `__init__(self, step_result: AgentStep) -> None` | L125 | 1 |
-| `_SucceedingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L128 | 17 |
-| `_RaisingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L137 | 36 |
-| `_SucceedingJudge.__init__` | `__init__(self, verdict: JudgeVerdict) -> None` | L144 | 1 |
-| `_SucceedingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L147 | 36 |
+| `_settings` | `_settings() -> Settings` | L65 | 3 |
+| `_bundle` | `_bundle() -> tuple[TracerProviderBundle, Settings]` | L76 | 22 |
+| `_finished_spans` | `_finished_spans(bundle: TracerProviderBundle) -> tuple[ReadableSpan, ...]` | L81 | 22 |
+| `_attrs` | `_attrs(span: ReadableSpan) -> dict[str, object]` | L87 | 7 |
+| `_str_attr` | `_str_attr(span: ReadableSpan, key: str) -> str` | L93 | 18 |
+| `_num_attr` | `_num_attr(span: ReadableSpan, key: str) -> float` | L99 | 8 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L105 | 45 |
+| `_valid_triage_result` | `_valid_triage_result() -> TriageResult` | L113 | 7 |
+| `_chunk` | `_chunk() -> RetrievedChunk` | L124 | 40 |
+| `test_successful_triage_classify_closes_span_with_ok_status_and_cost` | `test_successful_triage_classify_closes_span_with_ok_status_and_cost() -> None` | L204 | 0 |
+| `test_successful_triage_classify_stream_closes_one_span_at_done` | `test_successful_triage_classify_stream_closes_one_span_at_done() -> None` | L227 | 0 |
+| `test_successful_knowledge_answer_closes_span_with_ok_status_and_cost` | `test_successful_knowledge_answer_closes_span_with_ok_status_and_cost() -> None` | L245 | 0 |
+| `test_successful_agent_step_closes_span_with_ok_status_and_real_usage` | `test_successful_agent_step_closes_span_with_ok_status_and_real_usage() -> None` | L270 | 0 |
+| `test_successful_agent_step_with_tool_calls_renders_output_text` | `test_successful_agent_step_with_tool_calls_renders_output_text() -> None` | L295 | 0 |
+| `test_successful_judge_closes_span_with_ok_status_and_cost` | `test_successful_judge_closes_span_with_ok_status_and_cost() -> None` | L316 | 0 |
+| `test_failed_triage_classify_closes_span_with_error_status_and_reraises` | `test_failed_triage_classify_closes_span_with_error_status_and_reraises() -> None` | L340 | 0 |
+| `test_failed_knowledge_answer_closes_span_with_error_status_and_reraises` | `test_failed_knowledge_answer_closes_span_with_error_status_and_reraises() -> None` | L362 | 0 |
+| `test_failed_agent_step_closes_span_with_error_status_and_reraises` | `test_failed_agent_step_closes_span_with_error_status_and_reraises() -> None` | L380 | 0 |
+| `test_failed_judge_closes_span_with_error_status_and_reraises` | `test_failed_judge_closes_span_with_error_status_and_reraises() -> None` | L397 | 0 |
+| `test_secret_in_input_is_redacted_before_reaching_span` | `test_secret_in_input_is_redacted_before_reaching_span() -> None` | L417 | 0 |
+| `test_secret_in_output_is_redacted_before_reaching_span` | `test_secret_in_output_is_redacted_before_reaching_span() -> None` | L433 | 0 |
+| `test_trace_content_disabled_omits_content_but_keeps_metadata` | `test_trace_content_disabled_omits_content_but_keeps_metadata() -> None` | L459 | 0 |
+| `test_tenant_and_session_id_default_to_generated_uuids_when_not_given` | `test_tenant_and_session_id_default_to_generated_uuids_when_not_given() -> None` | L488 | 0 |
+| `test_explicit_tenant_and_session_id_are_used_verbatim` | `test_explicit_tenant_and_session_id_are_used_verbatim() -> None` | L504 | 0 |
+| `test_successful_retrieve_closes_span_with_top_k_and_hits` | `test_successful_retrieve_closes_span_with_top_k_and_hits() -> None` | L532 | 0 |
+| `test_failed_retrieve_closes_span_with_error_status_and_reraises` | `test_failed_retrieve_closes_span_with_error_status_and_reraises() -> None` | L554 | 0 |
+| `test_successful_tool_execute_closes_span_with_tool_name_status_and_latency` | `test_successful_tool_execute_closes_span_with_tool_name_status_and_latency() -> None` | L573 | 0 |
+| `test_tool_execute_reporting_business_error_records_error_outcome_status` | `test_tool_execute_reporting_business_error_records_error_outcome_status() -> None` | L598 | 0 |
+| `test_failed_tool_execute_closes_span_with_error_status_and_reraises` | `test_failed_tool_execute_closes_span_with_error_status_and_reraises() -> None` | L618 | 0 |
+| `test_tool_executor_list_tools_is_not_traced` | `test_tool_executor_list_tools_is_not_traced() -> None` | L635 | 0 |
+| `test_generation_span_defaults_cached_tokens_finish_reason_fallback_used` | `test_generation_span_defaults_cached_tokens_finish_reason_fallback_used() -> None` | L653 | 0 |
+| `_RaisingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L142 | 17 |
+| `_SucceedingAgentLLM.__init__` | `__init__(self, step_result: AgentStep) -> None` | L147 | 1 |
+| `_SucceedingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L150 | 17 |
+| `_RaisingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L159 | 36 |
+| `_SucceedingJudge.__init__` | `__init__(self, verdict: JudgeVerdict) -> None` | L166 | 1 |
+| `_SucceedingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L169 | 36 |
+| `_RaisingRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L181 | 20 |
+| `_RaisingToolExecutor.list_tools` | `list_tools(self) -> list[ToolSpec]` | L192 | 8 |
+| `_RaisingToolExecutor.execute` | `execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult` | L195 | 19 |
 
 ### Types & Interfaces
-- `type_alias FAKE_EMAIL` (L40)
+- `type_alias FAKE_EMAIL` (L62)
 
 ## [`tests/test_knowledge_api.py`](../tests/test_knowledge_api.py)
 
@@ -1841,7 +1864,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L29 | 0 |
 | `_override` | `_override(retriever: object, answerer: object) -> None` | L34 | 7 |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 39 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str) -> RetrievedChunk` | L39 | 40 |
 | `test_question_with_relevant_chunks_returns_200_with_a_citation` | `test_question_with_relevant_chunks_returns_200_with_a_citation() -> None` | L50 | 0 |
 | `test_empty_question_returns_422` | `test_empty_question_returns_422() -> None` | L69 | 0 |
 | `test_out_of_range_top_k_returns_422` | `test_out_of_range_top_k_returns_422(top_k: int) -> None` | L78 | 0 |
@@ -1849,7 +1872,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_storage_unavailable_from_retriever_returns_503` | `test_storage_unavailable_from_retriever_returns_503() -> None` | L106 | 0 |
 | `test_llm_contract_error_from_answerer_returns_502` | `test_llm_contract_error_from_answerer_returns_502() -> None` | L119 | 0 |
 | `test_knowledge_query_logs_no_question_or_chunk_content` | `test_knowledge_query_logs_no_question_or_chunk_content(caplog: pytest.LogCaptureFixture) -> None` | L128 | 0 |
-| `_StorageDownRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L102 | 17 |
+| `_StorageDownRetriever.retrieve` | `retrieve(self, query: SearchQuery) -> list[RetrievedChunk]` | L102 | 20 |
 | `_ContractFailingAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L115 | 32 |
 
 ### Types & Interfaces
@@ -1882,7 +1905,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 39 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str) -> RetrievedChunk` | L13 | 40 |
 | `test_pre_filtering_never_surfaces_a_wrong_source_chunk` | `test_pre_filtering_never_surfaces_a_wrong_source_chunk() -> None` | L24 | 0 |
 | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model` | `test_empty_retrieval_sets_insufficient_evidence_without_calling_the_model() -> None` | L49 | 0 |
 | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged` | `test_successful_retrieval_returns_the_answerers_grounded_answer_unchanged() -> None` | L66 | 0 |
@@ -1911,7 +1934,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str, score: float) -> RetrievedChunk` | L29 | 39 |
+| `_chunk` | `_chunk(chunk_id: str, source_type: str, content: str, score: float) -> RetrievedChunk` | L29 | 40 |
 | `_patch_retriever` | `_patch_retriever(monkeypatch: pytest.MonkeyPatch, fake: FakeRetriever) -> None` | L42 | 5 |
 | `_patch_report_repository` | `_patch_report_repository(monkeypatch: pytest.MonkeyPatch, fake: ReportRepository) -> None` | L50 | 2 |
 | `_create_report` | `_create_report() -> BugReportCreate` | L60 | 2 |
@@ -1937,7 +1960,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_FakeResult.all` | `all(self) -> list[Any]` | L233 | 18 |
 | `_FakeResult.scalar_one` | `scalar_one(self) -> int` | L236 | 4 |
 | `FakeAggregateSession.__init__` | `__init__(self, results: Sequence[_FakeResult]) -> None` | L246 | 1 |
-| `FakeAggregateSession.execute` | `execute(self, stmt: Any) -> _FakeResult` | L249 | 15 |
+| `FakeAggregateSession.execute` | `execute(self, stmt: Any) -> _FakeResult` | L249 | 19 |
 | `FakeAggregateSession.close` | `close(self) -> None` | L252 | 9 |
 
 ## [`tests/test_nul_regression.py`](../tests/test_nul_regression.py)
@@ -1986,7 +2009,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_metadata` | `_metadata() -> TicketMetadata` | L22 | 44 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L22 | 45 |
 | `_valid_result_payload` | `_valid_result_payload() -> dict[str, Any]` | L30 | 23 |
 | `_request` | `_request() -> httpx2.Request` | L41 | 31 |
 | `_usage` | `_usage(prompt_tokens: int, completion_tokens: int) -> MagicMock` | L45 | 8 |
@@ -2110,7 +2133,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_ExecuteResult.all` | `all(self) -> list[tuple[Any, Any]]` | L35 | 18 |
 | `FakeSession.__init__` | `__init__(self, scalars_results: list[list[Any]] \| None, execute_rows: list[tuple[Any, Any]] \| None) -> None` | L44 | 1 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L54 | 10 |
-| `FakeSession.execute` | `execute(self, stmt: Any) -> _ExecuteResult` | L59 | 15 |
+| `FakeSession.execute` | `execute(self, stmt: Any) -> _ExecuteResult` | L59 | 19 |
 | `FakeEmbedder.__init__` | `__init__(self, vector: list[float]) -> None` | L65 | 1 |
 | `FakeEmbedder.embed_query` | `embed_query(self, text: str) -> list[float]` | L69 | 13 |
 | `FakeEmbedder.embed_documents` | `embed_documents(self, texts: list[str]) -> list[list[float]]` | L73 | 4 |
@@ -2126,7 +2149,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_repo` | `_repo(session: FakeSession) -> PgKnowledgeIndexRepository` | L36 | 21 |
-| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 39 |
+| `_chunk` | `_chunk(index: int) -> ChunkRecord` | L41 | 40 |
 | `test_get_document_hash_returns_the_stored_hash` | `test_get_document_hash_returns_the_stored_hash() -> None` | L47 | 0 |
 | `test_get_document_hash_returns_none_when_missing` | `test_get_document_hash_returns_none_when_missing() -> None` | L52 | 0 |
 | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order` | `test_replace_document_chunks_deletes_upserts_and_inserts_in_order() -> None` | L57 | 0 |
@@ -2139,7 +2162,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_ScalarsResult.one_or_none` | `one_or_none(self) -> Any` | L16 | 3 |
 | `FakeSession.__init__` | `__init__(self, scalar_value: str \| None) -> None` | L25 | 1 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _ScalarsResult` | L29 | 10 |
-| `FakeSession.execute` | `execute(self, stmt: Any) -> None` | L32 | 15 |
+| `FakeSession.execute` | `execute(self, stmt: Any) -> None` | L32 | 19 |
 
 ## [`tests/test_pg_recent_reports.py`](../tests/test_pg_recent_reports.py)
 
@@ -2225,7 +2248,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_llm_contract_error_and_transport_error_are_exceptions` | `test_llm_contract_error_and_transport_error_are_exceptions() -> None` | L85 | 0 |
 | `test_storage_unavailable_still_importable` | `test_storage_unavailable_still_importable() -> None` | L92 | 0 |
 | `_StubRecentReports.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L39 | 8 |
-| `_StubClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L53 | 37 |
+| `_StubClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L53 | 38 |
 | `_StubClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L63 | 16 |
 
 ## [`tests/test_properties.py`](../tests/test_properties.py)
@@ -2324,7 +2347,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_metadata` | `_metadata() -> TicketMetadata` | L27 | 44 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L27 | 45 |
 | `_valid_result` | `_valid_result() -> TriageResult` | L35 | 14 |
 | `test_valid_tool_call_produces_events_and_reaches_terminal_done` | `test_valid_tool_call_produces_events_and_reaches_terminal_done() -> None` | L46 | 0 |
 | `test_unknown_tool_name_yields_structured_error_without_crashing` | `test_unknown_tool_name_yields_structured_error_without_crashing() -> None` | L78 | 0 |
@@ -2423,7 +2446,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_metadata` | `_metadata() -> TicketMetadata` | L16 | 44 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L16 | 45 |
 | `_valid_result` | `_valid_result() -> TriageResult` | L24 | 14 |
 | `test_successful_classification_with_one_scripted_outcome` | `test_successful_classification_with_one_scripted_outcome() -> None` | L35 | 0 |
 | `test_invalid_then_valid_outcome_retries_and_returns_the_valid_result` | `test_invalid_then_valid_outcome_retries_and_returns_the_valid_result() -> None` | L45 | 0 |

@@ -34,7 +34,7 @@
       verify unit tests for: successful-call span closes with non-error status and a real cost;
       failed-call span still closes with error status; a secret in traced content is redacted;
       `trace_content_enabled=False` omits raw content while keeping token/cost metadata.
-- [ ] 2.3 Add `InstrumentedRetriever` (`RetrieverPort`) and `InstrumentedToolExecutor`
+- [x] 2.3 Add `InstrumentedRetriever` (`RetrieverPort`) and `InstrumentedToolExecutor`
       (`ToolExecutorPort`) decorator classes, following task 2.2's exact pattern (one call -> one
       span, tenant_id/session_id/model-or-n/a as constructor params, redaction before any content
       attribute): a `retrieval`-kind span recording `top_k` (from the query) and `hits` (result

@@ -16,6 +16,8 @@ from app.adapters.observability.instrumented import (
     InstrumentedAgentLLM,
     InstrumentedGroundedAnswerer,
     InstrumentedJudge,
+    InstrumentedRetriever,
+    InstrumentedToolExecutor,
     InstrumentedTriageClassifier,
 )
 from app.adapters.observability.tracing import (
@@ -28,11 +30,12 @@ from app.models.agent import (
     AgentStep,
     TokenUsage,
     ToolCallRequest,
+    ToolResult,
     ToolSpec,
 )
 from app.models.bug_report import Kind, Source
 from app.models.judge import JudgeVerdict
-from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk
+from app.models.knowledge import Citation, GroundedAnswer, RetrievedChunk, SearchQuery
 from app.models.triage import (
     Severity,
     TicketMetadata,
@@ -41,8 +44,18 @@ from app.models.triage import (
     TriageEventKind,
     TriageResult,
 )
-from app.ports import LLMContractError, LLMTransportError
-from tests.fakes import FakeGroundedAnswerer, FakeTriageClassifier
+from app.ports import (
+    LLMContractError,
+    LLMTransportError,
+    StorageUnavailable,
+    ToolExecutionTransportError,
+)
+from tests.fakes import (
+    FakeGroundedAnswerer,
+    FakeRetriever,
+    FakeToolExecutor,
+    FakeTriageClassifier,
+)
 
 # Fake email fixture -- email-shaped, not API-key-shaped, so it never trips
 # detect-secrets/detect-private-key (see tests/test_redaction.py's own note on this).
@@ -51,8 +64,8 @@ FAKE_EMAIL = "person@example.com"
 
 def _settings(**overrides: object) -> Settings:
     defaults: dict[str, object] = {
-        "database_url": "postgresql://user:pass@host/db",
-        "llm_api_key": "sk-ant-test-key",
+        "database_url": "postgresql://user:pass@host/db",  # pragma: allowlist secret
+        "llm_api_key": "sk-ant-test-key",  # pragma: allowlist secret
         "llm_model": "claude-haiku-4-5",
         "llm_timeout_seconds": 30,
     }
@@ -157,6 +170,30 @@ class _SucceedingJudge:
         self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]
     ) -> JudgeVerdict:
         return self._verdict
+
+
+class _RaisingRetriever:
+    """Smallest `RetrieverPort` double that always raises -- `tests/fakes.py`'s
+    `FakeRetriever` has no scripted way to raise `StorageUnavailable`, same rationale as
+    `_RaisingAgentLLM`/`_RaisingJudge` above.
+    """
+
+    def retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
+        raise StorageUnavailable("store unreachable")
+
+
+class _RaisingToolExecutor:
+    """Smallest `ToolExecutorPort` double that always raises on `execute` -- `tests/fakes.py`'s
+    `FakeToolExecutor` has no scripted way to raise `ToolExecutionTransportError` (it only
+    ever reports a tool-usage mistake as `ToolResult(is_error=True, ...)`), same rationale as
+    `_RaisingAgentLLM`/`_RaisingJudge`/`_RaisingRetriever` above.
+    """
+
+    def list_tools(self) -> list[ToolSpec]:
+        return []
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        raise ToolExecutionTransportError("plumbing unreachable")
 
 
 # ---------------------------------------------------------------------------
@@ -484,3 +521,147 @@ def test_explicit_tenant_and_session_id_are_used_verbatim() -> None:
     assert _str_attr(span, "tenant_id") == "tenant-42"
     assert _str_attr(span, "session_id") == "session-7"
     assert _str_attr(span, "app_version") == "1.2.3"
+
+
+# ---------------------------------------------------------------------------
+# Task 2.3: InstrumentedRetriever (`RetrieverPort`) and InstrumentedToolExecutor
+# (`ToolExecutorPort`), plus the new optional generation-span attributes.
+# ---------------------------------------------------------------------------
+
+
+def test_successful_retrieve_closes_span_with_top_k_and_hits() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    fake = FakeRetriever([_chunk(), _chunk(), _chunk()])
+    wrapper = InstrumentedRetriever(fake, tracer, settings)
+
+    result = wrapper.retrieve(SearchQuery(text="how do I fix this?", top_k=2))
+
+    assert len(result) == 2
+    spans = _finished_spans(bundle)
+    assert len(spans) == 1
+    span = spans[0]
+    assert span.name == "retrieval"
+    assert span.status.status_code.name == "OK"
+    assert _str_attr(span, "status") == "ok"
+    assert _num_attr(span, "top_k") == 2
+    assert _num_attr(span, "hits") == 2
+    assert _num_attr(span, "total_latency_ms") >= 0
+    assert "prompt_tokens" not in _attrs(span)
+    assert "output_text" not in _attrs(span)
+
+
+def test_failed_retrieve_closes_span_with_error_status_and_reraises() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    wrapper = InstrumentedRetriever(_RaisingRetriever(), tracer, settings)
+
+    with pytest.raises(StorageUnavailable):
+        wrapper.retrieve(SearchQuery(text="how do I fix this?"))
+
+    spans = _finished_spans(bundle)
+    assert len(spans) == 1
+    span = spans[0]
+    assert span.status.status_code.name == "ERROR"
+    assert _str_attr(span, "status") == "error"
+    assert any(event.name == "exception" for event in span.events)
+    # The call never returned, so no top_k/hits were ever recorded.
+    assert "top_k" not in _attrs(span)
+    assert "hits" not in _attrs(span)
+
+
+def test_successful_tool_execute_closes_span_with_tool_name_status_and_latency() -> (
+    None
+):
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    fake = FakeToolExecutor(
+        tools=[],
+        results={"lookup_recent_reports": ToolResult(content="ok", is_error=False)},
+    )
+    wrapper = InstrumentedToolExecutor(fake, tracer, settings)
+
+    result = wrapper.execute("lookup_recent_reports", {"limit": 5})
+
+    assert result.is_error is False
+    spans = _finished_spans(bundle)
+    assert len(spans) == 1
+    span = spans[0]
+    assert span.name == "tool-call"
+    assert span.status.status_code.name == "OK"
+    assert _str_attr(span, "status") == "ok"
+    assert _str_attr(span, "tool_name") == "lookup_recent_reports"
+    assert _str_attr(span, "outcome_status") == "ok"
+    assert _num_attr(span, "total_latency_ms") >= 0
+
+
+def test_tool_execute_reporting_business_error_records_error_outcome_status() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    fake = FakeToolExecutor(
+        tools=[],
+        results={"lookup_recent_reports": ToolResult(content="boom", is_error=True)},
+    )
+    wrapper = InstrumentedToolExecutor(fake, tracer, settings)
+
+    result = wrapper.execute("lookup_recent_reports", {})
+
+    assert result.is_error is True
+    span = _finished_spans(bundle)[0]
+    # The transport call itself did not raise, so the generic span `status` is still "ok" --
+    # `outcome_status` is the distinct attribute carrying the business-level failure.
+    assert span.status.status_code.name == "OK"
+    assert _str_attr(span, "status") == "ok"
+    assert _str_attr(span, "outcome_status") == "error"
+
+
+def test_failed_tool_execute_closes_span_with_error_status_and_reraises() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    wrapper = InstrumentedToolExecutor(_RaisingToolExecutor(), tracer, settings)
+
+    with pytest.raises(ToolExecutionTransportError):
+        wrapper.execute("lookup_recent_reports", {})
+
+    spans = _finished_spans(bundle)
+    assert len(spans) == 1
+    span = spans[0]
+    assert span.status.status_code.name == "ERROR"
+    assert _str_attr(span, "status") == "error"
+    assert any(event.name == "exception" for event in span.events)
+    assert "outcome_status" not in _attrs(span)
+
+
+def test_tool_executor_list_tools_is_not_traced() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    tool_spec = ToolSpec(
+        name="lookup_recent_reports",
+        description="look up recent reports",
+        parameters={},
+        is_destructive=False,
+    )
+    fake = FakeToolExecutor(tools=[tool_spec], results={})
+    wrapper = InstrumentedToolExecutor(fake, tracer, settings)
+
+    result = wrapper.list_tools()
+
+    assert result == [tool_spec]
+    assert _finished_spans(bundle) == ()
+
+
+def test_generation_span_defaults_cached_tokens_finish_reason_fallback_used() -> None:
+    bundle, settings = _bundle()
+    tracer = bundle.provider.get_tracer(__name__)
+    fake = FakeTriageClassifier(outcomes=[_valid_triage_result()])
+    wrapper = InstrumentedTriageClassifier(
+        fake, tracer, settings, model="claude-haiku-4-5"
+    )
+
+    wrapper.classify("the login button is broken", _metadata())
+
+    span = _finished_spans(bundle)[0]
+    assert _num_attr(span, "cached_tokens") == 0
+    assert _str_attr(span, "finish_reason") == "unknown"
+    attrs = _attrs(span)
+    assert attrs["fallback_used"] is False

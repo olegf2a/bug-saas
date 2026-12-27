@@ -49,6 +49,16 @@ This module does not touch any of the six existing provider adapter classes
 (`anthropic_classifier.py`, `ollama_classifier.py`, `anthropic_grounded_answerer.py`,
 `ollama_grounded_answerer.py`, `anthropic_judge.py`, `ollama_judge.py`) and is not wired
 into any composition root yet -- that is task 6.1.
+
+Task 2.3 extends this module with two more thin wrappers following the exact same
+`_traced_call`/constructor pattern -- `InstrumentedRetriever` (`RetrieverPort`, a
+`"retrieval"`-kind span recording `top_k`/`hits`) and `InstrumentedToolExecutor`
+(`ToolExecutorPort`, a `"tool-call"`-kind span recording `tool_name`/`outcome_status`) --
+plus three new optional, currently-always-default attributes on the existing generation
+spans (`cached_tokens`/`finish_reason`/`fallback_used`, see `_record_success`). Neither new
+wrapper is wired into a composition root either, and no root span is opened around an
+endpoint yet -- both are task 6.4, per the `llm-observability` spec's "Child spans record
+retrieval, generation, and tool-call detail" requirement.
 """
 
 from __future__ import annotations
@@ -62,9 +72,9 @@ from opentelemetry.trace import Span, Status, StatusCode, Tracer
 
 from app.adapters.security.redaction import redact
 from app.core.config import Settings
-from app.models.agent import AgentMessage, AgentStep, ToolSpec
+from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
 from app.models.judge import JudgeVerdict
-from app.models.knowledge import GroundedAnswer, RetrievedChunk
+from app.models.knowledge import GroundedAnswer, RetrievedChunk, SearchQuery
 from app.models.triage import TicketMetadata, TriageEvent, TriageEventKind, TriageResult
 from app.ports import (
     AgentLLMPort,
@@ -72,6 +82,10 @@ from app.ports import (
     JudgePort,
     LLMContractError,
     LLMTransportError,
+    RetrieverPort,
+    StorageUnavailable,
+    ToolExecutionTransportError,
+    ToolExecutorPort,
     TriageClassifierPort,
 )
 
@@ -157,10 +171,16 @@ def _traced_call(
     Closes the span exactly once, whichever way the `with` body ends:
     - returns normally: `total_latency_ms` and `status="ok"` are recorded, plus OTel's own
       `StatusCode.OK`.
-    - raises `LLMTransportError`/`LLMContractError`: `total_latency_ms` and `status="error"`
-      are recorded, OTel's own `Span.set_status(StatusCode.ERROR, ...)` is set and the real
-      exception is recorded via `span.record_exception(...)`, then the same exception is
-      re-raised unchanged so the caller still sees it -- never swallowed.
+    - raises `LLMTransportError`/`LLMContractError`/`StorageUnavailable`/
+      `ToolExecutionTransportError`: `total_latency_ms` and `status="error"` are recorded,
+      OTel's own `Span.set_status(StatusCode.ERROR, ...)` is set and the real exception is
+      recorded via `span.record_exception(...)`, then the same exception is re-raised
+      unchanged so the caller still sees it -- never swallowed. `StorageUnavailable`
+      (`RetrieverPort.retrieve`) and `ToolExecutionTransportError` (`ToolExecutorPort.execute`)
+      are the two non-LLM failure types this same helper also needs to cover for task 2.3's
+      `InstrumentedRetriever`/`InstrumentedToolExecutor` -- added to this one shared except
+      clause rather than forking a second copy of the helper, since the closing behavior must
+      be identical either way.
 
     `tracer.start_as_current_span` is used exactly as OpenTelemetry intends: its own context
     propagation decides whether this span is a root span or a child of whatever span is
@@ -181,7 +201,12 @@ def _traced_call(
             span.set_attribute("input_text", redact(input_text))
         try:
             yield span
-        except (LLMTransportError, LLMContractError) as exc:
+        except (
+            LLMTransportError,
+            LLMContractError,
+            StorageUnavailable,
+            ToolExecutionTransportError,
+        ) as exc:
             span.set_attribute("total_latency_ms", (time.monotonic() - start) * 1000)
             span.set_attribute("status", "error")
             span.set_status(Status(StatusCode.ERROR, str(exc)))
@@ -201,14 +226,33 @@ def _record_success(
     output_text: str,
     prompt_tokens: int,
     completion_tokens: int,
+    cached_tokens: int = 0,
+    finish_reason: str | None = None,
+    fallback_used: bool = False,
 ) -> None:
     """Attach a successful call's metadata attributes to `span`: token counts and an
     estimated `total_cost_usd` (always), plus the redacted `output_text` only when
     `settings.trace_content_enabled` -- `redact()` always runs first regardless of the
     flag, mirroring `_traced_call`'s `input_text` handling.
+
+    `cached_tokens`/`finish_reason`/`fallback_used` (task 2.3, `llm-observability` spec's
+    "Child spans record retrieval, generation, and tool-call detail" requirement) are
+    always-present attributes on every generation span, but currently always carry their
+    documented default: no port's return type exposes real cached-token counts or a
+    finish reason today, so `cached_tokens` defaults to `0` and `finish_reason` is recorded
+    as the sentinel `"unknown"` when not given (an OTel span attribute cannot hold `None`).
+    `fallback_used` defaults to `False` and stays that way until task 3.3's
+    `ResilientLLMAdapter` exists -- it is expected to set `fallback_used=True` directly on
+    the already-open current span when a fallback adapter answers instead of the primary,
+    rather than needing a new parameter threaded through every call site here.
     """
     span.set_attribute("prompt_tokens", prompt_tokens)
     span.set_attribute("completion_tokens", completion_tokens)
+    span.set_attribute("cached_tokens", cached_tokens)
+    span.set_attribute(
+        "finish_reason", finish_reason if finish_reason is not None else "unknown"
+    )
+    span.set_attribute("fallback_used", fallback_used)
     span.set_attribute(
         "total_cost_usd", _estimate_cost_usd(model, prompt_tokens, completion_tokens)
     )
@@ -465,3 +509,113 @@ class InstrumentedJudge:
                 completion_tokens=_estimate_tokens(verdict.reasoning),
             )
             return verdict
+
+
+class InstrumentedRetriever:
+    """`RetrieverPort` wrapper tracing `retrieve` as a `"retrieval"` span (task 2.3,
+    `llm-observability` spec's "Child spans record retrieval, generation, and tool-call
+    detail" requirement): records the requested `top_k` and the actual `hits` count.
+
+    Unlike the four LLM-port wrappers above, there is no model concept for a retrieval
+    call (`model` defaults to `"n/a"`, matching `design.md` Decision 8's "model-or-n/a"
+    constructor-parameter shape) and no token/cost estimation applies at all -- `_record_success`
+    is never called here. Traced input is `query.text` (redacted, only when
+    `settings.trace_content_enabled`, via `_traced_call`'s own `input_text` handling); there
+    is no natural-language "output" to trace -- the result is a list of chunks, not text --
+    so no `output_text` attribute is attached.
+    """
+
+    def __init__(
+        self,
+        wrapped: RetrieverPort,
+        tracer: Tracer,
+        settings: Settings,
+        *,
+        model: str = "n/a",
+        tenant_id: str | None = None,
+        session_id: str | None = None,
+        app_version: str = "unknown",
+    ) -> None:
+        self._wrapped = wrapped
+        self._tracer = tracer
+        self._settings = settings
+        self._model = model
+        self._tenant_id = tenant_id if tenant_id is not None else str(uuid4())
+        self._session_id = session_id if session_id is not None else str(uuid4())
+        self._app_version = app_version
+
+    def retrieve(self, query: SearchQuery) -> list[RetrievedChunk]:
+        with _traced_call(
+            self._tracer,
+            "retrieval",
+            self._settings,
+            model=self._model,
+            tenant_id=self._tenant_id,
+            session_id=self._session_id,
+            app_version=self._app_version,
+            input_text=query.text,
+        ) as span:
+            result = self._wrapped.retrieve(query)
+            span.set_attribute("top_k", query.top_k)
+            span.set_attribute("hits", len(result))
+            return result
+
+
+class InstrumentedToolExecutor:
+    """`ToolExecutorPort` wrapper tracing `execute` as a `"tool-call"` span (task 2.3,
+    `llm-observability` spec's "Child spans record retrieval, generation, and tool-call
+    detail" requirement): records `tool_name` and an `outcome_status` derived from
+    `ToolResult.is_error` (`"ok"`/`"error"`) alongside the latency `_traced_call` already
+    records on every span. `outcome_status` is a distinct attribute from `_traced_call`'s
+    own generic `status` (which reflects whether the call itself raised, not whether the
+    tool's own result reported a business-level error) -- reusing the `status` name would
+    have the generic post-call `status="ok"` silently overwrite a business-level
+    `ToolResult(is_error=True, ...)`'s outcome once the `with` body returns.
+
+    Like `InstrumentedRetriever`, `model` defaults to `"n/a"` (no model concept for a tool
+    call) and no token/cost estimation applies. Traced input is a rendering of `tool_name`
+    and `arguments` (redacted, only when `settings.trace_content_enabled`) since that is
+    the actual input to the call, not just its name (already its own attribute). There is
+    no natural-language "output" to trace -- a `ToolResult` is already-formatted text, not
+    free text worth redacting as a model-generated response -- so no `output_text`
+    attribute is attached. `list_tools()` is plain metadata, not a traced "call" in the
+    spec's sense, so it is delegated through unwrapped.
+    """
+
+    def __init__(
+        self,
+        wrapped: ToolExecutorPort,
+        tracer: Tracer,
+        settings: Settings,
+        *,
+        model: str = "n/a",
+        tenant_id: str | None = None,
+        session_id: str | None = None,
+        app_version: str = "unknown",
+    ) -> None:
+        self._wrapped = wrapped
+        self._tracer = tracer
+        self._settings = settings
+        self._model = model
+        self._tenant_id = tenant_id if tenant_id is not None else str(uuid4())
+        self._session_id = session_id if session_id is not None else str(uuid4())
+        self._app_version = app_version
+
+    def list_tools(self) -> list[ToolSpec]:
+        return self._wrapped.list_tools()
+
+    def execute(self, tool_name: str, arguments: dict[str, object]) -> ToolResult:
+        with _traced_call(
+            self._tracer,
+            "tool-call",
+            self._settings,
+            model=self._model,
+            tenant_id=self._tenant_id,
+            session_id=self._session_id,
+            app_version=self._app_version,
+            input_text=f"{tool_name}({arguments})",
+        ) as span:
+            result = self._wrapped.execute(tool_name, arguments)
+            span.set_attribute("tool_name", tool_name)
+            span.set_attribute("outcome_status", "error" if result.is_error else "ok")
+            return result
