@@ -25,7 +25,7 @@
       `BatchSpanProcessor` over the OTLP HTTP exporter when it is set, and verify a unit test
       asserting the default (no endpoint) configuration makes no network call and exposes spans
       for inspection.
-- [ ] 2.2 Implement a generic `InstrumentedLLMAdapter` decorator wrapping any of
+- [x] 2.2 Implement a generic `InstrumentedLLMAdapter` decorator wrapping any of
       `TriageClassifierPort`/`GroundedAnswererPort`/`AgentLLMPort`/`JudgePort`: opens a root span
       carrying `trace_id`/`session_id`/`tenant_id`/`app_version`, computes `total_latency_ms`/
       `total_cost_usd`/status, closes the span exactly once whether the call succeeds or raises
