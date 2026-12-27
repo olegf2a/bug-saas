@@ -544,6 +544,21 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `fuse` | `fuse(bm25_ids: list[str], vector_ids: list[str], k: int) -> list[str]` | L12 | 6 |
 
+## [`src/app/adapters/security/redaction.py`](../src/app/adapters/security/redaction.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_luhn_valid` | `_luhn_valid(digits: str) -> bool` | L49 | 1 |
+| `_redact_card_candidate` | `_redact_card_candidate(match: re.Match[str]) -> str` | L65 | 0 |
+| `redact` | `redact(text: str) -> str` | L73 | 10 |
+
+### Types & Interfaces
+- `type_alias _SECRET_PATTERN` (L27)
+- `type_alias _EMAIL_PATTERN` (L35)
+- `type_alias _PHONE_PATTERN` (L40)
+- `type_alias _CARD_CANDIDATE_PATTERN` (L46)
+
 ## [`src/app/api/agents.py`](../src/app/api/agents.py)
 
 ### Functions & Methods
@@ -2139,6 +2154,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 
 ### Types & Interfaces
 - `type_alias CHARS` (L34)
+
+## [`tests/test_redaction.py`](../tests/test_redaction.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_openai_style_api_key_is_redacted` | `test_openai_style_api_key_is_redacted() -> None` | L4 | 0 |
+| `test_github_style_token_is_redacted` | `test_github_style_token_is_redacted() -> None` | L13 | 0 |
+| `test_bearer_auth_header_is_redacted` | `test_bearer_auth_header_is_redacted() -> None` | L22 | 0 |
+| `test_pem_private_key_block_is_redacted` | `test_pem_private_key_block_is_redacted() -> None` | L32 | 0 |
+| `test_email_address_is_redacted` | `test_email_address_is_redacted() -> None` | L47 | 0 |
+| `test_phone_number_is_redacted` | `test_phone_number_is_redacted() -> None` | L56 | 0 |
+| `test_card_number_is_redacted` | `test_card_number_is_redacted() -> None` | L65 | 0 |
+| `test_non_luhn_valid_long_digit_run_is_not_redacted_as_a_card` | `test_non_luhn_valid_long_digit_run_is_not_redacted_as_a_card() -> None` | L75 | 0 |
+| `test_ordinary_text_with_no_matches_is_returned_unchanged` | `test_ordinary_text_with_no_matches_is_returned_unchanged() -> None` | L86 | 0 |
+| `test_multiple_different_matches_are_each_redacted_independently` | `test_multiple_different_matches_are_each_redacted_independently() -> None` | L94 | 0 |
 
 ## [`tests/test_rrf.py`](../tests/test_rrf.py)
 

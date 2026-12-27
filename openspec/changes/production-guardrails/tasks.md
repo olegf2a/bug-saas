@@ -13,7 +13,7 @@
       provides to the Dramatiq broker) — with conservative defaults and sample values added to
       `.env.example`, and verify a unit test asserting every new setting loads with a safe default
       when no corresponding env var is set.
-- [ ] 1.3 Add `src/app/adapters/security/redaction.py` implementing the secret/PII redaction
+- [x] 1.3 Add `src/app/adapters/security/redaction.py` implementing the secret/PII redaction
       function (API keys/tokens/`Bearer ...`/private-key material, email, phone, card numbers,
       each replaced by its own `[REDACTED_*]` placeholder) and verify unit tests covering each
       pattern type plus a test proving text with no matches is returned unchanged.
