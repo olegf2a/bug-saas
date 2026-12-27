@@ -7,10 +7,15 @@ matching `openspec/changes/production-guardrails/specs/llm-observability/spec.md
 requirements and the task's own listed verification requirements.
 """
 
+import logging
 from datetime import UTC, datetime
 
 import pytest
-from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.sdk.trace import (
+    ReadableSpan,
+    SynchronousMultiSpanProcessor,
+    TracerProvider,
+)
 
 from app.adapters.observability.instrumented import (
     InstrumentedAgentLLM,
@@ -130,6 +135,39 @@ def _chunk() -> RetrievedChunk:
         score=0.9,
         metadata={},
     )
+
+
+class _RaisingSpanProcessor(SynchronousMultiSpanProcessor):
+    """Fake telemetry backend for task 2.4: overrides `on_end` (the hook a real
+    `SimpleSpanProcessor`/`BatchSpanProcessor` calls to export a span, see
+    `_traced_call`'s docstring) to always raise, simulating a slow/unreachable/erroring
+    telemetry backend, instead of delegating to the registered sub-processors.
+
+    Subclasses `SynchronousMultiSpanProcessor` (the exact type
+    `TracerProvider(active_span_processor=...)` expects) rather than a plain
+    `SpanProcessor`/`SpanExporter`, because a plain `SpanExporter` raising from `.export(...)`
+    inside the installed `opentelemetry-sdk` version's own `SimpleSpanProcessor` is already
+    caught and logged by that processor (and, one layer up, by the default
+    `SynchronousMultiSpanProcessor.on_end` too) before it ever reaches `span.end()`'s caller
+    -- verified empirically, that does not reproduce the failure this task guards against.
+    Overriding `on_end` here instead (bypassing both of those catches) reproduces the real
+    failure mode: without this task's fix, `span.end()` -- called implicitly by
+    `start_as_current_span`'s own `with` block -- lets this exception escape and override the
+    wrapped call's real result/exception; confirmed by running this exact processor against
+    the pre-fix `_traced_call` during development.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()  # type: ignore[no-untyped-call]  # opentelemetry-sdk stub gap
+
+    def on_end(self, span: ReadableSpan) -> None:
+        raise RuntimeError("telemetry backend unreachable")
+
+
+def _tracer_with_raising_processor() -> tuple[TracerProvider, Settings]:
+    settings = _settings()
+    provider = TracerProvider(active_span_processor=_RaisingSpanProcessor())
+    return provider, settings
 
 
 class _RaisingAgentLLM:
@@ -665,3 +703,56 @@ def test_generation_span_defaults_cached_tokens_finish_reason_fallback_used() ->
     assert _str_attr(span, "finish_reason") == "unknown"
     attrs = _attrs(span)
     assert attrs["fallback_used"] is False
+
+
+# ---------------------------------------------------------------------------
+# Task 2.4: a telemetry-export failure never escapes `_traced_call` and never
+# overrides the wrapped call's real result or real exception.
+# ---------------------------------------------------------------------------
+
+
+def test_successful_call_still_returns_result_when_exporter_raises(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    provider, settings = _tracer_with_raising_processor()
+    tracer = provider.get_tracer(__name__)
+    fake = FakeTriageClassifier(outcomes=[_valid_triage_result()])
+    wrapper = InstrumentedTriageClassifier(
+        fake, tracer, settings, model="claude-haiku-4-5"
+    )
+
+    with caplog.at_level(
+        logging.WARNING, logger="app.adapters.observability.instrumented"
+    ):
+        result = wrapper.classify("the login button is broken", _metadata())
+
+    # The wrapped port call's real result still comes back, with no exception raised on
+    # account of the exporter -- even though every export attempt raised.
+    assert result == _valid_triage_result()
+    assert "telemetry export failed" in caplog.text
+
+
+def test_failed_call_still_reraises_original_exception_when_exporter_raises(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    provider, settings = _tracer_with_raising_processor()
+    tracer = provider.get_tracer(__name__)
+    # Three "invalid" outcomes exhaust MAX_VALIDATION_ATTEMPTS (3), so the fake itself
+    # raises LLMContractError -- the real, observable contract a provider adapter gives.
+    fake = FakeTriageClassifier(outcomes=["invalid", "invalid", "invalid"])
+    wrapper = InstrumentedTriageClassifier(
+        fake, tracer, settings, model="claude-haiku-4-5"
+    )
+
+    # The original LLMContractError from the wrapped call must still be the exception the
+    # caller sees -- not some exporter-related exception -- even though export also raised
+    # on this call's error path.
+    with (
+        caplog.at_level(
+            logging.WARNING, logger="app.adapters.observability.instrumented"
+        ),
+        pytest.raises(LLMContractError),
+    ):
+        wrapper.classify("the login button is broken", _metadata())
+
+    assert "telemetry export failed" in caplog.text

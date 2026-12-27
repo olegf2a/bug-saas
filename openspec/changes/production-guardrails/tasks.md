@@ -57,7 +57,7 @@
       instead of nesting under one trace, per OpenTelemetry's normal context-propagation rules.
       Added task 6.4 to cover this -- deliberately deferred there rather than built in 2.3, mirroring
       how 2.2 itself was built generically now and wired later in 6.1.
-- [ ] 2.4 Make span export fail-safe: wrap span-closing/export calls in a try/except that logs and
+- [x] 2.4 Make span export fail-safe: wrap span-closing/export calls in a try/except that logs and
       swallows rather than propagates, and verify a unit test using a fake exporter that raises on
       export proves the wrapped port call still returns its real result with no exception
       reaching the caller.

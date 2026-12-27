@@ -63,6 +63,7 @@ retrieval, generation, and tool-call detail" requirement.
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -105,6 +106,8 @@ _MODEL_RATES_USD_PER_1K_TOKENS: dict[str, tuple[float, float]] = {
 _DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS = (0.002, 0.010)
 # Ollama-style local models cost nothing to call.
 _LOCAL_RATE_USD_PER_1K_TOKENS = (0.0, 0.0)
+
+logger = logging.getLogger(__name__)
 
 
 def _estimate_tokens(text: str) -> int:
@@ -188,10 +191,26 @@ def _traced_call(
     `record_exception`/`set_status_on_exception` are disabled on the span itself so this
     function is the single place deciding how an exception is recorded, instead of double-
     recording it via OTel's own default automatic behavior.
+
+    Task 2.4 (`llm-observability` spec's "Telemetry export never fails or delays the
+    response" requirement): `end_on_exit=False` stops `start_as_current_span`'s own `with`
+    block from auto-calling `span.end()` on exit -- this function ends the span itself,
+    explicitly, right after setting the above attributes/status on both the success and the
+    error path, wrapped in its own `try/except Exception` that logs and swallows. Ending a
+    span is what triggers the active `SpanProcessor` to export it (e.g.
+    `SimpleSpanProcessor.on_end()` calling the configured exporter's `.export(...)`); a slow,
+    unreachable, or erroring exporter must never raise out of this function and override or
+    mask the wrapped call's real result (or real exception) -- it may only ever be logged.
+    Context propagation (the span still being "current" for the duration of the `with` body,
+    which every wrapper class's nesting already relies on) is unaffected by
+    `end_on_exit=False`; only the automatic end-on-exit behavior is turned off.
     """
     start = time.monotonic()
     with tracer.start_as_current_span(
-        span_name, record_exception=False, set_status_on_exception=False
+        span_name,
+        record_exception=False,
+        set_status_on_exception=False,
+        end_on_exit=False,
     ) as span:
         span.set_attribute("tenant_id", tenant_id)
         span.set_attribute("session_id", session_id)
@@ -211,11 +230,23 @@ def _traced_call(
             span.set_attribute("status", "error")
             span.set_status(Status(StatusCode.ERROR, str(exc)))
             span.record_exception(exc)
+            try:
+                span.end()
+            except Exception:
+                logger.warning(
+                    "telemetry export failed on %s", span_name, exc_info=True
+                )
             raise
         else:
             span.set_attribute("total_latency_ms", (time.monotonic() - start) * 1000)
             span.set_attribute("status", "ok")
             span.set_status(Status(StatusCode.OK))
+            try:
+                span.end()
+            except Exception:
+                logger.warning(
+                    "telemetry export failed on %s", span_name, exc_info=True
+                )
 
 
 def _record_success(
