@@ -420,6 +420,17 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias _TRUNCATION_MARKER` (L52)
 - `type_alias _ALLOWED_NEW_STATUS` (L171)
 
+## [`src/app/adapters/observability/tracing.py`](../src/app/adapters/observability/tracing.py)
+
+### Classes
+- **`class TracerProviderBundle`** (L31)
+  *A configured `TracerProvider` plus whatever a caller needs to inspect it without*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `build_tracer_provider` | `build_tracer_provider(settings: Settings) -> TracerProviderBundle` | L48 | 2 |
+
 ## [`src/app/adapters/pg_recent_reports.py`](../src/app/adapters/pg_recent_reports.py)
 
 ### Classes
@@ -2253,6 +2264,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_StubRecentReports.__init__` | `__init__(self, reports: list[BugReportRead] \| None) -> None` | L26 | 1 |
 | `_StubRecentReports.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L30 | 8 |
 | `_FailingRecentReports.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L36 | 8 |
+
+## [`tests/test_tracing.py`](../tests/test_tracing.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_settings` | `_settings() -> Settings` | L9 | 2 |
+| `test_default_settings_select_in_memory_exporter_and_span_is_retrievable` | `test_default_settings_select_in_memory_exporter_and_span_is_retrievable() -> None` | L20 | 0 |
+| `test_configured_endpoint_selects_otlp_exporter_over_batch_processor` | `test_configured_endpoint_selects_otlp_exporter_over_batch_processor() -> None` | L45 | 0 |
 
 ## [`tests/test_triage_api.py`](../tests/test_triage_api.py)
 

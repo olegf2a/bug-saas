@@ -20,7 +20,7 @@
 
 ## 2. Observability (tracing)
 
-- [ ] 2.1 Add `src/app/adapters/observability/tracing.py` setting up the OpenTelemetry SDK: an
+- [x] 2.1 Add `src/app/adapters/observability/tracing.py` setting up the OpenTelemetry SDK: an
       in-memory span processor when `otel_exporter_endpoint` is unset (the default), or a
       `BatchSpanProcessor` over the OTLP HTTP exporter when it is set, and verify a unit test
       asserting the default (no endpoint) configuration makes no network call and exposes spans
