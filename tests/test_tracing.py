@@ -8,8 +8,8 @@ from app.core.config import Settings
 
 def _settings(**overrides: object) -> Settings:
     defaults: dict[str, object] = {
-        "database_url": "postgresql://user:pass@host/db",
-        "llm_api_key": "sk-ant-test-key",
+        "database_url": "postgresql://user:pass@host/db",  # pragma: allowlist secret
+        "llm_api_key": "sk-ant-test-key",  # pragma: allowlist secret
         "llm_model": "claude-haiku-4-5",
         "llm_timeout_seconds": 30,
     }
