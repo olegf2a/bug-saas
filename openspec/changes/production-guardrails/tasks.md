@@ -61,7 +61,7 @@
       swallows rather than propagates, and verify a unit test using a fake exporter that raises on
       export proves the wrapped port call still returns its real result with no exception
       reaching the caller.
-- [ ] 2.5 Add a `TracingMiddleware` (ASGI, following `api/body_limit.py`'s
+- [x] 2.5 Add a `TracingMiddleware` (ASGI, following `api/body_limit.py`'s
       `BodySizeLimitMiddleware` as the existing pattern for this), registered once in `main.py`
       via `app.add_middleware(...)` -- not per-endpoint. It opens one root span per request
       (`tracer.start_as_current_span(...)`, using `build_tracer_provider`'s tracer), so every

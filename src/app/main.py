@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.adapters.observability.middleware import TracingMiddleware
 from app.api import agents, bug_reports, errors, health, knowledge, triage
 from app.api.body_limit import BodySizeLimitMiddleware
 from app.core.config import get_settings
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="AI Incident & Bug Triage", lifespan=lifespan)
 app.add_middleware(BodySizeLimitMiddleware)
+app.add_middleware(TracingMiddleware)
 app.add_exception_handler(StorageUnavailable, bug_reports.storage_unavailable_handler)
 app.add_exception_handler(RequestValidationError, errors.validation_error_handler)
 app.add_exception_handler(LLMContractError, triage.llm_error_handler)

@@ -466,6 +466,23 @@ Quick-reference catalog of function and method signatures, arguments, and return
 - `type_alias _DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS` (L106)
 - `type_alias _LOCAL_RATE_USD_PER_1K_TOKENS` (L108)
 
+## [`src/app/adapters/observability/middleware.py`](../src/app/adapters/observability/middleware.py)
+
+### Classes
+- **`class TracingMiddleware`** (L89)
+  *Pure ASGI middleware opening one root span per HTTP request and returning its trace*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_build_fallback_safe_tracer` | `_build_fallback_safe_tracer() -> Tracer` | L70 | 1 |
+| `TracingMiddleware.__init__` | `__init__(self, app: ASGIApp, tracer: Tracer \| None) -> None` | L94 | 2 |
+| `TracingMiddleware.__call__` | `__call__(self, scope: Scope, receive: Receive, send: Send) -> None` | L98 | 0 |
+
+### Types & Interfaces
+- `type_alias _SPAN_NAME` (L66)
+- `type_alias _TRACE_ID_HEADER` (L67)
+
 ## [`src/app/adapters/observability/tracing.py`](../src/app/adapters/observability/tracing.py)
 
 ### Classes
@@ -475,7 +492,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `build_tracer_provider` | `build_tracer_provider(settings: Settings) -> TracerProviderBundle` | L48 | 3 |
+| `build_tracer_provider` | `build_tracer_provider(settings: Settings) -> TracerProviderBundle` | L48 | 4 |
 
 ## [`src/app/adapters/pg_recent_reports.py`](../src/app/adapters/pg_recent_reports.py)
 
@@ -502,12 +519,12 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_guarded` | `_guarded(call: Callable[[], T]) -> T` | L14 | 9 |
 | `_to_read` | `_to_read(row: BugReportRow) -> BugReportRead` | L25 | 5 |
 | `PgReportRepository.__init__` | `__init__(self, session: Session) -> None` | L49 | 2 |
-| `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 22 |
+| `PgReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L52 | 23 |
 | `PgReportRepository._add` | `_add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L55 | 1 |
-| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 63 |
+| `PgReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L84 | 67 |
 | `PgReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L88 | 4 |
 | `PgReportRepository._update_status` | `_update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L91 | 1 |
-| `PgReportRepository.commit` | `commit(self) -> None` | L101 | 21 |
+| `PgReportRepository.commit` | `commit(self) -> None` | L101 | 22 |
 
 ## [`src/app/adapters/retrieval/chunking.py`](../src/app/adapters/retrieval/chunking.py)
 
@@ -705,7 +722,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `get_settings` | `get_settings() -> Settings` | L97 | 14 |
+| `get_settings` | `get_settings() -> Settings` | L97 | 15 |
 | `Settings._default_eval_judge_to_llm` | `_default_eval_judge_to_llm(self) -> 'Settings'` | L52 | 0 |
 
 ## [`src/app/db/base.py`](../src/app/db/base.py)
@@ -766,7 +783,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L20 | 1 |
+| `lifespan` | `lifespan(app: FastAPI) -> AsyncIterator[None]` | L21 | 1 |
 
 ## [`src/app/models/agent.py`](../src/app/models/agent.py)
 
@@ -887,10 +904,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L40 | 22 |
-| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L49 | 64 |
+| `ReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L40 | 23 |
+| `ReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L49 | 68 |
 | `ReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L53 | 4 |
-| `ReportRepository.commit` | `commit(self) -> None` | L61 | 21 |
+| `ReportRepository.commit` | `commit(self) -> None` | L61 | 22 |
 | `TriageClassifierPort.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L67 | 40 |
 | `TriageClassifierPort.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L77 | 16 |
 | `RecentReportsPort.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L90 | 8 |
@@ -1003,10 +1020,10 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `InMemoryReportRepository.__init__` | `__init__(self) -> None` | L49 | 2 |
-| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L54 | 22 |
-| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L72 | 63 |
+| `InMemoryReportRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L54 | 23 |
+| `InMemoryReportRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L72 | 67 |
 | `InMemoryReportRepository.update_status` | `update_status(self, report_id: UUID, status: Status) -> BugReportRead \| None` | L75 | 4 |
-| `InMemoryReportRepository.commit` | `commit(self) -> None` | L84 | 21 |
+| `InMemoryReportRepository.commit` | `commit(self) -> None` | L84 | 22 |
 | `InMemoryReportRepository.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L87 | 8 |
 | `FakeTriageClassifier.__init__` | `__init__(self, outcomes: Sequence[TriageResult \| Literal['invalid']], tool_turns: Sequence[ScriptedTurn], recent_reports: RecentReportsPort \| None, owners: dict[Source, str] \| None) -> None` | L119 | 2 |
 | `FakeTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 40 |
@@ -1473,11 +1490,11 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_get_is_read_only` | `test_get_is_read_only(client: TestClient, repo: InMemoryReportRepository) -> None` | L285 | 0 |
 | `test_openapi_lists_endpoints` | `test_openapi_lists_endpoints(client: TestClient) -> None` | L294 | 0 |
 | `test_ingest_logs_no_report_text` | `test_ingest_logs_no_report_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None` | L302 | 0 |
-| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 20 |
-| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 64 |
-| `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 22 |
+| `CommitFailingRepository.commit` | `commit(self) -> None` | L20 | 21 |
+| `GetFailingRepository.get` | `get(self, report_id: UUID) -> BugReportRead \| None` | L26 | 68 |
+| `FailingRepository.add` | `add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]` | L31 | 23 |
 | `_EventRepository.__init__` | `__init__(self, events: list[str]) -> None` | L73 | 1 |
-| `_EventRepository.commit` | `commit(self) -> None` | L77 | 20 |
+| `_EventRepository.commit` | `commit(self) -> None` | L77 | 21 |
 
 ### Types & Interfaces
 - `type_alias TITLE` (L16)
@@ -1753,7 +1770,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_closes_session_when_generator_is_closed` | `test_closes_session_when_generator_is_closed(session: _Session) -> None` | L54 | 0 |
 | `test_closes_session_when_error_is_thrown_in` | `test_closes_session_when_error_is_thrown_in(session: _Session) -> None` | L61 | 0 |
 | `_Session.__init__` | `__init__(self) -> None` | L19 | 2 |
-| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 64 |
+| `_Session.get` | `get(self, entity: object, key: object) -> None` | L23 | 68 |
 | `_Session.close` | `close(self) -> None` | L26 | 9 |
 
 ## [`tests/test_grounded_answerer.py`](../tests/test_grounded_answerer.py)
@@ -2219,7 +2236,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_Result.one` | `one(self) -> BugReportRow` | L21 | 1 |
 | `FakeSession.__init__` | `__init__(self, results: list[BugReportRow \| None], get_row: BugReportRow \| None)` | L30 | 2 |
 | `FakeSession.scalars` | `scalars(self, stmt: Any) -> _Result` | L36 | 10 |
-| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 64 |
+| `FakeSession.get` | `get(self, entity: type[BugReportRow], key: Any) -> BugReportRow \| None` | L39 | 68 |
 
 ## [`tests/test_pg_storage_errors.py`](../tests/test_pg_storage_errors.py)
 
@@ -2355,7 +2372,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_metadata` | `_metadata() -> TicketMetadata` | L27 | 47 |
-| `_valid_result` | `_valid_result() -> TriageResult` | L35 | 14 |
+| `_valid_result` | `_valid_result() -> TriageResult` | L35 | 15 |
 | `test_valid_tool_call_produces_events_and_reaches_terminal_done` | `test_valid_tool_call_produces_events_and_reaches_terminal_done() -> None` | L46 | 0 |
 | `test_unknown_tool_name_yields_structured_error_without_crashing` | `test_unknown_tool_name_yields_structured_error_without_crashing() -> None` | L78 | 0 |
 | `test_tool_turns_beyond_max_tool_rounds_stop_dispatching_further_rounds` | `test_tool_turns_beyond_max_tool_rounds_stop_dispatching_further_rounds() -> None` | L98 | 0 |
@@ -2391,16 +2408,32 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_default_settings_select_in_memory_exporter_and_span_is_retrievable` | `test_default_settings_select_in_memory_exporter_and_span_is_retrievable() -> None` | L20 | 0 |
 | `test_configured_endpoint_selects_otlp_exporter_over_batch_processor` | `test_configured_endpoint_selects_otlp_exporter_over_batch_processor() -> None` | L45 | 0 |
 
+## [`tests/test_tracing_middleware.py`](../tests/test_tracing_middleware.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L32 | 0 |
+| `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L40 | 0 |
+| `_stored_report` | `_stored_report(repo: InMemoryReportRepository) -> BugReportRead` | L45 | 12 |
+| `_valid_result` | `_valid_result() -> TriageResult` | L58 | 15 |
+| `test_health_response_carries_a_valid_x_trace_id_header` | `test_health_response_carries_a_valid_x_trace_id_header() -> None` | L69 | 0 |
+| `test_triage_response_carries_a_valid_x_trace_id_header` | `test_triage_response_carries_a_valid_x_trace_id_header(repo: InMemoryReportRepository) -> None` | L78 | 0 |
+| `test_two_endpoints_get_different_trace_ids` | `test_two_endpoints_get_different_trace_ids() -> None` | L94 | 0 |
+
+### Types & Interfaces
+- `type_alias _TRACE_ID_RE` (L28)
+
 ## [`tests/test_triage_api.py`](../tests/test_triage_api.py)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_valid_result` | `_valid_result() -> TriageResult` | L34 | 14 |
+| `_valid_result` | `_valid_result() -> TriageResult` | L34 | 15 |
 | `repo` | `repo() -> Iterator[InMemoryReportRepository]` | L46 | 0 |
 | `_override_classifier` | `_override_classifier(classifier: FakeTriageClassifier) -> None` | L53 | 11 |
 | `_clear_overrides` | `_clear_overrides() -> Iterator[None]` | L58 | 0 |
-| `_stored_report` | `_stored_report(repo: InMemoryReportRepository, title: str, description: str, stack_trace: str \| None) -> BugReportRead` | L63 | 11 |
+| `_stored_report` | `_stored_report(repo: InMemoryReportRepository, title: str, description: str, stack_trace: str \| None) -> BugReportRead` | L63 | 12 |
 | `_sse_frames` | `_sse_frames(text: str) -> list[tuple[str, str]]` | L82 | 4 |
 | `test_triage_existing_report_returns_200_with_all_six_fields` | `test_triage_existing_report_returns_200_with_all_six_fields(repo: InMemoryReportRepository) -> None` | L99 | 0 |
 | `test_triage_missing_report_returns_404` | `test_triage_missing_report_returns_404(repo: InMemoryReportRepository) -> None` | L120 | 0 |
@@ -2439,7 +2472,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_stored_report` | `_stored_report(repo: InMemoryReportRepository) -> BugReportRead` | L25 | 11 |
+| `_stored_report` | `_stored_report(repo: InMemoryReportRepository) -> BugReportRead` | L25 | 12 |
 | `test_run_triage_found_returns_classifier_result` | `test_run_triage_found_returns_classifier_result() -> None` | L37 | 0 |
 | `test_run_triage_missing_returns_none` | `test_run_triage_missing_returns_none() -> None` | L47 | 0 |
 | `test_run_triage_stream_found_ends_with_done_event` | `test_run_triage_stream_found_ends_with_done_event() -> None` | L56 | 0 |
@@ -2454,7 +2487,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
 | `_metadata` | `_metadata() -> TicketMetadata` | L16 | 47 |
-| `_valid_result` | `_valid_result() -> TriageResult` | L24 | 14 |
+| `_valid_result` | `_valid_result() -> TriageResult` | L24 | 15 |
 | `test_successful_classification_with_one_scripted_outcome` | `test_successful_classification_with_one_scripted_outcome() -> None` | L35 | 0 |
 | `test_invalid_then_valid_outcome_retries_and_returns_the_valid_result` | `test_invalid_then_valid_outcome_retries_and_returns_the_valid_result() -> None` | L45 | 0 |
 | `test_exhausting_invalid_outcomes_raises_llm_contract_error` | `test_exhausting_invalid_outcomes_raises_llm_contract_error() -> None` | L55 | 0 |
