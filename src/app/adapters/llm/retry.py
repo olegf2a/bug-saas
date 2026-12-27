@@ -11,6 +11,7 @@ mechanics live here.
 
 from __future__ import annotations
 
+import random
 import time
 from collections.abc import Callable
 from enum import Enum
@@ -101,6 +102,16 @@ def call_with_transport_retry[T](
             return response
 
         if attempt < MAX_TRANSPORT_ATTEMPTS - 1:
-            time.sleep(TRANSPORT_BACKOFF_BASE_SECONDS * (2**attempt))
+            # Full jitter (AWS "Exponential Backoff And Jitter"): sample uniformly from
+            # [0, base * 2**attempt] instead of sleeping the bare deterministic value. This
+            # spreads retries out the most of the jitter strategies, which is the point of
+            # adding jitter in the first place -- it minimizes the chance that many callers
+            # retrying at once hit the provider again in lockstep (a thundering herd). This
+            # sleep duration is not a security-sensitive value, so the non-cryptographic PRNG
+            # flagged by S311/B311 is the correct tool here.
+            delay = random.uniform(  # noqa: S311 # nosec B311 - jitter timing, not a security value
+                0, TRANSPORT_BACKOFF_BASE_SECONDS * (2**attempt)
+            )
+            time.sleep(delay)
 
     raise LLMTransportError("transport retries exhausted") from last_exc

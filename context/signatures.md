@@ -335,24 +335,24 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/adapters/llm/retry.py`](../src/app/adapters/llm/retry.py)
 
 ### Classes
-- **`class StopSignal`** (L36)
+- **`class StopSignal`** (L37)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `coerce_tool_args` | `coerce_tool_args(raw_args: dict[str, Any]) -> dict[str, str \| int]` | L43 | 3 |
-| `summarize` | `summarize(text: str, max_chars: int) -> str` | L50 | 3 |
-| `validate_triage_result` | `validate_triage_result(text: str) -> tuple[StopSignal, TriageResult \| None, str]` | L56 | 2 |
-| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L65 | 9 |
+| `coerce_tool_args` | `coerce_tool_args(raw_args: dict[str, Any]) -> dict[str, str \| int]` | L44 | 3 |
+| `summarize` | `summarize(text: str, max_chars: int) -> str` | L51 | 3 |
+| `validate_triage_result` | `validate_triage_result(text: str) -> tuple[StopSignal, TriageResult \| None, str]` | L57 | 2 |
+| `call_with_transport_retry` | `call_with_transport_retry(make_call: Callable[[], T]) -> T` | L66 | 10 |
 
 ### Types & Interfaces
-- `type_alias MAX_TOOL_ROUNDS` (L24)
-- `type_alias MAX_TRANSPORT_ATTEMPTS` (L25)
-- `type_alias MAX_VALIDATION_ATTEMPTS` (L26)
-- `type_alias TRANSPORT_BACKOFF_BASE_SECONDS` (L27)
-- `type_alias TOOL_ROUND_LIMIT_INSTRUCTION` (L28)
-- `type_alias FEEDBACK_TRUNCATED` (L32)
-- `type_alias FEEDBACK_REFUSED` (L33)
+- `type_alias MAX_TOOL_ROUNDS` (L25)
+- `type_alias MAX_TRANSPORT_ATTEMPTS` (L26)
+- `type_alias MAX_VALIDATION_ATTEMPTS` (L27)
+- `type_alias TRANSPORT_BACKOFF_BASE_SECONDS` (L28)
+- `type_alias TOOL_ROUND_LIMIT_INSTRUCTION` (L29)
+- `type_alias FEEDBACK_TRUNCATED` (L33)
+- `type_alias FEEDBACK_REFUSED` (L34)
 
 ## [`src/app/adapters/llm/tools.py`](../src/app/adapters/llm/tools.py)
 
@@ -2315,6 +2315,22 @@ Quick-reference catalog of function and method signatures, arguments, and return
 
 ### Types & Interfaces
 - `type_alias FAKE_API_KEY` (L7)
+
+## [`tests/test_retry.py`](../tests/test_retry.py)
+
+### Classes
+- **`class _RetryableError`** (L21)
+  *Smallest fake retryable exception, standing in for a real transient failure.*
+- **`class _NeverRaisedStatusError`** (L25)
+  *Placeholder `status_error_type`; this scenario never raises it.*
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `_always_fails` | `_always_fails() -> None` | L29 | 0 |
+| `_run_until_exhausted` | `_run_until_exhausted(monkeypatch: pytest.MonkeyPatch) -> list[float]` | L33 | 2 |
+| `test_backoff_delays_fall_within_full_jitter_bounds` | `test_backoff_delays_fall_within_full_jitter_bounds(monkeypatch: pytest.MonkeyPatch) -> None` | L54 | 0 |
+| `test_backoff_delay_varies_across_runs_for_the_same_attempt` | `test_backoff_delay_varies_across_runs_for_the_same_attempt(monkeypatch: pytest.MonkeyPatch) -> None` | L68 | 0 |
 
 ## [`tests/test_rrf.py`](../tests/test_rrf.py)
 

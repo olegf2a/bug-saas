@@ -80,7 +80,7 @@
 
 ## 3. Resilience
 
-- [ ] 3.1 Extend `src/app/adapters/llm/retry.py`'s `call_with_transport_retry` backoff with
+- [x] 3.1 Extend `src/app/adapters/llm/retry.py`'s `call_with_transport_retry` backoff with
       jitter, without changing its existing retryable/non-retryable exception split, and verify
       existing retry tests still pass plus a new test asserting jitter varies the backoff delay
       across attempts.
