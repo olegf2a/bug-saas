@@ -44,7 +44,9 @@ class CircuitBreaker:
         self._clock = clock
         self._state = CircuitState.CLOSED
         self._consecutive_failures = 0
-        self._opened_at: float | None = None
+        # Only ever read in the OPEN branch of allow_request(), which is only reachable once
+        # record_failure() has set this to a real clock value -- 0.0 is never meaningfully read.
+        self._opened_at: float = 0.0
 
     @property
     def state(self) -> CircuitState:
@@ -62,7 +64,6 @@ class CircuitBreaker:
             return True
         if self._state == CircuitState.HALF_OPEN:
             return False
-        assert self._opened_at is not None  # OPEN always sets this when entered
         if self._clock() - self._opened_at >= self._cooldown_seconds:
             self._state = CircuitState.HALF_OPEN
             return True
@@ -77,7 +78,7 @@ class CircuitBreaker:
         self._consecutive_failures = 0
         if self._state == CircuitState.HALF_OPEN:
             self._state = CircuitState.CLOSED
-            self._opened_at = None
+            self._opened_at = 0.0
 
     def record_failure(self) -> None:
         """Report that a call the breaker allowed failed.

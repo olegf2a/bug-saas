@@ -89,7 +89,7 @@
       consecutive failures opens it; a call while OPEN is routed away with no attempt recorded
       against the primary; a successful probe after cooldown closes it; a failed probe after
       cooldown reopens it.
-- [ ] 3.3 Implement `ResilientLLMAdapter` -- actually a thin per-port wrapper function/class
+- [x] 3.3 Implement `ResilientLLMAdapter` -- actually a thin per-port wrapper function/class
       (same "one generic implementation, adapted per port" shape as `instrumented.py`, task 2.2)
       composing the circuit breaker (3.2) and a configured fallback adapter of the same Port
       Protocol around a wrapped primary adapter.
