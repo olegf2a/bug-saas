@@ -34,11 +34,29 @@
       verify unit tests for: successful-call span closes with non-error status and a real cost;
       failed-call span still closes with error status; a secret in traced content is redacted;
       `trace_content_enabled=False` omits raw content while keeping token/cost metadata.
-- [ ] 2.3 Add retrieval/generation/tool-call child-span helpers (`top_k`/hits;
-      model/input-output-cached tokens/cost/finish_reason/fallback_used; tool_name/status/
-      latency) used by the knowledge-query and agent-triage call paths, and verify unit tests
-      asserting each child-span's recorded shape against a fake retrieval call, a fake generation
-      call, and a fake tool call.
+- [ ] 2.3 Add `InstrumentedRetriever` (`RetrieverPort`) and `InstrumentedToolExecutor`
+      (`ToolExecutorPort`) decorator classes, following task 2.2's exact pattern (one call -> one
+      span, tenant_id/session_id/model-or-n/a as constructor params, redaction before any content
+      attribute): a `retrieval`-kind span recording `top_k` (from the query) and `hits` (result
+      count), and a `tool-call`-kind span recording `tool_name`, outcome `status`, and latency.
+      Also add `cached_tokens`/`finish_reason`/`fallback_used` as optional attributes on the
+      existing generation spans from task 2.2 (`None`/`0`/`False` defaults, documented as "not yet
+      populated" -- no port's return type exposes these today; `fallback_used` specifically can
+      only become real once task 3.3's `ResilientLLMAdapter` exists, which is expected to set it
+      on the already-open current span rather than needing a new parameter threaded through).
+      Verify unit tests asserting each new span's recorded shape against a fake retrieval call and
+      a fake tool call (reuse `tests/fakes.py`), plus a test confirming the generation span's new
+      optional attributes default sanely when not supplied.
+      **Note (found while implementing, not in the original plan):** nothing in this change wires
+      these new decorators or a root span into the real `knowledge-query`/`agent-triage` call
+      paths yet -- `RetrieverPort`/`ToolExecutorPort` are called from `services/retrieval.py`/
+      `services/agent_runner.py`, which cannot import `app.adapters` (import-linter), so the only
+      place left to wrap them is the `api/` composition root, exactly like the four LLM ports.
+      Likewise, without an explicit root span opened around each endpoint handler, a retrieval
+      span and a generation span opened independently would each become their own trace root
+      instead of nesting under one trace, per OpenTelemetry's normal context-propagation rules.
+      Added task 6.4 to cover this -- deliberately deferred there rather than built in 2.3, mirroring
+      how 2.2 itself was built generically now and wired later in 6.1.
 - [ ] 2.4 Make span export fail-safe: wrap span-closing/export calls in a try/except that logs and
       swallows rather than propagates, and verify a unit test using a fake exporter that raises on
       export proves the wrapped port call still returns its real result with no exception
@@ -133,6 +151,18 @@
 - [ ] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
       proving the fully composed chain works end-to-end against real local infrastructure for one
       triage call and one knowledge-query call, and verify `pytest -m integration` passes for it.
+- [ ] 6.4 **(Added during implementation -- see task 2.3's note.)** Wire `InstrumentedRetriever`/
+      `InstrumentedToolExecutor` (2.3) into `api/knowledge.py`'s `get_retriever` and
+      `api/agents.py`'s `get_tool_executor`. Open a root span (`rag.answer` / `agent.run` /
+      `triage.classify`, as appropriate) around each endpoint handler body
+      (`query_knowledge`/`start_agent_triage`+`approve_agent_triage`/`triage_report`+
+      `triage_report_stream`) so the retrieval+generation spans (knowledge-query) or
+      step+tool-call spans (agent-triage) nest under one trace per request instead of each
+      becoming its own trace root. Wire task 2.5's `X-Trace-Id` response header to read that root
+      span's trace id. Verify every existing test in `tests/test_triage*.py`,
+      `tests/test_knowledge*.py`, and `tests/test_agents*.py` still passes unmodified, plus a new
+      test asserting a knowledge-query response's trace contains both a retrieval and a generation
+      span under the same `trace_id`.
 
 ## 7. Threat model and documentation
 
