@@ -2,7 +2,7 @@
 
 ## 1. Dependencies, settings, and shared redaction utility
 
-- [ ] 1.1 Add `redis`, `opentelemetry-sdk`, and `opentelemetry-exporter-otlp-proto-http` to
+- [x] 1.1 Add `redis`, `opentelemetry-sdk`, and `opentelemetry-exporter-otlp-proto-http` to
       `requirements.txt` and to the `additional_dependencies` of the `mypy`, `pytest`, and `crap`
       pre-commit hooks in `.pre-commit-config.yaml`, and verify `make check` (or
       `pre-commit run mypy --all-files`) resolves the new packages with no missing-import errors.
