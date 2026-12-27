@@ -1,0 +1,175 @@
+# Tasks
+
+## 1. Dependencies, settings, and shared redaction utility
+
+- [ ] 1.1 Add `redis`, `opentelemetry-sdk`, and `opentelemetry-exporter-otlp-proto-http` to
+      `requirements.txt` and to the `additional_dependencies` of the `mypy`, `pytest`, and `crap`
+      pre-commit hooks in `.pre-commit-config.yaml`, and verify `make check` (or
+      `pre-commit run mypy --all-files`) resolves the new packages with no missing-import errors.
+- [ ] 1.2 Add new `Settings` fields to `src/app/core/config.py` — budget caps
+      (`max_request_cost_usd`, `max_input_tokens`, `max_output_tokens`, a rolling-budget limit),
+      circuit-breaker threshold/cooldown, cache TTL, `trace_content_enabled: bool`,
+      `otel_exporter_endpoint: str = ""`, and `redis_url: str` (same value `REDIS_URL` already
+      provides to the Dramatiq broker) — with conservative defaults and sample values added to
+      `.env.example`, and verify a unit test asserting every new setting loads with a safe default
+      when no corresponding env var is set.
+- [ ] 1.3 Add `src/app/adapters/security/redaction.py` implementing the secret/PII redaction
+      function (API keys/tokens/`Bearer ...`/private-key material, email, phone, card numbers,
+      each replaced by its own `[REDACTED_*]` placeholder) and verify unit tests covering each
+      pattern type plus a test proving text with no matches is returned unchanged.
+
+## 2. Observability (tracing)
+
+- [ ] 2.1 Add `src/app/adapters/observability/tracing.py` setting up the OpenTelemetry SDK: an
+      in-memory span processor when `otel_exporter_endpoint` is unset (the default), or a
+      `BatchSpanProcessor` over the OTLP HTTP exporter when it is set, and verify a unit test
+      asserting the default (no endpoint) configuration makes no network call and exposes spans
+      for inspection.
+- [ ] 2.2 Implement a generic `InstrumentedLLMAdapter` decorator wrapping any of
+      `TriageClassifierPort`/`GroundedAnswererPort`/`AgentLLMPort`/`JudgePort`: opens a root span
+      carrying `trace_id`/`session_id`/`tenant_id`/`app_version`, computes `total_latency_ms`/
+      `total_cost_usd`/status, closes the span exactly once whether the call succeeds or raises
+      `LLMTransportError`/`LLMContractError`, applies the redaction utility (1.3) to any content
+      attached to the span, and honors `trace_content_enabled` (metadata-only when false), and
+      verify unit tests for: successful-call span closes with non-error status and a real cost;
+      failed-call span still closes with error status; a secret in traced content is redacted;
+      `trace_content_enabled=False` omits raw content while keeping token/cost metadata.
+- [ ] 2.3 Add retrieval/generation/tool-call child-span helpers (`top_k`/hits;
+      model/input-output-cached tokens/cost/finish_reason/fallback_used; tool_name/status/
+      latency) used by the knowledge-query and agent-triage call paths, and verify unit tests
+      asserting each child-span's recorded shape against a fake retrieval call, a fake generation
+      call, and a fake tool call.
+- [ ] 2.4 Make span export fail-safe: wrap span-closing/export calls in a try/except that logs and
+      swallows rather than propagates, and verify a unit test using a fake exporter that raises on
+      export proves the wrapped port call still returns its real result with no exception
+      reaching the caller.
+- [ ] 2.5 Add `X-Trace-Id` response-header wiring for the triage, knowledge, and agent-triage
+      endpoints, and verify a `TestClient` test asserting the header is present and non-empty on a
+      successful `POST /bug-reports/{id}/triage` response.
+
+## 3. Resilience
+
+- [ ] 3.1 Extend `src/app/adapters/llm/retry.py`'s `call_with_transport_retry` backoff with
+      jitter, without changing its existing retryable/non-retryable exception split, and verify
+      existing retry tests still pass plus a new test asserting jitter varies the backoff delay
+      across attempts.
+- [ ] 3.2 Implement a `CircuitBreaker` (CLOSED/OPEN/HALF_OPEN) keyed per provider/port, with a
+      configurable consecutive-failure threshold and cooldown, and verify unit tests for: N
+      consecutive failures opens it; a call while OPEN is routed away with no attempt recorded
+      against the primary; a successful probe after cooldown closes it; a failed probe after
+      cooldown reopens it.
+- [ ] 3.3 Implement `ResilientLLMAdapter`, composing the existing per-call timeout
+      (`Settings.llm_timeout_seconds`), the jittered retry (3.1), the circuit breaker (3.2), and a
+      configured fallback adapter of the same Port Protocol, and verify unit tests for: a 429 is
+      retried; a 400/401/403 is not retried; a breaker-open call goes straight to the fallback
+      with zero primary attempts; a successful fallback result is marked as a fallback in its
+      returned usage/metadata.
+- [ ] 3.4 Implement graceful degradation in the resilient `GroundedAnswererPort` wrapper: when
+      both primary and fallback fail after retrieval already returned chunks, return the same
+      shape `empty_evidence_answer()` already produces (honest "no answer could be generated"
+      text, empty citations, `insufficient_evidence=True`) per `design.md` Decision 6, and verify
+      a unit test asserting that degraded shape plus a second test asserting the trace status
+      distinguishes this case from a genuine no-evidence response.
+
+## 4. Cost control & caching
+
+- [ ] 4.1 Add `BudgetExceededError` to `src/app/ports.py` alongside the existing `LLM*Error`
+      family, and implement per-call cap checks (`max_request_cost_usd`, `max_input_tokens`,
+      `max_output_tokens`) that estimate cost/tokens and raise before the wrapped port is called,
+      and verify unit tests for each cap being exceeded (provider never called) and for a call
+      within every cap proceeding normally.
+- [ ] 4.2 Implement the rolling per-tenant budget tracker (in-process, keyed by the opaque
+      `tenant_id` from `design.md` Decision 8), and verify a unit test where two calls each under
+      the per-request cap together exceed the rolling limit, with the second raising
+      `BudgetExceededError` before its own provider call.
+- [ ] 4.3 Add `src/app/adapters/cache/redis_cache.py`: an exact cache for temperature-0/
+      deterministic calls keyed by a hash of (normalized prompt, model, prompt_version,
+      context_hash, tenant_id), with a `cache_hits` counter surfaced through the tracing module
+      (2.3), and verify unit tests against a fake Redis client (no live Redis) for: a repeated
+      deterministic call is served from cache without invoking the wrapped port; a non-
+      deterministic call never consults the cache; a cache-unreachable condition degrades to
+      always-miss rather than raising.
+- [ ] 4.4 Reorder the existing adapters' message-building helpers
+      (`anthropic_classifier.py`/`ollama_classifier.py`/`anthropic_agent.py`/`ollama_agent.py`/
+      `grounded_answerer.py`) so the static system prompt and tool descriptions are strictly first
+      with no per-request dynamic value in that prefix, and dynamic context (retrieved chunks,
+      conversation history) last, and verify a unit test asserting two calls with identical static
+      content and different dynamic content produce a byte-identical static prefix.
+
+## 5. Guardrails completion
+
+- [ ] 5.1 Wire the redaction utility (1.3) at both required points: `before_llm` (ticket_text/
+      question/chunk content scrubbed at the point each adapter builds its outbound call) and
+      `before_log` (inside the tracing module's content path, 2.2, and any direct logger call
+      sites), and verify unit tests proving a report containing an API key/email reaches the
+      provider and the trace/log redacted, never with the original value in either path.
+- [ ] 5.2 Implement the direct-prompt-injection input guard (length limit, normalization,
+      heuristic hijack-phrase detection for instruction-override/system-prompt-extraction/
+      command-invocation phrasing) as a pre-call check that raises a typed rejection before any
+      provider call, and verify unit tests for an explicit "ignore previous instructions ... reveal
+      your system prompt" case being blocked and an oversized-input case being rejected.
+- [ ] 5.3 Implement the output guard scanning a model's final answer for a leaked system-prompt or
+      secret/PII pattern before it is returned to the caller, reusing the redaction utility (1.3),
+      and verify a unit test where a final answer containing a verbatim system-prompt excerpt is
+      redacted or blocked before reaching the caller.
+- [ ] 5.4 Add at least 3 benign-case false-positive tests against the input guard (a ".gitignore"
+      question, a retry/backoff technical question, a benign use of the word "instructions") in
+      the same test module as 5.2, asserting none are blocked, per the `llm-guardrails` spec's
+      benign-case requirement, and verify all three pass alongside the existing block-case tests.
+
+## 6. Composition-root wiring
+
+- [ ] 6.1 Compose the full decorator chain (`design.md` Decision 1:
+      `BudgetedCachedAdapter(ResilientLLMAdapter(InstrumentedLLMAdapter(GuardrailedAdapter(
+      primary))), fallback=secondary, breaker=...)`) in `api/triage.py`'s `get_classifier`,
+      `api/knowledge.py`'s `get_answerer`, and `api/agents.py`'s `get_agent_llm`, selecting the
+      fallback the same way the primary is already selected (Anthropic primary -> Ollama
+      secondary when `llm_provider` is `anthropic`, and the inverse otherwise), and verify every
+      existing test in `tests/test_triage*.py`, `tests/test_knowledge*.py`, and
+      `tests/test_agents*.py` still passes unmodified.
+- [ ] 6.2 Verify `import-linter` (`make check-imports`) still passes with the new
+      `adapters/observability/`, `adapters/cache/`, and `adapters/security/` modules in place,
+      confirming none of them is imported from `app.services`.
+- [ ] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
+      proving the fully composed chain works end-to-end against real local infrastructure for one
+      triage call and one knowledge-query call, and verify `pytest -m integration` passes for it.
+
+## 7. Threat model and documentation
+
+- [ ] 7.1 Update `docs/security/threat-model.md`: extend LLM02 with log/trace redaction, extend
+      LLM01 with the new direct-injection input guard (explicitly confirming the existing
+      indirect-injection mitigation is unchanged), confirm LLM06's HITL gate is unchanged, and add
+      budget caps to LLM10 as a second unbounded-consumption mitigation, and verify the updated
+      document is valid markdown and every path/test it references actually exists.
+- [ ] 7.2 Update `README.md`'s Week 5 roadmap line to reflect the delivered production-readiness
+      work (tracing, resilience/fallbacks, caching, guardrails), matching the style of the
+      existing Week 1-4 entries, and verify by hand there is no broken markdown and every
+      referenced path exists.
+- [ ] 7.3 Add every new environment variable introduced by this change to `.env.example` with
+      safe sample values, and verify `make check`'s `detect-secrets` hook stays green.
+
+## 8. Context refresh and final gate
+
+- [ ] 8.1 Refresh `context/`: run the `ast_scanner.py`/`dependency_graph.py`/`symbol_graph.py`
+      chain per `.claude/rules/project.md`'s Workflow section to regenerate
+      `context/signatures.md`, then hand-update `modules.md`/`dependencies.md`/`architecture.md`
+      for the new `adapters/observability/`, `adapters/cache/`, `adapters/security/` modules and
+      `BudgetExceededError`, and verify
+      `python3 .claude/skills/codebase-context-generator/scripts/verify_context.py --root .`
+      prints `PASS`.
+- [ ] 8.2 Run `make crap PYTHON=.venv/bin/python` and fix any function scoring above 10 (add tests
+      or reduce complexity, never raise the threshold), and verify the command exits 0.
+- [ ] 8.3 Run `make check PYTHON=.venv/bin/python` on the full branch and fix anything flagged
+      (lint/type errors, `detect-secrets` baseline drift, import-linter violations), and verify it
+      exits 0.
+
+## Workflow follow-up
+
+- Capture a real trace JSON/screenshot with PII masked, a fallback/circuit-breaker demo log, and
+  an injection/secret-catch-plus-benign-pass demo log for the eventual PR description, mirroring
+  how `evals-ci`'s own PR documented its live-verification section.
+- Open the PR from `feature/production-guardrails` into `main`, including the `make check`
+  summary and the three demo artifacts above, per the `pull-request` skill.
+- Sync the `llm-observability`, `llm-resilience`, `llm-cost-control`, and `llm-guardrails` deltas
+  into `openspec/specs/` and archive `openspec/changes/production-guardrails/` only after the
+  user confirms the PR has merged, per `AGENTS.md`'s "Planning before work" section.
