@@ -89,12 +89,34 @@
       consecutive failures opens it; a call while OPEN is routed away with no attempt recorded
       against the primary; a successful probe after cooldown closes it; a failed probe after
       cooldown reopens it.
-- [ ] 3.3 Implement `ResilientLLMAdapter`, composing the existing per-call timeout
-      (`Settings.llm_timeout_seconds`), the jittered retry (3.1), the circuit breaker (3.2), and a
-      configured fallback adapter of the same Port Protocol, and verify unit tests for: a 429 is
-      retried; a 400/401/403 is not retried; a breaker-open call goes straight to the fallback
-      with zero primary attempts; a successful fallback result is marked as a fallback in its
-      returned usage/metadata.
+- [ ] 3.3 Implement `ResilientLLMAdapter` -- actually a thin per-port wrapper function/class
+      (same "one generic implementation, adapted per port" shape as `instrumented.py`, task 2.2)
+      composing the circuit breaker (3.2) and a configured fallback adapter of the same Port
+      Protocol around a wrapped primary adapter.
+      **Note on scope (found while implementing, revising the task text below -- see
+      `ports.py`'s own `LLMTransportError` docstring):** timeout (`Settings.llm_timeout_seconds`)
+      and the jittered retry-on-transient-only logic (3.1) are already fully implemented *inside*
+      each provider adapter's own `call_with_transport_retry` call, and that is the ONLY place a
+      429 can be told apart from a 400/401/403 -- `LLMTransportError` deliberately collapses both
+      "non-retryable" and "retryable, retries exhausted" into one opaque type at the Port
+      boundary ("either a non-retryable error... or a retryable error... that exhausted its
+      retries"), so `ResilientLLMAdapter`, sitting outside that boundary, structurally cannot
+      distinguish them and must not try to re-implement status-code-aware retry logic itself.
+      "A 429 is retried; a 400/401/403 is not retried" is therefore already fully proven by task
+      3.1's own tests plus each provider adapter's existing retry tests -- not re-tested here.
+      What this task actually builds and must test: the breaker records exactly one
+      success/failure per *call* to the primary (not per internal HTTP attempt, which already
+      happened before `LLMTransportError`/`LLMContractError` ever reaches this layer); a
+      breaker-open call goes straight to the fallback with zero primary attempts; when the
+      primary raises, the fallback is tried and its result returned on success; a successful
+      fallback result sets `fallback_used=True` on the current span via
+      `opentelemetry.trace.get_current_span().set_attribute(...)` (the mechanism task 2.3 already
+      reserved this attribute for -- do NOT add a `fallback_used` field to any Port's return type,
+      that would make its capability a Modified Capability, which this change avoids throughout).
+      Verify unit tests for exactly: breaker opens after the primary's configured consecutive
+      failures and then skips it entirely (fallback answers, primary's fake records zero further
+      calls); a successful primary call never touches the fallback or records a breaker failure;
+      a failed primary call's fallback success sets `fallback_used=True` on the current span.
 - [ ] 3.4 Implement graceful degradation in the resilient `GroundedAnswererPort` wrapper: when
       both primary and fallback fail after retrieval already returned chunks, return the same
       shape `empty_evidence_answer()` already produces (honest "no answer could be generated"
