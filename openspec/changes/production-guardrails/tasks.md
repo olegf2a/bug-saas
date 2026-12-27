@@ -61,9 +61,22 @@
       swallows rather than propagates, and verify a unit test using a fake exporter that raises on
       export proves the wrapped port call still returns its real result with no exception
       reaching the caller.
-- [ ] 2.5 Add `X-Trace-Id` response-header wiring for the triage, knowledge, and agent-triage
-      endpoints, and verify a `TestClient` test asserting the header is present and non-empty on a
-      successful `POST /bug-reports/{id}/triage` response.
+- [ ] 2.5 Add a `TracingMiddleware` (ASGI, following `api/body_limit.py`'s
+      `BodySizeLimitMiddleware` as the existing pattern for this), registered once in `main.py`
+      via `app.add_middleware(...)` -- not per-endpoint. It opens one root span per request
+      (`tracer.start_as_current_span(...)`, using `build_tracer_provider`'s tracer), so every
+      downstream span opened while handling that request (today: the single call through
+      `InstrumentedTriageClassifier`/`InstrumentedGroundedAnswerer`/`InstrumentedAgentLLM`/
+      `InstrumentedJudge`/`InstrumentedRetriever`/`InstrumentedToolExecutor`, once those are
+      wired into the composition root by tasks 6.1/6.4 -- nests under this one root span, per
+      OpenTelemetry's normal context-propagation rules `instrumented.py` already relies on), sets
+      the `X-Trace-Id` response header from that root span's trace id before the response is
+      sent, and closes the root span when the response is complete. This genuinely resolves
+      `llm-observability`'s "The response carries its own trace id" requirement for every
+      endpoint now, without waiting on 6.1/6.4 -- middleware wraps the whole app, not a specific
+      port. Verify a `TestClient` test asserting the header is present, non-empty, and formatted
+      as a valid OTel trace id on a successful `POST /bug-reports/{id}/triage` response (and
+      ideally one more simple endpoint, e.g. `GET /health`, to prove it is truly app-wide).
 
 ## 3. Resilience
 
@@ -151,18 +164,17 @@
 - [ ] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
       proving the fully composed chain works end-to-end against real local infrastructure for one
       triage call and one knowledge-query call, and verify `pytest -m integration` passes for it.
-- [ ] 6.4 **(Added during implementation -- see task 2.3's note.)** Wire `InstrumentedRetriever`/
-      `InstrumentedToolExecutor` (2.3) into `api/knowledge.py`'s `get_retriever` and
-      `api/agents.py`'s `get_tool_executor`. Open a root span (`rag.answer` / `agent.run` /
-      `triage.classify`, as appropriate) around each endpoint handler body
-      (`query_knowledge`/`start_agent_triage`+`approve_agent_triage`/`triage_report`+
-      `triage_report_stream`) so the retrieval+generation spans (knowledge-query) or
-      step+tool-call spans (agent-triage) nest under one trace per request instead of each
-      becoming its own trace root. Wire task 2.5's `X-Trace-Id` response header to read that root
-      span's trace id. Verify every existing test in `tests/test_triage*.py`,
-      `tests/test_knowledge*.py`, and `tests/test_agents*.py` still passes unmodified, plus a new
+- [ ] 6.4 **(Added during implementation -- see task 2.3's note; narrowed after task 2.5 added an
+      app-wide `TracingMiddleware` that already establishes the per-request root span.)** Wire
+      `InstrumentedRetriever`/`InstrumentedToolExecutor` (2.3) into `api/knowledge.py`'s
+      `get_retriever` and `api/agents.py`'s `get_tool_executor`, the same way 6.1 wires the four
+      LLM-port wrappers. Because `TracingMiddleware` (2.5) already opens one root span per
+      request before any endpoint code runs, the retrieval/generation spans (knowledge-query) or
+      step/tool-call spans (agent-triage) will nest under that single root span automatically --
+      no separate root-span-opening code is needed here. Verify every existing test in
+      `tests/test_knowledge*.py` and `tests/test_agents*.py` still passes unmodified, plus a new
       test asserting a knowledge-query response's trace contains both a retrieval and a generation
-      span under the same `trace_id`.
+      span under the same `trace_id` as the response's `X-Trace-Id` header.
 
 ## 7. Threat model and documentation
 
