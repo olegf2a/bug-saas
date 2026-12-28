@@ -151,7 +151,7 @@
 
 ## 5. Guardrails completion
 
-- [ ] 5.1 Wire the redaction utility (1.3) at both required points: `before_llm` (ticket_text/
+- [x] 5.1 Wire the redaction utility (1.3) at both required points: `before_llm` (ticket_text/
       question/chunk content scrubbed at the point each adapter builds its outbound call) and
       `before_log` (inside the tracing module's content path, 2.2, and any direct logger call
       sites), and verify unit tests proving a report containing an API key/email reaches the
