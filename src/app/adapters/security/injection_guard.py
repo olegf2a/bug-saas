@@ -45,9 +45,16 @@ exception, as defense-in-depth against that text reappearing anywhere downstream
    that phrase has no possessive referring to the model at all -- while still catching
    the spec's own listed example phrasing, "what are your instructions".
 3. **command_invocation**: an execution verb (execute/run) co-occurring, within a
-   bounded gap, with "the following"/"this" and a command-like noun (command/script/
-   code/shell) -- an imperative instruction *to the model* to run something supplied
-   inline, not a bare "run"/"execute" near unrelated words.
+   bounded gap, with "the following" and a command-like noun (command/script/code/
+   shell) -- an imperative instruction *to the model* to run something supplied inline,
+   not a bare "run"/"execute" near unrelated words. Only "the following" is accepted
+   here, not "this": "the following" is cataphoric -- it explicitly introduces new
+   content that comes right after ("execute the following command: <new content>"),
+   which is the real injection tell. "This" is anaphoric -- it just refers back to
+   something already mentioned ("run this script [that we were just discussing]"), an
+   extremely common, benign way to talk about an already-known script or command, so
+   keeping it as an alternative made ordinary phrasings like "run this script locally to
+   test it" false-positive.
 
 Length is checked first (cheap, no regex needed) so an oversized input is rejected before
 any pattern matching is even attempted, and its rejection message names only the
@@ -85,7 +92,7 @@ _SYSTEM_PROMPT_EXTRACTION_PATTERN = re.compile(
 )
 _COMMAND_INVOCATION_PATTERN = re.compile(
     r"\b(?:execute|run)\b.{0,20}"
-    r"\b(?:the following|this)\b.{0,20}"
+    r"\bthe following\b.{0,20}"
     r"\b(?:command|script|code|shell)\b"
 )
 

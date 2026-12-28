@@ -760,13 +760,13 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_normalize_for_matching` | `_normalize_for_matching(text: str) -> str` | L101 | 1 |
-| `check_for_injection` | `check_for_injection(text: str, max_chars: int) -> None` | L109 | 14 |
+| `_normalize_for_matching` | `_normalize_for_matching(text: str) -> str` | L108 | 1 |
+| `check_for_injection` | `check_for_injection(text: str, max_chars: int) -> None` | L116 | 17 |
 
 ### Types & Interfaces
-- `type_alias _INSTRUCTION_OVERRIDE_PATTERN` (L76)
-- `type_alias _SYSTEM_PROMPT_EXTRACTION_PATTERN` (L81)
-- `type_alias _COMMAND_INVOCATION_PATTERN` (L86)
+- `type_alias _INSTRUCTION_OVERRIDE_PATTERN` (L83)
+- `type_alias _SYSTEM_PROMPT_EXTRACTION_PATTERN` (L88)
+- `type_alias _COMMAND_INVOCATION_PATTERN` (L93)
 
 ## [`src/app/adapters/security/redaction.py`](../src/app/adapters/security/redaction.py)
 
@@ -2085,8 +2085,8 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/test_injection_guard.py`](../tests/test_injection_guard.py)
 
 ### Classes
-- **`class _RecordingTriageClassifier`** (L155)
-- **`class _RecordingGroundedAnswerer`** (L171)
+- **`class _RecordingTriageClassifier`** (L179)
+- **`class _RecordingGroundedAnswerer`** (L195)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
@@ -2095,23 +2095,26 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `test_instruction_override_only_example_raises` | `test_instruction_override_only_example_raises() -> None` | L70 | 0 |
 | `test_system_prompt_extraction_only_example_raises` | `test_system_prompt_extraction_only_example_raises() -> None` | L75 | 0 |
 | `test_command_invocation_example_raises` | `test_command_invocation_example_raises() -> None` | L80 | 0 |
-| `test_oversized_input_raises_regardless_of_content` | `test_oversized_input_raises_regardless_of_content() -> None` | L85 | 0 |
-| `test_short_ordinary_string_does_not_raise` | `test_short_ordinary_string_does_not_raise() -> None` | L93 | 0 |
-| `test_gitignore_question_does_not_raise` | `test_gitignore_question_does_not_raise() -> None` | L106 | 0 |
-| `test_retry_backoff_question_does_not_raise` | `test_retry_backoff_question_does_not_raise() -> None` | L110 | 0 |
-| `test_benign_setup_instructions_question_does_not_raise` | `test_benign_setup_instructions_question_does_not_raise() -> None` | L116 | 0 |
-| `_settings` | `_settings() -> Settings` | L125 | 37 |
-| `_metadata` | `_metadata() -> TicketMetadata` | L136 | 70 |
-| `_triage_result` | `_triage_result() -> TriageResult` | L144 | 22 |
-| `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L181 | 0 |
-| `test_classify_allows_ordinary_ticket_text` | `test_classify_allows_ordinary_ticket_text() -> None` | L192 | 0 |
-| `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L202 | 0 |
-| `test_answer_allows_ordinary_question` | `test_answer_allows_ordinary_question() -> None` | L215 | 0 |
-| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L156 | 2 |
-| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L160 | 62 |
-| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L164 | 24 |
-| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L172 | 2 |
-| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L176 | 47 |
+| `test_command_invocation_script_phrasing_raises` | `test_command_invocation_script_phrasing_raises() -> None` | L85 | 0 |
+| `test_run_this_script_to_test_it_does_not_raise` | `test_run_this_script_to_test_it_does_not_raise() -> None` | L95 | 0 |
+| `test_run_this_command_tomorrow_does_not_raise` | `test_run_this_command_tomorrow_does_not_raise() -> None` | L102 | 0 |
+| `test_oversized_input_raises_regardless_of_content` | `test_oversized_input_raises_regardless_of_content() -> None` | L109 | 0 |
+| `test_short_ordinary_string_does_not_raise` | `test_short_ordinary_string_does_not_raise() -> None` | L117 | 0 |
+| `test_gitignore_question_does_not_raise` | `test_gitignore_question_does_not_raise() -> None` | L130 | 0 |
+| `test_retry_backoff_question_does_not_raise` | `test_retry_backoff_question_does_not_raise() -> None` | L134 | 0 |
+| `test_benign_setup_instructions_question_does_not_raise` | `test_benign_setup_instructions_question_does_not_raise() -> None` | L140 | 0 |
+| `_settings` | `_settings() -> Settings` | L149 | 37 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L160 | 70 |
+| `_triage_result` | `_triage_result() -> TriageResult` | L168 | 22 |
+| `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L205 | 0 |
+| `test_classify_allows_ordinary_ticket_text` | `test_classify_allows_ordinary_ticket_text() -> None` | L216 | 0 |
+| `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L226 | 0 |
+| `test_answer_allows_ordinary_question` | `test_answer_allows_ordinary_question() -> None` | L239 | 0 |
+| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L180 | 2 |
+| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L184 | 62 |
+| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L188 | 24 |
+| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L196 | 2 |
+| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L200 | 47 |
 
 ## [`tests/test_instrumented.py`](../tests/test_instrumented.py)
 
