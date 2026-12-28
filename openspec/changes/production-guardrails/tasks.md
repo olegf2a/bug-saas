@@ -180,7 +180,7 @@
       secondary when `llm_provider` is `anthropic`, and the inverse otherwise), and verify every
       existing test in `tests/test_triage*.py`, `tests/test_knowledge*.py`, and
       `tests/test_agents*.py` still passes unmodified.
-- [ ] 6.2 Verify `import-linter` (`make check-imports`) still passes with the new
+- [x] 6.2 Verify `import-linter` (`make check-imports`) still passes with the new
       `adapters/observability/`, `adapters/cache/`, and `adapters/security/` modules in place,
       confirming none of them is imported from `app.services`.
 - [ ] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
