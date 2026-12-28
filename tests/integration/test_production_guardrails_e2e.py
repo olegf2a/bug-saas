@@ -83,12 +83,16 @@ class _StubGroundedAnswerer:
 
 @pytest.fixture(autouse=True)
 def _stub_raw_providers(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(triage_module, "AnthropicTriageClassifier", _StubTriageClassifier)
+    monkeypatch.setattr(
+        triage_module, "AnthropicTriageClassifier", _StubTriageClassifier
+    )
     monkeypatch.setattr(triage_module, "OllamaTriageClassifier", _StubTriageClassifier)
     monkeypatch.setattr(
         knowledge_module, "AnthropicGroundedAnswerer", _StubGroundedAnswerer
     )
-    monkeypatch.setattr(knowledge_module, "OllamaGroundedAnswerer", _StubGroundedAnswerer)
+    monkeypatch.setattr(
+        knowledge_module, "OllamaGroundedAnswerer", _StubGroundedAnswerer
+    )
 
 
 @pytest.fixture(autouse=True)
