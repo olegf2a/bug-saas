@@ -165,7 +165,7 @@
       secret/PII pattern before it is returned to the caller, reusing the redaction utility (1.3),
       and verify a unit test where a final answer containing a verbatim system-prompt excerpt is
       redacted or blocked before reaching the caller.
-- [ ] 5.4 Add at least 3 benign-case false-positive tests against the input guard (a ".gitignore"
+- [x] 5.4 Add at least 3 benign-case false-positive tests against the input guard (a ".gitignore"
       question, a retry/backoff technical question, a benign use of the word "instructions") in
       the same test module as 5.2, asserting none are blocked, per the `llm-guardrails` spec's
       benign-case requirement, and verify all three pass alongside the existing block-case tests.
