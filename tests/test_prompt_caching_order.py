@@ -26,14 +26,18 @@ from app.models.triage import TicketMetadata
 
 def test_anthropic_classifier_static_prefix_is_byte_identical_across_calls() -> None:
     metadata_a = TicketMetadata(
-        source=Source.SENTRY, kind=Kind.ALERT, occurred_at=datetime(2024, 1, 1, tzinfo=UTC)
+        source=Source.SENTRY,
+        kind=Kind.ALERT,
+        occurred_at=datetime(2024, 1, 1, tzinfo=UTC),
     )
     metadata_b = TicketMetadata(
         source=Source.JIRA, kind=Kind.BUG, occurred_at=datetime(2025, 6, 15, tzinfo=UTC)
     )
 
     messages_a = anthropic_build_initial_messages("ticket text one", metadata_a)
-    messages_b = anthropic_build_initial_messages("a completely different ticket", metadata_b)
+    messages_b = anthropic_build_initial_messages(
+        "a completely different ticket", metadata_b
+    )
 
     content_a = messages_a[0]["content"]
     content_b = messages_b[0]["content"]
@@ -57,14 +61,18 @@ def test_anthropic_classifier_static_prefix_is_byte_identical_across_calls() -> 
 
 def test_ollama_classifier_static_prefix_is_byte_identical_across_calls() -> None:
     metadata_a = TicketMetadata(
-        source=Source.SENTRY, kind=Kind.ALERT, occurred_at=datetime(2024, 1, 1, tzinfo=UTC)
+        source=Source.SENTRY,
+        kind=Kind.ALERT,
+        occurred_at=datetime(2024, 1, 1, tzinfo=UTC),
     )
     metadata_b = TicketMetadata(
         source=Source.JIRA, kind=Kind.BUG, occurred_at=datetime(2025, 6, 15, tzinfo=UTC)
     )
 
     messages_a = ollama_build_initial_messages("ticket text one", metadata_a)
-    messages_b = ollama_build_initial_messages("a completely different ticket", metadata_b)
+    messages_b = ollama_build_initial_messages(
+        "a completely different ticket", metadata_b
+    )
 
     content_a = messages_a[0]["content"]
     content_b = messages_b[0]["content"]
