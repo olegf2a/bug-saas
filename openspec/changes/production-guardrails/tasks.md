@@ -131,7 +131,7 @@
       `max_output_tokens`) that estimate cost/tokens and raise before the wrapped port is called,
       and verify unit tests for each cap being exceeded (provider never called) and for a call
       within every cap proceeding normally.
-- [ ] 4.2 Implement the rolling per-tenant budget tracker (in-process, keyed by the opaque
+- [x] 4.2 Implement the rolling per-tenant budget tracker (in-process, keyed by the opaque
       `tenant_id` from `design.md` Decision 8), and verify a unit test where two calls each under
       the per-request cap together exceed the rolling limit, with the second raising
       `BudgetExceededError` before its own provider call.
