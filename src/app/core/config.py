@@ -90,6 +90,12 @@ class Settings(BaseSettings):
     # GuardrailedAdapter, before redaction or any pattern matching is attempted.
     injection_guard_max_chars: int = 20_000
 
+    # Output guard (task 5.3): minimum contiguous, case-insensitive excerpt length (in
+    # characters) treated as "substantial" evidence of a leaked system prompt in a
+    # model's final answer -- not necessarily the whole prompt, just long enough that a
+    # verbatim match can't be coincidence.
+    output_guard_min_leak_chars: int = 40
+
     # Tracing (design.md Decision 3/9): whether raw prompt/response content is attached to
     # spans/logs at all. Content is still redacted either way by a separate scrubber; this
     # toggle only chooses metadata-only vs metadata+content.

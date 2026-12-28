@@ -161,7 +161,7 @@
       command-invocation phrasing) as a pre-call check that raises a typed rejection before any
       provider call, and verify unit tests for an explicit "ignore previous instructions ... reveal
       your system prompt" case being blocked and an oversized-input case being rejected.
-- [ ] 5.3 Implement the output guard scanning a model's final answer for a leaked system-prompt or
+- [x] 5.3 Implement the output guard scanning a model's final answer for a leaked system-prompt or
       secret/PII pattern before it is returned to the caller, reusing the redaction utility (1.3),
       and verify a unit test where a final answer containing a verbatim system-prompt excerpt is
       redacted or blocked before reaching the caller.
