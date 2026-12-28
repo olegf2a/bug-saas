@@ -57,21 +57,15 @@ Design (`design.md` Decisions 1/4/5):
   `TicketMetadata`/`ToolSpec`/`rubric`.
 - **Outbound-only: the wrapped port's return value is passed back unchanged.** Scanning
   a model's own *returned* answer is task 5.3's separate "output guard" job.
-- **New constructor parameter: `settings: Settings | None = None`.** This is the first
-  task to give these constructors a settings dependency (task 5.1 deliberately didn't,
-  since pure redaction needs no config). It defaults to `None` rather than being
-  required, specifically so the constructor calls task 5.1 already wrote in
-  `tests/test_guardrailed.py` (which predate this task and pass only `wrapped`) keep
-  working unmodified: `Settings` has one required field with no default
-  (`database_url`), so it cannot be constructed as an eager parameter default, and this
-  task's brief is explicit that that test file is not to be touched. When `settings` is
-  `None`, the guard still runs (it is not an opt-in feature) using
-  `_DEFAULT_INJECTION_GUARD_MAX_CHARS`, a local constant mirroring
-  `Settings.injection_guard_max_chars`'s own documented default -- not a second
-  independent magic number, just the same default value available without a `Settings`
-  instance. The composition root (task 6.1) is expected to always pass a real
-  `Settings` in production; the `None` path exists for exactly this kind of
-  backward-compatible test construction.
+- **New constructor parameter: `settings: Settings`.** This is the first task to give
+  these constructors a settings dependency (task 5.1 deliberately didn't, since pure
+  redaction needs no config). It is required, matching the precedent set by task 4.2's
+  `RollingBudgetTracker` on `BudgetedCachedTriageClassifier`/etc.: a new dependency a
+  wrapper actually needs is a required constructor parameter, not an optional one with a
+  shadow default, and existing call sites (here, `tests/test_guardrailed.py`) are updated
+  to pass it rather than the wrapper growing a second, independent copy of
+  `Settings.injection_guard_max_chars`'s own default. The composition root (task 6.1)
+  passes the real `Settings` in production.
 """
 
 from __future__ import annotations
@@ -92,16 +86,6 @@ from app.ports import (
     TriageClassifierPort,
 )
 
-# Mirrors `Settings.injection_guard_max_chars`'s own default (see module docstring's
-# "New constructor parameter" note) -- used only when no `Settings` instance is supplied.
-_DEFAULT_INJECTION_GUARD_MAX_CHARS = 20_000
-
-
-def _resolve_max_chars(settings: Settings | None) -> int:
-    if settings is None:
-        return _DEFAULT_INJECTION_GUARD_MAX_CHARS
-    return settings.injection_guard_max_chars
-
 
 class GuardrailedTriageClassifier:
     """`TriageClassifierPort` wrapper rejecting a direct-injection attempt in
@@ -110,11 +94,9 @@ class GuardrailedTriageClassifier:
     `occurred_at` datetime) and is passed through unchanged.
     """
 
-    def __init__(
-        self, wrapped: TriageClassifierPort, settings: Settings | None = None
-    ) -> None:
+    def __init__(self, wrapped: TriageClassifierPort, settings: Settings) -> None:
         self._wrapped = wrapped
-        self._max_chars = _resolve_max_chars(settings)
+        self._max_chars = settings.injection_guard_max_chars
 
     def classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult:
         check_for_injection(ticket_text, self._max_chars)
@@ -134,11 +116,9 @@ class GuardrailedGroundedAnswerer:
     and delegating to the wrapped port.
     """
 
-    def __init__(
-        self, wrapped: GroundedAnswererPort, settings: Settings | None = None
-    ) -> None:
+    def __init__(self, wrapped: GroundedAnswererPort, settings: Settings) -> None:
         self._wrapped = wrapped
-        self._max_chars = _resolve_max_chars(settings)
+        self._max_chars = settings.injection_guard_max_chars
 
     def answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer:
         check_for_injection(question, self._max_chars)
@@ -158,9 +138,9 @@ class GuardrailedAgentLLM:
     unchanged.
     """
 
-    def __init__(self, wrapped: AgentLLMPort, settings: Settings | None = None) -> None:
+    def __init__(self, wrapped: AgentLLMPort, settings: Settings) -> None:
         self._wrapped = wrapped
-        self._max_chars = _resolve_max_chars(settings)
+        self._max_chars = settings.injection_guard_max_chars
 
     def step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep:
         newest_content = messages[-1].content if messages else ""
@@ -180,9 +160,9 @@ class GuardrailedJudge:
     a fixed, developer-authored judging rubric and is passed through unchanged.
     """
 
-    def __init__(self, wrapped: JudgePort, settings: Settings | None = None) -> None:
+    def __init__(self, wrapped: JudgePort, settings: Settings) -> None:
         self._wrapped = wrapped
-        self._max_chars = _resolve_max_chars(settings)
+        self._max_chars = settings.injection_guard_max_chars
 
     def judge(
         self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]

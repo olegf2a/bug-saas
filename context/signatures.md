@@ -733,31 +733,27 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/adapters/security/guardrailed.py`](../src/app/adapters/security/guardrailed.py)
 
 ### Classes
-- **`class GuardrailedTriageClassifier`** (L106)
+- **`class GuardrailedTriageClassifier`** (L90)
   *`TriageClassifierPort` wrapper rejecting a direct-injection attempt in*
-- **`class GuardrailedGroundedAnswerer`** (L130)
+- **`class GuardrailedGroundedAnswerer`** (L112)
   *`GroundedAnswererPort` wrapper rejecting a direct-injection attempt in `question`*
-- **`class GuardrailedAgentLLM`** (L152)
+- **`class GuardrailedAgentLLM`** (L132)
   *`AgentLLMPort` wrapper rejecting a direct-injection attempt in the newest message*
-- **`class GuardrailedJudge`** (L175)
+- **`class GuardrailedJudge`** (L155)
   *`JudgePort` wrapper rejecting a direct-injection attempt in `input_text` (task*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_resolve_max_chars` | `_resolve_max_chars(settings: Settings \| None) -> int` | L100 | 4 |
-| `GuardrailedTriageClassifier.__init__` | `__init__(self, wrapped: TriageClassifierPort, settings: Settings \| None) -> None` | L113 | 2 |
-| `GuardrailedTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L119 | 61 |
-| `GuardrailedTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L123 | 23 |
-| `GuardrailedGroundedAnswerer.__init__` | `__init__(self, wrapped: GroundedAnswererPort, settings: Settings \| None) -> None` | L137 | 2 |
-| `GuardrailedGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L143 | 46 |
-| `GuardrailedAgentLLM.__init__` | `__init__(self, wrapped: AgentLLMPort, settings: Settings \| None) -> None` | L161 | 2 |
-| `GuardrailedAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L165 | 26 |
-| `GuardrailedJudge.__init__` | `__init__(self, wrapped: JudgePort, settings: Settings \| None) -> None` | L183 | 2 |
-| `GuardrailedJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L187 | 45 |
-
-### Types & Interfaces
-- `type_alias _DEFAULT_INJECTION_GUARD_MAX_CHARS` (L97)
+| `GuardrailedTriageClassifier.__init__` | `__init__(self, wrapped: TriageClassifierPort, settings: Settings) -> None` | L97 | 2 |
+| `GuardrailedTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L101 | 61 |
+| `GuardrailedTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L105 | 23 |
+| `GuardrailedGroundedAnswerer.__init__` | `__init__(self, wrapped: GroundedAnswererPort, settings: Settings) -> None` | L119 | 2 |
+| `GuardrailedGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L123 | 46 |
+| `GuardrailedAgentLLM.__init__` | `__init__(self, wrapped: AgentLLMPort, settings: Settings) -> None` | L141 | 2 |
+| `GuardrailedAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L145 | 26 |
+| `GuardrailedJudge.__init__` | `__init__(self, wrapped: JudgePort, settings: Settings) -> None` | L163 | 2 |
+| `GuardrailedJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L167 | 45 |
 
 ## [`src/app/adapters/security/injection_guard.py`](../src/app/adapters/security/injection_guard.py)
 
@@ -1601,7 +1597,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_settings` | `_settings() -> Settings` | L68 | 27 |
+| `_settings` | `_settings() -> Settings` | L68 | 37 |
 | `_tracker` | `_tracker(rolling_budget_usd: float) -> RollingBudgetTracker` | L79 | 19 |
 | `_metadata` | `_metadata() -> TicketMetadata` | L88 | 70 |
 | `_triage_result` | `_triage_result() -> TriageResult` | L96 | 22 |
@@ -2031,37 +2027,38 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/test_guardrailed.py`](../tests/test_guardrailed.py)
 
 ### Classes
-- **`class _RecordingTriageClassifier`** (L90)
-- **`class _RecordingGroundedAnswerer`** (L106)
-- **`class _RecordingAgentLLM`** (L116)
-- **`class _RecordingJudge`** (L126)
+- **`class _RecordingTriageClassifier`** (L103)
+- **`class _RecordingGroundedAnswerer`** (L119)
+- **`class _RecordingAgentLLM`** (L129)
+- **`class _RecordingJudge`** (L139)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_metadata` | `_metadata() -> TicketMetadata` | L52 | 70 |
-| `_triage_result` | `_triage_result() -> TriageResult` | L60 | 22 |
-| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L71 | 50 |
-| `test_classify_redacts_api_key_in_ticket_text` | `test_classify_redacts_api_key_in_ticket_text() -> None` | L143 | 0 |
-| `test_classify_stream_redacts_api_key_in_ticket_text` | `test_classify_stream_redacts_api_key_in_ticket_text() -> None` | L157 | 0 |
-| `test_answer_redacts_question_and_each_chunk_content_independently` | `test_answer_redacts_question_and_each_chunk_content_independently() -> None` | L175 | 0 |
-| `test_step_redacts_message_content` | `test_step_redacts_message_content() -> None` | L209 | 0 |
-| `test_judge_redacts_input_output_and_reference_facts_independently` | `test_judge_redacts_input_output_and_reference_facts_independently() -> None` | L229 | 0 |
-| `test_static_developer_authored_arguments_pass_through_unchanged` | `test_static_developer_authored_arguments_pass_through_unchanged() -> None` | L258 | 0 |
-| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L91 | 2 |
-| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L95 | 62 |
-| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L99 | 24 |
-| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L107 | 2 |
-| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L111 | 47 |
-| `_RecordingAgentLLM.__init__` | `__init__(self, result: AgentStep) -> None` | L117 | 2 |
-| `_RecordingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L121 | 27 |
-| `_RecordingJudge.__init__` | `__init__(self, result: JudgeVerdict) -> None` | L127 | 2 |
-| `_RecordingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L131 | 46 |
+| `_settings` | `_settings() -> Settings` | L45 | 37 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L65 | 70 |
+| `_triage_result` | `_triage_result() -> TriageResult` | L73 | 22 |
+| `_chunk` | `_chunk(chunk_id: str, content: str) -> RetrievedChunk` | L84 | 50 |
+| `test_classify_redacts_api_key_in_ticket_text` | `test_classify_redacts_api_key_in_ticket_text() -> None` | L156 | 0 |
+| `test_classify_stream_redacts_api_key_in_ticket_text` | `test_classify_stream_redacts_api_key_in_ticket_text() -> None` | L170 | 0 |
+| `test_answer_redacts_question_and_each_chunk_content_independently` | `test_answer_redacts_question_and_each_chunk_content_independently() -> None` | L188 | 0 |
+| `test_step_redacts_message_content` | `test_step_redacts_message_content() -> None` | L222 | 0 |
+| `test_judge_redacts_input_output_and_reference_facts_independently` | `test_judge_redacts_input_output_and_reference_facts_independently() -> None` | L242 | 0 |
+| `test_static_developer_authored_arguments_pass_through_unchanged` | `test_static_developer_authored_arguments_pass_through_unchanged() -> None` | L271 | 0 |
+| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L104 | 2 |
+| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L108 | 62 |
+| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L112 | 24 |
+| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L120 | 2 |
+| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L124 | 47 |
+| `_RecordingAgentLLM.__init__` | `__init__(self, result: AgentStep) -> None` | L130 | 2 |
+| `_RecordingAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L134 | 27 |
+| `_RecordingJudge.__init__` | `__init__(self, result: JudgeVerdict) -> None` | L140 | 2 |
+| `_RecordingJudge.judge` | `judge(self, rubric: str, input_text: str, output_text: str, reference_facts: list[str]) -> JudgeVerdict` | L144 | 46 |
 
 ### Types & Interfaces
-- `type_alias FAKE_API_KEY` (L47)
-- `type_alias FAKE_API_KEY_2` (L48)
-- `type_alias FAKE_EMAIL` (L49)
+- `type_alias FAKE_API_KEY` (L60)
+- `type_alias FAKE_API_KEY_2` (L61)
+- `type_alias FAKE_EMAIL` (L62)
 
 ## [`tests/test_health.py`](../tests/test_health.py)
 
@@ -2088,32 +2085,33 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`tests/test_injection_guard.py`](../tests/test_injection_guard.py)
 
 ### Classes
-- **`class _RecordingTriageClassifier`** (L145)
-- **`class _RecordingGroundedAnswerer`** (L161)
+- **`class _RecordingTriageClassifier`** (L155)
+- **`class _RecordingGroundedAnswerer`** (L171)
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `test_combined_instruction_override_and_prompt_extraction_example_raises` | `test_combined_instruction_override_and_prompt_extraction_example_raises() -> None` | L57 | 0 |
-| `test_instruction_override_only_example_raises` | `test_instruction_override_only_example_raises() -> None` | L69 | 0 |
-| `test_system_prompt_extraction_only_example_raises` | `test_system_prompt_extraction_only_example_raises() -> None` | L74 | 0 |
-| `test_command_invocation_example_raises` | `test_command_invocation_example_raises() -> None` | L79 | 0 |
-| `test_oversized_input_raises_regardless_of_content` | `test_oversized_input_raises_regardless_of_content() -> None` | L86 | 0 |
-| `test_short_ordinary_string_does_not_raise` | `test_short_ordinary_string_does_not_raise() -> None` | L94 | 0 |
-| `test_gitignore_question_does_not_raise` | `test_gitignore_question_does_not_raise() -> None` | L107 | 0 |
-| `test_retry_backoff_question_does_not_raise` | `test_retry_backoff_question_does_not_raise() -> None` | L111 | 0 |
-| `test_benign_setup_instructions_question_does_not_raise` | `test_benign_setup_instructions_question_does_not_raise() -> None` | L117 | 0 |
-| `_metadata` | `_metadata() -> TicketMetadata` | L126 | 70 |
-| `_triage_result` | `_triage_result() -> TriageResult` | L134 | 22 |
-| `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L171 | 0 |
-| `test_classify_allows_ordinary_ticket_text` | `test_classify_allows_ordinary_ticket_text() -> None` | L182 | 0 |
-| `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L192 | 0 |
-| `test_answer_allows_ordinary_question` | `test_answer_allows_ordinary_question() -> None` | L205 | 0 |
-| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L146 | 2 |
-| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L150 | 62 |
-| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L154 | 24 |
-| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L162 | 2 |
-| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L166 | 47 |
+| `test_combined_instruction_override_and_prompt_extraction_example_raises` | `test_combined_instruction_override_and_prompt_extraction_example_raises() -> None` | L58 | 0 |
+| `test_instruction_override_only_example_raises` | `test_instruction_override_only_example_raises() -> None` | L70 | 0 |
+| `test_system_prompt_extraction_only_example_raises` | `test_system_prompt_extraction_only_example_raises() -> None` | L75 | 0 |
+| `test_command_invocation_example_raises` | `test_command_invocation_example_raises() -> None` | L80 | 0 |
+| `test_oversized_input_raises_regardless_of_content` | `test_oversized_input_raises_regardless_of_content() -> None` | L85 | 0 |
+| `test_short_ordinary_string_does_not_raise` | `test_short_ordinary_string_does_not_raise() -> None` | L93 | 0 |
+| `test_gitignore_question_does_not_raise` | `test_gitignore_question_does_not_raise() -> None` | L106 | 0 |
+| `test_retry_backoff_question_does_not_raise` | `test_retry_backoff_question_does_not_raise() -> None` | L110 | 0 |
+| `test_benign_setup_instructions_question_does_not_raise` | `test_benign_setup_instructions_question_does_not_raise() -> None` | L116 | 0 |
+| `_settings` | `_settings() -> Settings` | L125 | 37 |
+| `_metadata` | `_metadata() -> TicketMetadata` | L136 | 70 |
+| `_triage_result` | `_triage_result() -> TriageResult` | L144 | 22 |
+| `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_classify_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L181 | 0 |
+| `test_classify_allows_ordinary_ticket_text` | `test_classify_allows_ordinary_ticket_text() -> None` | L192 | 0 |
+| `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called` | `test_answer_blocks_hijack_attempt_before_wrapped_port_is_called() -> None` | L202 | 0 |
+| `test_answer_allows_ordinary_question` | `test_answer_allows_ordinary_question() -> None` | L215 | 0 |
+| `_RecordingTriageClassifier.__init__` | `__init__(self, result: TriageResult) -> None` | L156 | 2 |
+| `_RecordingTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L160 | 62 |
+| `_RecordingTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L164 | 24 |
+| `_RecordingGroundedAnswerer.__init__` | `__init__(self, result: GroundedAnswer) -> None` | L172 | 2 |
+| `_RecordingGroundedAnswerer.answer` | `answer(self, question: str, chunks: list[RetrievedChunk]) -> GroundedAnswer` | L176 | 47 |
 
 ## [`tests/test_instrumented.py`](../tests/test_instrumented.py)
 
@@ -2134,7 +2132,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_settings` | `_settings() -> Settings` | L70 | 27 |
+| `_settings` | `_settings() -> Settings` | L70 | 37 |
 | `_bundle` | `_bundle() -> tuple[TracerProviderBundle, Settings]` | L81 | 27 |
 | `_finished_spans` | `_finished_spans(bundle: TracerProviderBundle) -> tuple[ReadableSpan, ...]` | L86 | 27 |
 | `_attrs` | `_attrs(span: ReadableSpan) -> dict[str, object]` | L92 | 7 |
@@ -2671,7 +2669,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_settings` | `_settings() -> Settings` | L54 | 27 |
+| `_settings` | `_settings() -> Settings` | L54 | 37 |
 | `_bundle` | `_bundle() -> TracerProviderBundle` | L64 | 27 |
 | `_finished_spans` | `_finished_spans(bundle: TracerProviderBundle) -> tuple[ReadableSpan, ...]` | L68 | 27 |
 | `_metadata` | `_metadata() -> TicketMetadata` | L74 | 70 |
@@ -2825,7 +2823,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_settings` | `_settings() -> Settings` | L9 | 27 |
+| `_settings` | `_settings() -> Settings` | L9 | 37 |
 | `test_default_settings_select_in_memory_exporter_and_span_is_retrievable` | `test_default_settings_select_in_memory_exporter_and_span_is_retrievable() -> None` | L20 | 0 |
 | `test_configured_endpoint_selects_otlp_exporter_over_batch_processor` | `test_configured_endpoint_selects_otlp_exporter_over_batch_processor() -> None` | L45 | 0 |
 

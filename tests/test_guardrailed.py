@@ -27,6 +27,7 @@ from app.adapters.security.guardrailed import (
     GuardrailedJudge,
     GuardrailedTriageClassifier,
 )
+from app.core.config import Settings
 from app.models.agent import AgentMessage, AgentStep, TokenUsage, ToolSpec
 from app.models.bug_report import Kind, Source
 from app.models.judge import JudgeVerdict
@@ -39,6 +40,18 @@ from app.models.triage import (
     TriageEventKind,
     TriageResult,
 )
+
+
+def _settings(**overrides: object) -> Settings:
+    defaults: dict[str, object] = {
+        "database_url": "postgresql://user:pass@host/db",  # pragma: allowlist secret
+        "llm_api_key": "sk-ant-test-key",  # pragma: allowlist secret
+        "llm_model": "claude-haiku-4-5",
+        "llm_timeout_seconds": 30,
+    }
+    defaults.update(overrides)
+    return Settings(**defaults)  # type: ignore[arg-type]
+
 
 # Fake secrets/PII, deliberately shaped so each is matched by exactly one of
 # `redact()`'s patterns -- see `tests/test_redaction.py`'s own precedent on fixture
@@ -142,7 +155,7 @@ class _RecordingJudge:
 
 def test_classify_redacts_api_key_in_ticket_text() -> None:
     fake = _RecordingTriageClassifier(_triage_result())
-    wrapper = GuardrailedTriageClassifier(fake)
+    wrapper = GuardrailedTriageClassifier(fake, settings=_settings())
     ticket_text = f"login fails with key {FAKE_API_KEY} in the header"
 
     result = wrapper.classify(ticket_text, _metadata())
@@ -156,7 +169,7 @@ def test_classify_redacts_api_key_in_ticket_text() -> None:
 
 def test_classify_stream_redacts_api_key_in_ticket_text() -> None:
     fake = _RecordingTriageClassifier(_triage_result())
-    wrapper = GuardrailedTriageClassifier(fake)
+    wrapper = GuardrailedTriageClassifier(fake, settings=_settings())
     ticket_text = f"login fails with key {FAKE_API_KEY} in the header"
 
     events = list(wrapper.classify_stream(ticket_text, _metadata()))
@@ -176,7 +189,7 @@ def test_answer_redacts_question_and_each_chunk_content_independently() -> None:
     fake = _RecordingGroundedAnswerer(
         GroundedAnswer(answer="ok", citations=[], insufficient_evidence=False)
     )
-    wrapper = GuardrailedGroundedAnswerer(fake)
+    wrapper = GuardrailedGroundedAnswerer(fake, settings=_settings())
     question = f"can you help {FAKE_EMAIL}?"
     chunk_a = _chunk("chunk-a", f"contact key: {FAKE_API_KEY}")
     chunk_b = _chunk("chunk-b", f"contact token: {FAKE_API_KEY_2}")
@@ -213,7 +226,7 @@ def test_step_redacts_message_content() -> None:
             usage=TokenUsage(prompt_tokens=1, completion_tokens=1),
         )
     )
-    wrapper = GuardrailedAgentLLM(fake)
+    wrapper = GuardrailedAgentLLM(fake, settings=_settings())
     messages = [
         AgentMessage(role="user", content=f"my key is {FAKE_API_KEY}, please help")
     ]
@@ -228,7 +241,7 @@ def test_step_redacts_message_content() -> None:
 
 def test_judge_redacts_input_output_and_reference_facts_independently() -> None:
     fake = _RecordingJudge(JudgeVerdict(reasoning="ok", verdict="PASS"))
-    wrapper = GuardrailedJudge(fake)
+    wrapper = GuardrailedJudge(fake, settings=_settings())
 
     wrapper.judge(
         rubric="judge for correctness",
@@ -258,7 +271,9 @@ def test_judge_redacts_input_output_and_reference_facts_independently() -> None:
 def test_static_developer_authored_arguments_pass_through_unchanged() -> None:
     metadata = _metadata()
     triage_fake = _RecordingTriageClassifier(_triage_result())
-    GuardrailedTriageClassifier(triage_fake).classify("hello", metadata)
+    GuardrailedTriageClassifier(triage_fake, settings=_settings()).classify(
+        "hello", metadata
+    )
     _, received_metadata = triage_fake.calls[0]
     assert received_metadata is metadata
 
@@ -276,13 +291,15 @@ def test_static_developer_authored_arguments_pass_through_unchanged() -> None:
             usage=TokenUsage(prompt_tokens=1, completion_tokens=1),
         )
     )
-    GuardrailedAgentLLM(agent_fake).step(
+    GuardrailedAgentLLM(agent_fake, settings=_settings()).step(
         [AgentMessage(role="user", content="hi")], tools
     )
     _, received_tools = agent_fake.calls[0]
     assert received_tools is tools
 
     judge_fake = _RecordingJudge(JudgeVerdict(reasoning="ok", verdict="PASS"))
-    GuardrailedJudge(judge_fake).judge("fixed rubric text", "in", "out", [])
+    GuardrailedJudge(judge_fake, settings=_settings()).judge(
+        "fixed rubric text", "in", "out", []
+    )
     received_rubric, _, _, _ = judge_fake.calls[0]
     assert received_rubric == "fixed rubric text"
