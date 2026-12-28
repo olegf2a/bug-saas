@@ -86,6 +86,7 @@
 - `tests/test_mcp_client_adapter.py` -> `app.adapters.mcp.client_adapter`, `app.ports`
 - `tests/integration/test_mcp_client_adapter.py` -> `app.adapters.mcp.client_adapter`, `app.adapters.pg_repository`, `app.models.bug_report`
 - `tests/integration/test_agent_runner_mcp_integration.py` -> `app.adapters.mcp.client_adapter`, `app.adapters.pg_repository`, `app.models.agent`, `app.models.bug_report`, `app.services.agent_runner`, `tests.fakes`
+- `tests/integration/test_production_guardrails_e2e.py` -> `app.api.knowledge`, `app.api.triage`, `app.main`, `app.models.knowledge`, `app.models.triage`, `tests.fakes`
 
 ## Third-party
 

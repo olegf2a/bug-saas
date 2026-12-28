@@ -183,7 +183,7 @@
 - [x] 6.2 Verify `import-linter` (`make check-imports`) still passes with the new
       `adapters/observability/`, `adapters/cache/`, and `adapters/security/` modules in place,
       confirming none of them is imported from `app.services`.
-- [ ] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
+- [x] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
       proving the fully composed chain works end-to-end against real local infrastructure for one
       triage call and one knowledge-query call, and verify `pytest -m integration` passes for it.
 - [ ] 6.4 **(Added during implementation -- see task 2.3's note; narrowed after task 2.5 added an
