@@ -159,46 +159,47 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/adapters/llm/anthropic_agent.py`](../src/app/adapters/llm/anthropic_agent.py)
 
 ### Classes
-- **`class AnthropicAgentLLM`** (L73)
+- **`class AnthropicAgentLLM`** (L79)
   *`AgentLLMPort` backed by the Anthropic Messages API.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L37 | 2 |
-| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L65 | 2 |
-| `AnthropicAgentLLM.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L76 | 2 |
-| `AnthropicAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L89 | 24 |
-| `AnthropicAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L121 | 14 |
-| `AnthropicAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L124 | 8 |
-| `AnthropicAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L143 | 0 |
-| `AnthropicAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L150 | 0 |
+| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L43 | 2 |
+| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L71 | 2 |
+| `AnthropicAgentLLM.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L82 | 2 |
+| `AnthropicAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L95 | 24 |
+| `AnthropicAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L127 | 14 |
+| `AnthropicAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L130 | 8 |
+| `AnthropicAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L149 | 0 |
+| `AnthropicAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L156 | 0 |
 
 ### Types & Interfaces
-- `type_alias _T` (L34)
+- `type_alias _T` (L40)
 
 ## [`src/app/adapters/llm/anthropic_classifier.py`](../src/app/adapters/llm/anthropic_classifier.py)
 
 ### Classes
-- **`class AnthropicTriageClassifier`** (L128)
+- **`class AnthropicTriageClassifier`** (L137)
   *`TriageClassifierPort` backed by the Anthropic Messages API.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L109 | 2 |
-| `AnthropicTriageClassifier.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L131 | 2 |
-| `AnthropicTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L147 | 57 |
-| `AnthropicTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L159 | 22 |
-| `AnthropicTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L207 | 14 |
-| `AnthropicTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], response: Any) -> Iterator[TriageEvent]` | L210 | 2 |
-| `AnthropicTriageClassifier._normalize_response` | `_normalize_response(self, response: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L235 | 6 |
-| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L248 | 8 |
-| `AnthropicTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L267 | 0 |
-| `AnthropicTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L274 | 0 |
+| `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L120 | 2 |
+| `AnthropicTriageClassifier.__init__` | `__init__(self, api_key: SecretStr, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L140 | 2 |
+| `AnthropicTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L156 | 57 |
+| `AnthropicTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L168 | 22 |
+| `AnthropicTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> anthropic.types.Message` | L216 | 14 |
+| `AnthropicTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], response: Any) -> Iterator[TriageEvent]` | L219 | 2 |
+| `AnthropicTriageClassifier._normalize_response` | `_normalize_response(self, response: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L244 | 6 |
+| `AnthropicTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L257 | 8 |
+| `AnthropicTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L276 | 0 |
+| `AnthropicTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L283 | 0 |
 
 ### Types & Interfaces
 - `type_alias _T` (L106)
+- `type_alias STATIC_INSTRUCTION` (L113)
 
 ## [`src/app/adapters/llm/anthropic_grounded_answerer.py`](../src/app/adapters/llm/anthropic_grounded_answerer.py)
 
@@ -311,7 +312,7 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | :--- | :--- | :--- | :--- |
 | `_escape_chunk_boundary_tags` | `_escape_chunk_boundary_tags(content: str) -> str` | L46 | 1 |
 | `_render_chunk` | `_render_chunk(chunk: RetrievedChunk) -> str` | L66 | 1 |
-| `build_messages` | `build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, Any]]` | L74 | 4 |
+| `build_messages` | `build_messages(question: str, chunks: list[RetrievedChunk]) -> list[dict[str, Any]]` | L74 | 5 |
 | `empty_evidence_answer` | `empty_evidence_answer() -> GroundedAnswer` | L91 | 6 |
 | `validate_grounded_answer` | `validate_grounded_answer(text: str, allowed_chunk_ids: set[str]) -> tuple[StopSignal, GroundedAnswer \| None, str]` | L100 | 6 |
 
@@ -321,48 +322,49 @@ Quick-reference catalog of function and method signatures, arguments, and return
 ## [`src/app/adapters/llm/ollama_agent.py`](../src/app/adapters/llm/ollama_agent.py)
 
 ### Classes
-- **`class OllamaAgentLLM`** (L78)
+- **`class OllamaAgentLLM`** (L84)
   *`AgentLLMPort` backed by Ollama's OpenAI-compatible chat-completions API.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L42 | 2 |
-| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L67 | 2 |
-| `OllamaAgentLLM.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L81 | 2 |
-| `OllamaAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L94 | 24 |
-| `OllamaAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L128 | 14 |
-| `OllamaAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L134 | 8 |
-| `OllamaAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L150 | 0 |
-| `OllamaAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L157 | 0 |
+| `_message_to_native` | `_message_to_native(message: AgentMessage) -> dict[str, Any]` | L48 | 2 |
+| `_tool_to_native` | `_tool_to_native(tool: ToolSpec) -> dict[str, Any]` | L73 | 2 |
+| `OllamaAgentLLM.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int) -> None` | L87 | 2 |
+| `OllamaAgentLLM.step` | `step(self, messages: list[AgentMessage], tools: list[ToolSpec]) -> AgentStep` | L100 | 24 |
+| `OllamaAgentLLM._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L134 | 14 |
+| `OllamaAgentLLM._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L140 | 8 |
+| `OllamaAgentLLM._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L156 | 0 |
+| `OllamaAgentLLM._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L163 | 0 |
 
 ### Types & Interfaces
-- `type_alias _DUMMY_API_KEY` (L37)
-- `type_alias _T` (L39)
+- `type_alias _DUMMY_API_KEY` (L43)
+- `type_alias _T` (L45)
 
 ## [`src/app/adapters/llm/ollama_classifier.py`](../src/app/adapters/llm/ollama_classifier.py)
 
 ### Classes
-- **`class OllamaTriageClassifier`** (L118)
+- **`class OllamaTriageClassifier`** (L127)
   *`TriageClassifierPort` backed by Ollama's OpenAI-compatible chat-completions API.*
 
 ### Functions & Methods
 | Symbol | Signature | Line | Callers |
 | :--- | :--- | :--- | :--- |
-| `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L99 | 2 |
-| `OllamaTriageClassifier.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L121 | 2 |
-| `OllamaTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L137 | 57 |
-| `OllamaTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L149 | 22 |
-| `OllamaTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L198 | 14 |
-| `OllamaTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], message: Any) -> Iterator[TriageEvent]` | L204 | 2 |
-| `OllamaTriageClassifier._normalize_response` | `_normalize_response(self, choice: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L241 | 6 |
-| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L252 | 8 |
-| `OllamaTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L268 | 0 |
-| `OllamaTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L275 | 0 |
+| `_build_initial_messages` | `_build_initial_messages(ticket_text: str, metadata: TicketMetadata) -> list[dict[str, Any]]` | L110 | 2 |
+| `OllamaTriageClassifier.__init__` | `__init__(self, base_url: str, model: str, timeout_seconds: float, max_output_tokens: int, recent_reports: RecentReportsPort, owners: dict[Source, str]) -> None` | L130 | 2 |
+| `OllamaTriageClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L146 | 57 |
+| `OllamaTriageClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L158 | 22 |
+| `OllamaTriageClassifier._create` | `_create(self, kwargs: dict[str, Any]) -> openai.types.chat.ChatCompletion` | L207 | 14 |
+| `OllamaTriageClassifier._dispatch_tool_round` | `_dispatch_tool_round(self, messages: list[dict[str, Any]], message: Any) -> Iterator[TriageEvent]` | L213 | 2 |
+| `OllamaTriageClassifier._normalize_response` | `_normalize_response(self, choice: Any) -> tuple[StopSignal, TriageResult \| None, str]` | L250 | 6 |
+| `OllamaTriageClassifier._call_with_transport_retry` | `_call_with_transport_retry(self, make_call: Callable[[], _T]) -> _T` | L261 | 8 |
+| `OllamaTriageClassifier._is_retryable_status_error` | `_is_retryable_status_error(exc: Exception) -> bool` | L277 | 0 |
+| `OllamaTriageClassifier._log_call` | `_log_call(self, response: Any, latency_ms: float) -> None` | L284 | 0 |
 
 ### Types & Interfaces
 - `type_alias _DUMMY_API_KEY` (L66)
 - `type_alias _T` (L96)
+- `type_alias STATIC_INSTRUCTION` (L103)
 
 ## [`src/app/adapters/llm/ollama_grounded_answerer.py`](../src/app/adapters/llm/ollama_grounded_answerer.py)
 
@@ -2469,6 +2471,15 @@ Quick-reference catalog of function and method signatures, arguments, and return
 | `_StubRecentReports.list_recent` | `list_recent(self, source: Source, limit: int) -> list[BugReportRead]` | L39 | 8 |
 | `_StubClassifier.classify` | `classify(self, ticket_text: str, metadata: TicketMetadata) -> TriageResult` | L53 | 57 |
 | `_StubClassifier.classify_stream` | `classify_stream(self, ticket_text: str, metadata: TicketMetadata) -> Iterator[TriageEvent]` | L63 | 22 |
+
+## [`tests/test_prompt_caching_order.py`](../tests/test_prompt_caching_order.py)
+
+### Functions & Methods
+| Symbol | Signature | Line | Callers |
+| :--- | :--- | :--- | :--- |
+| `test_anthropic_classifier_static_prefix_is_byte_identical_across_calls` | `test_anthropic_classifier_static_prefix_is_byte_identical_across_calls() -> None` | L27 | 0 |
+| `test_ollama_classifier_static_prefix_is_byte_identical_across_calls` | `test_ollama_classifier_static_prefix_is_byte_identical_across_calls() -> None` | L58 | 0 |
+| `test_grounded_answerer_static_prefix_is_byte_identical_across_calls` | `test_grounded_answerer_static_prefix_is_byte_identical_across_calls() -> None` | L87 | 0 |
 
 ## [`tests/test_properties.py`](../tests/test_properties.py)
 

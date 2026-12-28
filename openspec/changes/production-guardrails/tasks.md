@@ -142,7 +142,7 @@
       deterministic call is served from cache without invoking the wrapped port; a non-
       deterministic call never consults the cache; a cache-unreachable condition degrades to
       always-miss rather than raising.
-- [ ] 4.4 Reorder the existing adapters' message-building helpers
+- [x] 4.4 Reorder the existing adapters' message-building helpers
       (`anthropic_classifier.py`/`ollama_classifier.py`/`anthropic_agent.py`/`ollama_agent.py`/
       `grounded_answerer.py`) so the static system prompt and tool descriptions are strictly first
       with no per-request dynamic value in that prefix, and dynamic context (retrieved chunks,
