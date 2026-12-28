@@ -40,7 +40,13 @@ from app.adapters.security.output_guard import (
     guard_output,
 )
 from app.core.config import Settings
-from app.models.agent import AgentMessage, AgentStep, TokenUsage, ToolCallRequest, ToolSpec
+from app.models.agent import (
+    AgentMessage,
+    AgentStep,
+    TokenUsage,
+    ToolCallRequest,
+    ToolSpec,
+)
 from app.models.bug_report import Kind, Source
 from app.models.judge import JudgeVerdict
 from app.models.knowledge import GroundedAnswer
