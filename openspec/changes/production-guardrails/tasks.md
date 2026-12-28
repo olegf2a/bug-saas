@@ -126,7 +126,7 @@
 
 ## 4. Cost control & caching
 
-- [ ] 4.1 Add `BudgetExceededError` to `src/app/ports.py` alongside the existing `LLM*Error`
+- [x] 4.1 Add `BudgetExceededError` to `src/app/ports.py` alongside the existing `LLM*Error`
       family, and implement per-call cap checks (`max_request_cost_usd`, `max_input_tokens`,
       `max_output_tokens`) that estimate cost/tokens and raise before the wrapped port is called,
       and verify unit tests for each cap being exceeded (provider never called) and for a call

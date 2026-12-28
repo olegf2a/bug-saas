@@ -59,18 +59,30 @@ because it would be untestable in isolation (the DoD requires testing retries, b
 guardrails independently against fakes) and would duplicate itself per port instead of wrapping a
 `Protocol` generically.
 
-**2. One generic decorator implementation per concern, parameterized over the Port Protocol it
-wraps, not six duplicated classes.** Each decorator (`InstrumentedLLMAdapter`,
-`ResilientLLMAdapter`, `BudgetedCachedAdapter`, `GuardrailedAdapter`) is written once against a
-small internal callable shape (`Callable[..., T]` plus enough metadata to compute tokens/cost) and
-adapted per port by a thin per-port wrapper function, rather than hand-writing e.g.
-`InstrumentedTriageClassifier`, `InstrumentedAgentLLM`, `InstrumentedGroundedAnswerer`,
-`InstrumentedJudge` as four separate classes. **Rejected alternative:** per-port duplication,
-mirroring how `AnthropicTriageClassifier`/`AnthropicAgentLLM`/`AnthropicGroundedAnswerer` are
-already three separate provider adapter classes — rejected here specifically because that
-duplication is *provider-specific logic that differs*, whereas tracing/retry/budget/redaction
-logic is identical across ports; duplicating identical logic four times is exactly the
-speculative-abstraction-free principle is used for.
+**2. One thin class per Port Protocol per concern, sharing per-call logic via a small private
+helper function within each module, not one generic decorator parameterized over the Port
+Protocol it wraps.** Each concern (`Instrumented*`, `Resilient*`, `BudgetedCached*`,
+`Guardrailed*`) gets four classes — one per `TriageClassifierPort`/`GroundedAnswererPort`/
+`AgentLLMPort`/`JudgePort` — each reading identically to its own Port Protocol's method
+signatures, with the logic that is actually shared (tracing span lifecycle, breaker/fallback
+bookkeeping, budget cap checks, redaction) factored into one module-private function
+(`_traced_call`, `_mark_fallback_used`, `_check_per_call_caps`, ...) that every one of that
+module's four classes calls. This is what was actually built (`instrumented.py` task 2.2,
+`resilient.py` task 3.3, both already merged) and is continued here (`budgeted_cached.py` task
+4.1): mypy `--strict` and this project's "Request and response bodies are Pydantic v2 models,
+not raw dicts" strong-typing convention make a `Callable[..., T]`-generic approach awkward
+against four structurally different Protocol method signatures (different argument shapes,
+`classify_stream`'s generator return vs the other three's plain return), and four thin classes
+that each read as their own Port Protocol is more readable for the DoD's "test retries/breaker/
+cache/guardrails independently" requirement than one generic class with per-port configuration
+plumbing bolted on to recover that type information. **Rejected alternative:** per-port
+duplication of *provider-specific* logic, mirroring how `AnthropicTriageClassifier`/
+`AnthropicAgentLLM`/`AnthropicGroundedAnswerer` are already three separate provider adapter
+classes — rejected here specifically because that duplication is *provider-specific logic that
+differs*, whereas tracing/retry/budget/redaction logic is identical across ports; duplicating
+identical logic four times with no shared helper at all is exactly the speculative-abstraction-
+free principle is used against — which is why each module still factors its shared logic into
+one private helper rather than copy-pasting it four times over.
 
 **3. Tracing: OpenTelemetry SDK, console/in-memory exporter when no OTLP endpoint is
 configured.** `OTEL_EXPORTER_OTLP_ENDPOINT` unset (the default, including in `make check`/CI/

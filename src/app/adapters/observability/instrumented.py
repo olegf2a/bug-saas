@@ -37,9 +37,9 @@ Design (`design.md` Decisions 1/2/8):
 Token/cost estimation (an explicit, already-made design choice -- see the task brief):
 `TriageClassifierPort.classify`/`classify_stream`, `GroundedAnswererPort.answer`, and
 `JudgePort.judge` expose no usage data in their return types, so their token counts are
-*estimated* from text length (`_estimate_tokens`, the common ~4-chars-per-token rule of
+*estimated* from text length (`estimate_tokens`, the common ~4-chars-per-token rule of
 thumb) and their cost is *estimated* from a small per-model $/1K-token rate table
-(`_estimate_cost_usd`) -- an approximation, not exact billing data, exactly mirroring how
+(`estimate_cost_usd`) -- an approximation, not exact billing data, exactly mirroring how
 `evals/runner.py`'s `estimate_live_case_cost` already treats cost as an estimate elsewhere
 in this codebase. `AgentLLMPort.step` is the one exception: it returns real
 `AgentStep.usage.prompt_tokens`/`.completion_tokens`, used directly, with no estimation --
@@ -71,6 +71,7 @@ from uuid import uuid4
 
 from opentelemetry.trace import Span, Status, StatusCode, Tracer
 
+from app.adapters.llm.cost_estimation import estimate_cost_usd, estimate_tokens
 from app.adapters.security.redaction import redact
 from app.core.config import Settings
 from app.models.agent import AgentMessage, AgentStep, ToolResult, ToolSpec
@@ -90,66 +91,7 @@ from app.ports import (
     TriageClassifierPort,
 )
 
-# ~4 chars per token is a common rough rule of thumb for English-ish text; not a real
-# tokenizer count. Used only for the three ports whose return type carries no usage data.
-_CHARS_PER_TOKEN = 4
-
-# $/1K-token (input_rate, output_rate) placeholders for cost *estimation* only -- NOT real
-# billing data. Deliberately small, conservative figures; extend this table rather than
-# invent a precise pricing model for this task.
-_MODEL_RATES_USD_PER_1K_TOKENS: dict[str, tuple[float, float]] = {
-    "claude-haiku-4-5": (0.001, 0.005),
-    "claude-sonnet-4-5": (0.003, 0.015),
-    "claude-opus-4-5": (0.015, 0.075),
-}
-# Safe default for a cloud-looking model name not in the table above.
-_DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS = (0.002, 0.010)
-# Ollama-style local models cost nothing to call.
-_LOCAL_RATE_USD_PER_1K_TOKENS = (0.0, 0.0)
-
 logger = logging.getLogger(__name__)
-
-
-def _estimate_tokens(text: str) -> int:
-    """Estimate a token count from `text`'s length using the ~4-chars-per-token rule of
-    thumb (never zero, so an empty string still counts as at least one token) -- an
-    approximation, not an exact tokenizer count. Only used for ports whose return type
-    carries no real usage data (see module docstring).
-    """
-    return max(1, len(text) // _CHARS_PER_TOKEN)
-
-
-def _is_local_model(model: str) -> bool:
-    """True for a model name that looks Ollama-style/locally-hosted: either it uses
-    Ollama's own `repo:tag` form (`qwen2.5:7b`, a colon is sufficient evidence on its own),
-    or it simply isn't recognizable as a cloud-vendor name (`claude-*`/`gpt-*`/`o1-*`/
-    `o3-*`/`gemini-*`) -- which also covers a bare local model name with no tag, e.g.
-    `nomic-embed-text`.
-    """
-    if ":" in model:
-        return True
-    return not model.startswith(("claude-", "gpt-", "o1-", "o3-", "gemini-"))
-
-
-def _estimate_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float:
-    """Estimate a call's cost in USD from `prompt_tokens`/`completion_tokens` and `model`'s
-    $/1K-token rate: a known model uses `_MODEL_RATES_USD_PER_1K_TOKENS`'s entry, an
-    unrecognized local-looking model (`_is_local_model`) costs `$0.0`, and an unrecognized
-    cloud-looking model falls back to `_DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS`.
-
-    This is an approximation for observability/budget purposes, not exact billing data --
-    mirrors how `evals/runner.py`'s `estimate_live_case_cost` already treats cost as an
-    estimate elsewhere in this codebase.
-    """
-    if model in _MODEL_RATES_USD_PER_1K_TOKENS:
-        input_rate, output_rate = _MODEL_RATES_USD_PER_1K_TOKENS[model]
-    elif _is_local_model(model):
-        input_rate, output_rate = _LOCAL_RATE_USD_PER_1K_TOKENS
-    else:
-        input_rate, output_rate = _DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS
-    return (prompt_tokens / 1000) * input_rate + (
-        completion_tokens / 1000
-    ) * output_rate
 
 
 @contextmanager
@@ -285,7 +227,7 @@ def _record_success(
     )
     span.set_attribute("fallback_used", fallback_used)
     span.set_attribute(
-        "total_cost_usd", _estimate_cost_usd(model, prompt_tokens, completion_tokens)
+        "total_cost_usd", estimate_cost_usd(model, prompt_tokens, completion_tokens)
     )
     if settings.trace_content_enabled:
         span.set_attribute("output_text", redact(output_text))
@@ -348,8 +290,8 @@ class InstrumentedTriageClassifier:
                 self._settings,
                 model=self._model,
                 output_text=output_text,
-                prompt_tokens=_estimate_tokens(ticket_text),
-                completion_tokens=_estimate_tokens(output_text),
+                prompt_tokens=estimate_tokens(ticket_text),
+                completion_tokens=estimate_tokens(output_text),
             )
             return result
 
@@ -377,8 +319,8 @@ class InstrumentedTriageClassifier:
                             self._settings,
                             model=self._model,
                             output_text=output_text,
-                            prompt_tokens=_estimate_tokens(ticket_text),
-                            completion_tokens=_estimate_tokens(output_text),
+                            prompt_tokens=estimate_tokens(ticket_text),
+                            completion_tokens=estimate_tokens(output_text),
                         )
                     return
 
@@ -426,8 +368,8 @@ class InstrumentedGroundedAnswerer:
                 self._settings,
                 model=self._model,
                 output_text=result.answer,
-                prompt_tokens=_estimate_tokens(question),
-                completion_tokens=_estimate_tokens(result.answer),
+                prompt_tokens=estimate_tokens(question),
+                completion_tokens=estimate_tokens(result.answer),
             )
             return result
 
@@ -536,8 +478,8 @@ class InstrumentedJudge:
                 self._settings,
                 model=self._model,
                 output_text=verdict.reasoning,
-                prompt_tokens=_estimate_tokens(combined_input),
-                completion_tokens=_estimate_tokens(verdict.reasoning),
+                prompt_tokens=estimate_tokens(combined_input),
+                completion_tokens=estimate_tokens(verdict.reasoning),
             )
             return verdict
 
