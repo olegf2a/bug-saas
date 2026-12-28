@@ -1,14 +1,18 @@
-"""Tests for `app.adapters.llm.budgeted_cached` (tasks 4.1-4.2): a per-call budget cap
-gate plus a rolling per-tenant budget gate for `TriageClassifierPort`/
-`GroundedAnswererPort`/`AgentLLMPort`/`JudgePort` -- matching
-`openspec/changes/production-guardrails/tasks.md` task 4.1's own listed verification
-requirement ("unit tests for each cap being exceeded (provider never called) and for a
-call within every cap proceeding normally"), task 4.2's own listed verification
-requirement ("two calls each under the per-request cap together exceed the rolling
-limit, with the second raising `BudgetExceededError` before its own provider call"), and
-the `llm-cost-control` spec's "A single call cannot exceed its configured cost or token
-caps" and "A rolling budget bounds spend across a user, session, or CI run"
-requirements.
+"""Tests for `app.adapters.llm.budgeted_cached` (tasks 4.1-4.3): a per-call budget cap
+gate, a rolling per-tenant budget gate, and a Redis-backed exact-match cache for
+deterministic calls, for `TriageClassifierPort`/`GroundedAnswererPort`/`AgentLLMPort`/
+`JudgePort` -- matching `openspec/changes/production-guardrails/tasks.md` task 4.1's own
+listed verification requirement ("unit tests for each cap being exceeded (provider never
+called) and for a call within every cap proceeding normally"), task 4.2's own listed
+verification requirement ("two calls each under the per-request cap together exceed the
+rolling limit, with the second raising `BudgetExceededError` before its own provider
+call"), task 4.3's own listed verification requirement ("a repeated deterministic call
+is served from cache without invoking the wrapped port; a non-deterministic call never
+consults the cache; a cache-unreachable condition degrades to always-miss rather than
+raising"), and the `llm-cost-control` spec's "A single call cannot exceed its configured
+cost or token caps", "A rolling budget bounds spend across a user, session, or CI run",
+"An identical deterministic call is served from cache" and "A non-deterministic call is
+never served from the deterministic cache" requirements.
 
 Each of the three independent per-call caps (`max_input_tokens`, `max_output_tokens` via
 `llm_max_output_tokens` misconfiguration, `max_request_cost_usd`) is exercised on its own,
@@ -20,14 +24,20 @@ each rather than duplicating all four cases across all four ports). The rolling-
 interaction (task 4.2) is likewise exercised once against `BudgetedCachedTriageClassifier`
 only, plus a set of focused unit tests directly against `RollingBudgetTracker` itself,
 since the rolling-check code path (`self._tracker.check_and_reserve(...)`) is identical
-across all four wrappers.
+across all four wrappers. The caching behavior (task 4.3) is exercised against
+`BudgetedCachedTriageClassifier` and `BudgetedCachedGroundedAnswerer` -- again, the
+cache-lookup/store code path is identical across all four wrappers, so this is
+sufficient without duplicating it four times over.
 """
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
+import redis
+from opentelemetry.sdk.trace import ReadableSpan
 
+from app.adapters.cache.redis_cache import RedisExactCache
 from app.adapters.llm.budgeted_cached import (
     BudgetedCachedAgentLLM,
     BudgetedCachedGroundedAnswerer,
@@ -35,6 +45,10 @@ from app.adapters.llm.budgeted_cached import (
     BudgetedCachedTriageClassifier,
 )
 from app.adapters.llm.rolling_budget_tracker import RollingBudgetTracker
+from app.adapters.observability.tracing import (
+    TracerProviderBundle,
+    build_tracer_provider,
+)
 from app.core.config import Settings
 from app.models.agent import AgentMessage, AgentStep, TokenUsage, ToolSpec
 from app.models.bug_report import Kind, Source
@@ -116,6 +130,46 @@ def _agent_step() -> AgentStep:
 
 def _judge_verdict() -> JudgeVerdict:
     return JudgeVerdict(reasoning="scripted judge reasoning", verdict="PASS")
+
+
+class _FakeRedisClient:
+    """In-memory stand-in for `redis.Redis` (task 4.3's own listed verification
+    requirement: "unit tests against a fake Redis client, no live Redis"), mirroring
+    `tests/test_redis_cache.py`'s own fake: a plain dict, plus a switch to make both
+    `get` and `set` raise `redis.ConnectionError`, simulating an unreachable Redis.
+    """
+
+    def __init__(self, *, raise_on_call: bool = False) -> None:
+        self.store: dict[str, str] = {}
+        self.raise_on_call = raise_on_call
+
+    def get(self, name: str) -> bytes | None:
+        if self.raise_on_call:
+            raise redis.ConnectionError("simulated connection failure")
+        value = self.store.get(name)
+        return value.encode("utf-8") if value is not None else None
+
+    def set(self, name: str, value: str, *, ex: int) -> object:
+        if self.raise_on_call:
+            raise redis.ConnectionError("simulated connection failure")
+        self.store[name] = value
+        return True
+
+
+def _cache(*, raise_on_call: bool = False) -> RedisExactCache:
+    return RedisExactCache(
+        "redis://unused", client=_FakeRedisClient(raise_on_call=raise_on_call)
+    )
+
+
+def _bundle() -> TracerProviderBundle:
+    return build_tracer_provider(_settings())
+
+
+def _finished_spans(bundle: TracerProviderBundle) -> tuple[ReadableSpan, ...]:
+    exporter = bundle.in_memory_exporter
+    assert exporter is not None
+    return exporter.get_finished_spans()
 
 
 # ---------------------------------------------------------------------------
@@ -429,3 +483,202 @@ def test_check_and_reserve_different_tenants_are_independent() -> None:
         tracker.check_and_reserve("tenant-a", 2.0)
     with pytest.raises(BudgetExceededError, match="rolling_budget_usd"):
         tracker.check_and_reserve("tenant-b", 2.0)
+
+
+# ---------------------------------------------------------------------------
+# Redis-backed exact-match cache for deterministic calls (task 4.3). Exercised against
+# `BudgetedCachedTriageClassifier` and `BudgetedCachedGroundedAnswerer` -- the
+# cache-lookup/store code path is identical across all four wrappers.
+# ---------------------------------------------------------------------------
+
+
+def test_repeated_deterministic_classify_is_served_from_cache() -> None:
+    result = _triage_result()
+    wrapped = _CountingTriageClassifier(result)
+    settings = _settings()
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=_cache(),
+    )
+
+    first = wrapper.classify("short ticket text", _metadata())
+    second = wrapper.classify("short ticket text", _metadata())
+
+    assert wrapped.calls == 1  # the second call was served from cache
+    assert second == first == result
+
+
+def test_repeated_deterministic_answer_is_served_from_cache() -> None:
+    result = _grounded_answer()
+    wrapped = _CountingGroundedAnswerer(result)
+    settings = _settings()
+    wrapper = BudgetedCachedGroundedAnswerer(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=_cache(),
+    )
+
+    first = wrapper.answer("short question", [_chunk()])
+    second = wrapper.answer("short question", [_chunk()])
+
+    assert wrapped.calls == 1
+    assert second == first == result
+
+
+def test_repeated_deterministic_step_is_served_from_cache() -> None:
+    result = _agent_step()
+    wrapped = _CountingAgentLLM(result)
+    settings = _settings()
+    wrapper = BudgetedCachedAgentLLM(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=_cache(),
+    )
+    messages = [AgentMessage(role="user", content="short agent message")]
+
+    first = wrapper.step(messages, [])
+    second = wrapper.step(messages, [])
+
+    assert wrapped.calls == 1
+    assert second == first == result
+
+
+def test_repeated_deterministic_judge_is_served_from_cache() -> None:
+    result = _judge_verdict()
+    wrapped = _CountingJudge(result)
+    settings = _settings()
+    wrapper = BudgetedCachedJudge(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=_cache(),
+    )
+
+    first = wrapper.judge(
+        "rubric text", "input text", "output text", ["reference fact"]
+    )
+    second = wrapper.judge(
+        "rubric text", "input text", "output text", ["reference fact"]
+    )
+
+    assert wrapped.calls == 1
+    assert second == first == result
+
+
+def test_non_deterministic_call_never_consults_the_cache() -> None:
+    result = _triage_result()
+    wrapped = _CountingTriageClassifier(result)
+    settings = _settings()
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=False,  # the default, spelled out here for clarity
+        cache=_cache(),
+    )
+
+    wrapper.classify("short ticket text", _metadata())
+    wrapper.classify("short ticket text", _metadata())
+
+    assert wrapped.calls == 2  # both calls reached the wrapped port
+
+
+def test_cache_unreachable_condition_degrades_to_always_miss() -> None:
+    result = _triage_result()
+    wrapped = _CountingTriageClassifier(result)
+    settings = _settings()
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=_cache(raise_on_call=True),
+    )
+
+    first = wrapper.classify("short ticket text", _metadata())
+    second = wrapper.classify("short ticket text", _metadata())
+
+    # Nothing raised, and every call (never found cached) reached the wrapped port.
+    assert first == result
+    assert second == result
+    assert wrapped.calls == 2
+
+
+def test_cache_hit_bypasses_the_budget_checks() -> None:
+    result = _triage_result()
+    wrapped = _CountingTriageClassifier(result)
+    settings = _settings()
+    # "short ticket text" costs ~$0.0051 per call with these settings -- a rolling
+    # budget of $0.008 lets the first real call through but would reject a second one.
+    shared_tracker = RollingBudgetTracker(rolling_budget_usd=0.008)
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=shared_tracker,
+        tenant_id="tenant-cache-before-budget-test",
+        deterministic=True,
+        cache=_cache(),
+    )
+
+    first = wrapper.classify("short ticket text", _metadata())
+    assert first == result
+    assert wrapped.calls == 1
+
+    # Without the cache, this second call would raise BudgetExceededError (proven by
+    # test_triage_classify_two_calls_each_under_per_call_cap_exceed_rolling_budget
+    # above, which uses the same rolling budget). Here it must succeed from cache
+    # instead, without ever reaching the budget checks or the wrapped port again.
+    second = wrapper.classify("short ticket text", _metadata())
+    assert second == result
+    assert wrapped.calls == 1
+
+
+def test_cache_lookup_hit_and_miss_are_distinguishable_in_the_trace() -> None:
+    wrapped = _CountingTriageClassifier(_triage_result())
+    settings = _settings()
+    cache = _cache()
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped,
+        settings,
+        model="claude-haiku-4-5",
+        tracker=_tracker(),
+        deterministic=True,
+        cache=cache,
+    )
+
+    miss_bundle = _bundle()
+    miss_tracer = miss_bundle.provider.get_tracer(__name__)
+    with miss_tracer.start_as_current_span("test-root"):
+        wrapper.classify("short ticket text", _metadata())
+
+    miss_spans = _finished_spans(miss_bundle)
+    assert len(miss_spans) == 1
+    miss_attributes = miss_spans[0].attributes
+    assert miss_attributes is not None
+    assert miss_attributes["cache_hit"] is False
+
+    hit_bundle = _bundle()
+    hit_tracer = hit_bundle.provider.get_tracer(__name__)
+    with hit_tracer.start_as_current_span("test-root"):
+        wrapper.classify("short ticket text", _metadata())
+
+    hit_spans = _finished_spans(hit_bundle)
+    assert len(hit_spans) == 1
+    hit_attributes = hit_spans[0].attributes
+    assert hit_attributes is not None
+    assert hit_attributes["cache_hit"] is True

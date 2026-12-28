@@ -135,7 +135,7 @@
       `tenant_id` from `design.md` Decision 8), and verify a unit test where two calls each under
       the per-request cap together exceed the rolling limit, with the second raising
       `BudgetExceededError` before its own provider call.
-- [ ] 4.3 Add `src/app/adapters/cache/redis_cache.py`: an exact cache for temperature-0/
+- [x] 4.3 Add `src/app/adapters/cache/redis_cache.py`: an exact cache for temperature-0/
       deterministic calls keyed by a hash of (normalized prompt, model, prompt_version,
       context_hash, tenant_id), with a `cache_hits` counter surfaced through the tracing module
       (2.3), and verify unit tests against a fake Redis client (no live Redis) for: a repeated

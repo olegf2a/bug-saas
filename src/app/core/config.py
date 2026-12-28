@@ -78,6 +78,10 @@ class Settings(BaseSettings):
 
     # Redis-backed exact-match response cache: TTL for a cached entry.
     cache_ttl_seconds: int = 3600
+    # A manual version string, part of the cache key (task 4.3): bump it by hand whenever
+    # any adapter's prompt-building/instruction text changes materially, so old cache
+    # entries built from the old prompt are never served against the new one.
+    prompt_version: str = "v1"
 
     # Tracing (design.md Decision 3/9): whether raw prompt/response content is attached to
     # spans/logs at all. Content is still redacted either way by a separate scrubber; this
