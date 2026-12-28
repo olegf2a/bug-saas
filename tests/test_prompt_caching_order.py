@@ -13,7 +13,7 @@ from app.adapters.llm.anthropic_classifier import STATIC_INSTRUCTION as ANTHROPI
 from app.adapters.llm.anthropic_classifier import (
     _build_initial_messages as anthropic_build_initial_messages,
 )
-from app.adapters.llm.grounded_answerer import _INSTRUCTION as GROUNDED_INSTRUCTION
+from app.adapters.llm.grounded_answerer import INSTRUCTION as GROUNDED_INSTRUCTION
 from app.adapters.llm.grounded_answerer import build_messages
 from app.adapters.llm.ollama_classifier import STATIC_INSTRUCTION as OLLAMA_STATIC
 from app.adapters.llm.ollama_classifier import (

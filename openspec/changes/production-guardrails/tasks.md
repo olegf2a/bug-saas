@@ -172,7 +172,7 @@
 
 ## 6. Composition-root wiring
 
-- [ ] 6.1 Compose the full decorator chain (`design.md` Decision 1:
+- [x] 6.1 Compose the full decorator chain (`design.md` Decision 1:
       `BudgetedCachedAdapter(ResilientLLMAdapter(InstrumentedLLMAdapter(GuardrailedAdapter(
       primary))), fallback=secondary, breaker=...)`) in `api/triage.py`'s `get_classifier`,
       `api/knowledge.py`'s `get_answerer`, and `api/agents.py`'s `get_agent_llm`, selecting the

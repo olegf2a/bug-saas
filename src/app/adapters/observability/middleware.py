@@ -48,12 +48,38 @@ path" philosophy applied one level up to tracer *construction* itself -- falls b
 created/used/propagated-as-current correctly; they just have nowhere to export to (OpenTelemetry's
 own safe no-op-ish behavior with no processor configured). The fallback is logged once, not
 per request.
+
+Global `TracerProvider` registration (task 6.1): the `TracerProvider` built here -- on either
+the success path or the fallback path above -- is also registered as OpenTelemetry's GLOBAL
+default via `opentelemetry.trace.set_tracer_provider(...)`. This exists to avoid a real
+thread-leak bug: every `Instrumented*` LLM-port wrapper (`adapters/observability/
+instrumented.py`) needs a `Tracer`, and those wrappers are constructed inside `Depends(...)`
+factories (`api/triage.py`'s `get_classifier`, etc.) that FastAPI invokes FRESH on every single
+request. If each factory called `build_tracer_provider(settings)` itself, it would construct a
+brand-new `TracerProvider` -- and, worse, a brand-new background-thread `BatchSpanProcessor`
+when a real OTLP endpoint is configured -- on every request, leaking one thread per request in
+production. It would also mean the spans those wrappers open would export through a completely
+different processor/exporter than this middleware's own root span, defeating the "retrieval/
+generation spans nest under the request's own `X-Trace-Id` trace" requirement (task 6.4).
+
+Because this middleware is constructed exactly once per process (see above) and runs before any
+route/`Depends(...)` code, registering its `TracerProvider` as the global default here means
+every downstream `opentelemetry.trace.get_tracer(__name__)` call -- the plain, idiomatic
+OpenTelemetry way to obtain a `Tracer`, used by `api/triage.py`/`api/knowledge.py`/
+`api/agents.py` instead of each calling `build_tracer_provider` themselves -- returns a `Tracer`
+backed by this SAME provider, so its spans nest under and export through the same pipeline as
+the request's root span. `opentelemetry.trace.set_tracer_provider` only succeeds on its first
+call per process (a later call logs a warning and is a no-op); in an isolated unit test that
+never sends a real request through the full `app`/`TracingMiddleware` stack,
+`get_tracer(__name__)` simply falls back to OpenTelemetry's own default no-op-ish tracer, which
+is safe and requires no test changes.
 """
 
 from __future__ import annotations
 
 import logging
 
+from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.trace import Tracer
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -76,6 +102,7 @@ def _build_fallback_safe_tracer() -> Tracer:
     try:
         settings = get_settings()
         bundle = build_tracer_provider(settings)
+        trace.set_tracer_provider(bundle.provider)
         return bundle.provider.get_tracer(__name__)
     except Exception:
         logger.warning(
@@ -83,7 +110,9 @@ def _build_fallback_safe_tracer() -> Tracer:
             "(settings/tracer-provider construction failed)",
             exc_info=True,
         )
-        return TracerProvider().get_tracer(__name__)
+        fallback_provider = TracerProvider()
+        trace.set_tracer_provider(fallback_provider)
+        return fallback_provider.get_tracer(__name__)
 
 
 class TracingMiddleware:
