@@ -32,10 +32,20 @@ Design (`design.md` Decision 1, `circuit_breaker.py` task 3.2):
      `app.ports`; the only two exception types any of these four ports' methods are
      documented to raise -- see each Protocol method's own docstring in `ports.py`, caught
      exactly, nothing broader), `breaker.record_failure()`, then call the fallback's same
-     method. A successful fallback result is marked and returned; a fallback failure
-     (same two exception types) propagates to the caller unchanged -- this module never
-     swallows a total failure or invents a degraded result, that is task 3.4's job, scoped
-     to `ResilientGroundedAnswerer` only.
+     method. A successful fallback result is marked and returned.
+
+     Total failure (the fallback also raises one of the same two exception types) is
+     handled differently depending on the port (task 3.4): `ResilientTriageClassifier`,
+     `ResilientAgentLLM`, `ResilientJudge` and `classify_stream` all re-raise the
+     fallback's exception to the caller unchanged -- this module never swallows a total
+     failure or invents a degraded result for those three ports/generator.
+     `ResilientGroundedAnswerer.answer` is the one exception: per `design.md` Decision 6,
+     it catches the fallback's `LLMTransportError`/`LLMContractError` too and returns a
+     degraded `GroundedAnswer` (`insufficient_evidence=True`, empty citations, text
+     distinct from `empty_evidence_answer()`'s genuine-no-evidence text) instead of
+     re-raising, and marks the current span's status `ERROR` via
+     `_mark_degraded_response()` so the trace -- not a new HTTP field -- carries the
+     distinction between "truly no evidence" and "degraded due to provider failure".
 - `fallback_used`: set via `opentelemetry.trace.get_current_span().set_attribute(
   "fallback_used", True)` at the point a fallback result is returned -- the exact
   attribute task 2.3 already reserved on the generation spans
@@ -61,6 +71,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
 
 from app.adapters.llm.circuit_breaker import CircuitBreaker
 from app.models.agent import AgentMessage, AgentStep, ToolSpec
@@ -84,6 +95,21 @@ def _mark_fallback_used() -> None:
     production request outside `TracingMiddleware` and in a unit test that opened no span.
     """
     trace.get_current_span().set_attribute("fallback_used", True)
+
+
+def _mark_degraded_response(reason: str) -> None:
+    """Mark whatever span is currently active as a degraded, total-failure response
+    (task 3.4, `design.md` Decision 6): both the primary and the fallback were tried --
+    so `fallback_used=True` is still accurate -- but the overall call did not succeed, so
+    the span's status is set to `ERROR` with `reason` rather than left `OK`/`UNSET`. This
+    is how the trace, not a new HTTP field, distinguishes "degraded due to provider
+    failure" from a genuine `empty_evidence_answer()` no-evidence response, which never
+    touches this wrapper and never sets an error status. Same non-recording-span-is-a-
+    no-op caveat as `_mark_fallback_used` above.
+    """
+    span = trace.get_current_span()
+    span.set_attribute("fallback_used", True)
+    span.set_status(Status(StatusCode.ERROR, reason))
 
 
 class ResilientTriageClassifier:
@@ -141,9 +167,13 @@ class ResilientTriageClassifier:
 class ResilientGroundedAnswerer:
     """`GroundedAnswererPort` wrapper composing a `CircuitBreaker` and a fallback
     `GroundedAnswererPort` around a primary one. See module docstring for the shared
-    per-call logic. Total failure (both primary and fallback raise) re-raises the
-    fallback's exception unchanged here -- task 3.4 later changes only this class's
-    total-failure behavior to return a degraded `GroundedAnswer` instead.
+    per-call logic. Unlike the other three wrappers, total failure here (both primary
+    and fallback raise `LLMTransportError`/`LLMContractError`) does NOT re-raise: task
+    3.4 (`design.md` Decision 6) catches the fallback's exception too and returns a
+    degraded `GroundedAnswer` (`insufficient_evidence=True`, empty citations, text
+    distinct from `empty_evidence_answer()`'s genuine-no-evidence text), marking the
+    current span's status `ERROR` via `_mark_degraded_response()` instead of
+    `_mark_fallback_used()` on that path.
     """
 
     def __init__(
@@ -165,7 +195,17 @@ class ResilientGroundedAnswerer:
             result = self._primary.answer(question, chunks)
         except (LLMTransportError, LLMContractError):
             self._breaker.record_failure()
-            result = self._fallback.answer(question, chunks)
+            try:
+                result = self._fallback.answer(question, chunks)
+            except (LLMTransportError, LLMContractError) as exc:
+                _mark_degraded_response(str(exc))
+                return GroundedAnswer(
+                    answer=(
+                        "No answer could be generated: the provider was unavailable."
+                    ),
+                    citations=[],
+                    insufficient_evidence=True,
+                )
             _mark_fallback_used()
             return result
         self._breaker.record_success()

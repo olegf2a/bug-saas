@@ -1,14 +1,18 @@
-"""Tests for `app.adapters.llm.resilient` (task 3.3): a successful primary call never
-touches the fallback or records a breaker failure; the breaker opens after its configured
-consecutive-failure threshold and the next call skips the primary entirely; a single
-primary failure (before the breaker opens) still tries the fallback and marks
+"""Tests for `app.adapters.llm.resilient` (tasks 3.3-3.4): a successful primary call
+never touches the fallback or records a breaker failure; the breaker opens after its
+configured consecutive-failure threshold and the next call skips the primary entirely; a
+single primary failure (before the breaker opens) still tries the fallback and marks
 `fallback_used=True` on the current span when it succeeds; total failure (primary and
-fallback both raise) re-raises the fallback's exception unchanged; and `classify_stream`
-restarts against the fallback from the beginning rather than resuming a partially
-consumed primary generator -- matching
+fallback both raise) re-raises the fallback's exception unchanged for three of the four
+ports (`ResilientTriageClassifier`, `ResilientAgentLLM`, `ResilientJudge`) and for
+`classify_stream`, which restarts against the fallback from the beginning rather than
+resuming a partially consumed primary generator -- matching
 `openspec/changes/production-guardrails/tasks.md` task 3.3's own listed verification
 requirements and the `llm-resilience` spec's "A fallback provider is used when the
-primary is unavailable" requirement.
+primary is unavailable" requirement. `ResilientGroundedAnswerer` is the one exception
+(task 3.4, `design.md` Decision 6): its total failure returns a degraded `GroundedAnswer`
+instead of re-raising, and the current span's status is set to `ERROR` on that path so
+the trace distinguishes it from a genuine no-evidence response.
 """
 
 from collections.abc import Iterator
@@ -17,8 +21,10 @@ from typing import Literal
 
 import pytest
 from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.trace import StatusCode
 
 from app.adapters.llm.circuit_breaker import CircuitBreaker, CircuitState
+from app.adapters.llm.grounded_answerer import empty_evidence_answer
 from app.adapters.llm.resilient import (
     ResilientAgentLLM,
     ResilientGroundedAnswerer,
@@ -95,7 +101,9 @@ def _chunk() -> RetrievedChunk:
     )
 
 
-def _breaker(failure_threshold: int = 1, cooldown_seconds: float = 60.0) -> CircuitBreaker:
+def _breaker(
+    failure_threshold: int = 1, cooldown_seconds: float = 60.0
+) -> CircuitBreaker:
     return CircuitBreaker(
         failure_threshold=failure_threshold, cooldown_seconds=cooldown_seconds
     )
@@ -351,22 +359,61 @@ def test_total_failure_reraises_fallback_exception() -> None:
     assert fallback.calls == 1
 
 
-def test_total_failure_reraises_fallback_exception_for_grounded_answerer() -> None:
-    """Same total-failure guarantee for a second port, confirming this task's wrapper
-    does not swallow a total failure for any of the four ports -- `ResilientGroundedAnswerer`
-    specifically, since task 3.4 (not built here) later changes only this one class's
-    total-failure behavior to a graceful degradation instead.
+def test_total_failure_returns_degraded_answer_for_grounded_answerer() -> None:
+    """Task 3.4, `design.md` Decision 6: unlike the other three ports,
+    `ResilientGroundedAnswerer`'s total failure (primary and fallback both raise) does
+    NOT propagate an exception -- it returns a degraded `GroundedAnswer` reusing
+    `empty_evidence_answer()`'s shape (empty citations, `insufficient_evidence=True`) but
+    with text that is textually distinct from the genuine-no-evidence text, since the two
+    situations must remain distinguishable (here, via the trace -- see the next test).
     """
     primary = _AlwaysRaisesGroundedAnswerer(LLMTransportError("primary down"))
     fallback = _AlwaysRaisesGroundedAnswerer(LLMContractError("fallback also failed"))
     breaker = _breaker(failure_threshold=5)
     wrapper = ResilientGroundedAnswerer(primary, fallback, breaker)
 
-    with pytest.raises(LLMContractError, match="fallback also failed"):
-        wrapper.answer("how do I fix this?", [_chunk()])
+    result = wrapper.answer("how do I fix this?", [_chunk()])
 
+    assert result.insufficient_evidence is True
+    assert result.citations == []
+    assert result.answer != empty_evidence_answer().answer
     assert primary.calls == 1
     assert fallback.calls == 1
+
+
+def test_total_failure_trace_status_distinguishes_degraded_from_no_evidence() -> None:
+    """Task 3.4, `design.md` Decision 6: the degraded-response case and a genuine
+    no-evidence response share the same `GroundedAnswer` shape, so the distinction
+    between them lives in the trace's status field, not a new HTTP field. A total-failure
+    call through `ResilientGroundedAnswerer` sets the current span's status to `ERROR`;
+    the real production no-evidence path (`services.knowledge.ask` calling
+    `empty_evidence_answer()` directly, never invoking this wrapper at all) never sets
+    any status, leaving OpenTelemetry's default `UNSET`.
+    """
+    primary = _AlwaysRaisesGroundedAnswerer(LLMTransportError("primary down"))
+    fallback = _AlwaysRaisesGroundedAnswerer(LLMContractError("fallback also failed"))
+    breaker = _breaker(failure_threshold=5)
+    wrapper = ResilientGroundedAnswerer(primary, fallback, breaker)
+
+    degraded_bundle = _bundle()
+    degraded_tracer = degraded_bundle.provider.get_tracer(__name__)
+    with degraded_tracer.start_as_current_span("test-root"):
+        wrapper.answer("how do I fix this?", [_chunk()])
+
+    degraded_spans = _finished_spans(degraded_bundle)
+    assert len(degraded_spans) == 1
+    assert degraded_spans[0].status.status_code == StatusCode.ERROR
+
+    # Genuine no-evidence path: no call to the resilient wrapper at all, matching
+    # production where `empty_evidence_answer()` is returned directly.
+    no_evidence_bundle = _bundle()
+    no_evidence_tracer = no_evidence_bundle.provider.get_tracer(__name__)
+    with no_evidence_tracer.start_as_current_span("test-root"):
+        empty_evidence_answer()
+
+    no_evidence_spans = _finished_spans(no_evidence_bundle)
+    assert len(no_evidence_spans) == 1
+    assert no_evidence_spans[0].status.status_code == StatusCode.UNSET
 
 
 # ---------------------------------------------------------------------------
@@ -382,7 +429,9 @@ def test_classify_stream_restarts_against_fallback_on_partial_failure() -> None:
     ]
     fallback_events = [
         TriageEvent(kind=TriageEventKind.TOOL_START, tool_name="get_recent_reports"),
-        TriageEvent(kind=TriageEventKind.DONE, result=_triage_result("fallback answer")),
+        TriageEvent(
+            kind=TriageEventKind.DONE, result=_triage_result("fallback answer")
+        ),
     ]
     primary = _PartialThenRaisingTriageClassifier(
         primary_events, LLMTransportError("transport failed mid-stream")
@@ -408,7 +457,9 @@ def test_classify_stream_restarts_against_fallback_on_partial_failure() -> None:
 
 def test_classify_stream_breaker_denied_skips_primary_entirely() -> None:
     fallback_events = [
-        TriageEvent(kind=TriageEventKind.DONE, result=_triage_result("fallback answer")),
+        TriageEvent(
+            kind=TriageEventKind.DONE, result=_triage_result("fallback answer")
+        ),
     ]
     primary = _AlwaysRaisesTriageClassifier(LLMTransportError("should never run"))
     fallback = _StreamTriageClassifier(fallback_events)

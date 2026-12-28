@@ -117,7 +117,7 @@
       failures and then skips it entirely (fallback answers, primary's fake records zero further
       calls); a successful primary call never touches the fallback or records a breaker failure;
       a failed primary call's fallback success sets `fallback_used=True` on the current span.
-- [ ] 3.4 Implement graceful degradation in the resilient `GroundedAnswererPort` wrapper: when
+- [x] 3.4 Implement graceful degradation in the resilient `GroundedAnswererPort` wrapper: when
       both primary and fallback fail after retrieval already returned chunks, return the same
       shape `empty_evidence_answer()` already produces (honest "no answer could be generated"
       text, empty citations, `insufficient_evidence=True`) per `design.md` Decision 6, and verify
