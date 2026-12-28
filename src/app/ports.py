@@ -44,6 +44,14 @@ class BudgetExceededError(Exception):
     and numeric values."""
 
 
+class PromptInjectionError(Exception):
+    """A direct-prompt-injection input guard rejected text before any provider call was
+    made -- either the input exceeded its configured length cap, or it matched a
+    heuristic hijack-phrase pattern (instruction override, system-prompt extraction, or
+    command invocation). The message never carries the original input text -- only the
+    length/limit numbers, or the matched category's name."""
+
+
 class ReportRepository(Protocol):
     def add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
         """Store a report; return it and whether it was newly created.

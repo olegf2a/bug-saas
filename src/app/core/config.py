@@ -83,6 +83,13 @@ class Settings(BaseSettings):
     # entries built from the old prompt are never served against the new one.
     prompt_version: str = "v1"
 
+    # Direct-prompt-injection input guard (task 5.2): a cheap CHARACTER-length pre-check
+    # rejecting oversized input before even attempting hijack-phrase pattern matching.
+    # Distinct from max_input_tokens above: that one is a cost/budget cap on ESTIMATED
+    # TOKENS, checked by BudgetedCachedAdapter; this one is checked innermost, by
+    # GuardrailedAdapter, before redaction or any pattern matching is attempted.
+    injection_guard_max_chars: int = 20_000
+
     # Tracing (design.md Decision 3/9): whether raw prompt/response content is attached to
     # spans/logs at all. Content is still redacted either way by a separate scrubber; this
     # toggle only chooses metadata-only vs metadata+content.

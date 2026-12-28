@@ -156,7 +156,7 @@
       `before_log` (inside the tracing module's content path, 2.2, and any direct logger call
       sites), and verify unit tests proving a report containing an API key/email reaches the
       provider and the trace/log redacted, never with the original value in either path.
-- [ ] 5.2 Implement the direct-prompt-injection input guard (length limit, normalization,
+- [x] 5.2 Implement the direct-prompt-injection input guard (length limit, normalization,
       heuristic hijack-phrase detection for instruction-override/system-prompt-extraction/
       command-invocation phrasing) as a pre-call check that raises a typed rejection before any
       provider call, and verify unit tests for an explicit "ignore previous instructions ... reveal
