@@ -43,15 +43,12 @@ more than it looks like it would.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import TypeVar
 
 from fastapi import Request
 
 from app.adapters.llm.circuit_breaker import CircuitBreaker
 from app.adapters.llm.rolling_budget_tracker import RollingBudgetTracker
 from app.core.config import Settings, get_settings
-
-_T = TypeVar("_T")
 
 
 @lru_cache
@@ -87,9 +84,9 @@ def resolve_tenant_id(request: Request) -> str | None:
     return request.headers.get("x-tenant-id") or request.headers.get("x-session-id")
 
 
-def select_primary_and_fallback(
-    settings: Settings, anthropic_choice: _T, ollama_choice: _T
-) -> tuple[_T, _T]:
+def select_primary_and_fallback[T](
+    settings: Settings, anthropic_choice: T, ollama_choice: T
+) -> tuple[T, T]:
     """Return `(primary, fallback)` by `settings.llm_provider`: Anthropic primary ->
     Ollama fallback when `llm_provider` is `"anthropic"`, and the inverse otherwise --
     the same selection `get_classifier`/`get_answerer`/`get_agent_llm` already use for
