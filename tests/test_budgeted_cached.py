@@ -15,7 +15,6 @@ each rather than duplicating all four cases across all four ports).
 """
 
 from collections.abc import Iterator
-
 from datetime import UTC, datetime
 
 import pytest
@@ -163,7 +162,9 @@ class _CountingJudge:
 def test_triage_classify_max_input_tokens_exceeded_provider_never_called() -> None:
     wrapped = _CountingTriageClassifier(_triage_result())
     settings = _settings(max_input_tokens=5)  # other two caps left at safe defaults
-    wrapper = BudgetedCachedTriageClassifier(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     with pytest.raises(BudgetExceededError, match="max_input_tokens"):
         wrapper.classify("a" * 400, _metadata())
@@ -171,10 +172,14 @@ def test_triage_classify_max_input_tokens_exceeded_provider_never_called() -> No
     assert wrapped.calls == 0
 
 
-def test_triage_classify_max_output_tokens_misconfigured_provider_never_called() -> None:
+def test_triage_classify_max_output_tokens_misconfigured_provider_never_called() -> (
+    None
+):
     wrapped = _CountingTriageClassifier(_triage_result())
     settings = _settings(max_output_tokens=100, llm_max_output_tokens=1024)
-    wrapper = BudgetedCachedTriageClassifier(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     with pytest.raises(BudgetExceededError, match="max_output_tokens"):
         wrapper.classify("short ticket text", _metadata())
@@ -197,7 +202,9 @@ def test_triage_classify_within_every_cap_proceeds_normally() -> None:
     result = _triage_result()
     wrapped = _CountingTriageClassifier(result)
     settings = _settings()
-    wrapper = BudgetedCachedTriageClassifier(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     returned = wrapper.classify("short ticket text", _metadata())
 
@@ -208,7 +215,9 @@ def test_triage_classify_within_every_cap_proceeds_normally() -> None:
 def test_triage_classify_stream_cap_exceeded_raises_before_any_event_yielded() -> None:
     wrapped = _CountingTriageClassifier(_triage_result())
     settings = _settings(max_input_tokens=5)
-    wrapper = BudgetedCachedTriageClassifier(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     with pytest.raises(BudgetExceededError, match="max_input_tokens"):
         list(wrapper.classify_stream("a" * 400, _metadata()))
@@ -220,7 +229,9 @@ def test_triage_classify_stream_within_every_cap_proceeds_normally() -> None:
     result = _triage_result()
     wrapped = _CountingTriageClassifier(result)
     settings = _settings()
-    wrapper = BudgetedCachedTriageClassifier(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedTriageClassifier(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     events = list(wrapper.classify_stream("short ticket text", _metadata()))
 
@@ -237,7 +248,9 @@ def test_triage_classify_stream_within_every_cap_proceeds_normally() -> None:
 def test_answer_max_input_tokens_exceeded_provider_never_called() -> None:
     wrapped = _CountingGroundedAnswerer(_grounded_answer())
     settings = _settings(max_input_tokens=5)
-    wrapper = BudgetedCachedGroundedAnswerer(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedGroundedAnswerer(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     with pytest.raises(BudgetExceededError, match="max_input_tokens"):
         wrapper.answer("a" * 400, [_chunk()])
@@ -248,7 +261,9 @@ def test_answer_max_input_tokens_exceeded_provider_never_called() -> None:
 def test_answer_max_output_tokens_misconfigured_provider_never_called() -> None:
     wrapped = _CountingGroundedAnswerer(_grounded_answer())
     settings = _settings(max_output_tokens=100, llm_max_output_tokens=1024)
-    wrapper = BudgetedCachedGroundedAnswerer(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedGroundedAnswerer(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     with pytest.raises(BudgetExceededError, match="max_output_tokens"):
         wrapper.answer("short question", [_chunk()])
@@ -271,7 +286,9 @@ def test_answer_within_every_cap_proceeds_normally() -> None:
     result = _grounded_answer()
     wrapped = _CountingGroundedAnswerer(result)
     settings = _settings()
-    wrapper = BudgetedCachedGroundedAnswerer(wrapped, settings, model="claude-haiku-4-5")
+    wrapper = BudgetedCachedGroundedAnswerer(
+        wrapped, settings, model="claude-haiku-4-5"
+    )
 
     returned = wrapper.answer("short question", [_chunk()])
 

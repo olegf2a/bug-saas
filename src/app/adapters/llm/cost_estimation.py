@@ -72,4 +72,6 @@ def estimate_cost_usd(model: str, prompt_tokens: int, completion_tokens: int) ->
         input_rate, output_rate = LOCAL_RATE_USD_PER_1K_TOKENS
     else:
         input_rate, output_rate = DEFAULT_CLOUD_RATE_USD_PER_1K_TOKENS
-    return (prompt_tokens / 1000) * input_rate + (completion_tokens / 1000) * output_rate
+    return (prompt_tokens / 1000) * input_rate + (
+        completion_tokens / 1000
+    ) * output_rate

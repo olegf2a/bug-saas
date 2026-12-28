@@ -112,7 +112,9 @@ class BudgetedCachedTriageClassifier:
     per-port input-text convention (`ticket_text`).
     """
 
-    def __init__(self, wrapped: TriageClassifierPort, settings: Settings, *, model: str) -> None:
+    def __init__(
+        self, wrapped: TriageClassifierPort, settings: Settings, *, model: str
+    ) -> None:
         self._wrapped = wrapped
         self._settings = settings
         self._model = model
@@ -135,7 +137,9 @@ class BudgetedCachedGroundedAnswerer:
     `instrumented.py` already notes for its own tracing.
     """
 
-    def __init__(self, wrapped: GroundedAnswererPort, settings: Settings, *, model: str) -> None:
+    def __init__(
+        self, wrapped: GroundedAnswererPort, settings: Settings, *, model: str
+    ) -> None:
         self._wrapped = wrapped
         self._settings = settings
         self._model = model
@@ -152,7 +156,9 @@ class BudgetedCachedAgentLLM:
     already uses for its own tracing.
     """
 
-    def __init__(self, wrapped: AgentLLMPort, settings: Settings, *, model: str) -> None:
+    def __init__(
+        self, wrapped: AgentLLMPort, settings: Settings, *, model: str
+    ) -> None:
         self._wrapped = wrapped
         self._settings = settings
         self._model = model
