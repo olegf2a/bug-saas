@@ -36,6 +36,22 @@ class ToolExecutionTransportError(Exception):
     never carries a credential or connection string."""
 
 
+class BudgetExceededError(Exception):
+    """A call through an LLM-shaped port was rejected before the underlying provider was
+    called because it would exceed a configured cost/token/rolling-spend cap
+    (`max_request_cost_usd`/`max_input_tokens`/`max_output_tokens`/`rolling_budget_usd`).
+    The message never carries ticket text or any other call content -- only setting names
+    and numeric values."""
+
+
+class PromptInjectionError(Exception):
+    """A direct-prompt-injection input guard rejected text before any provider call was
+    made -- either the input exceeded its configured length cap, or it matched a
+    heuristic hijack-phrase pattern (instruction override, system-prompt extraction, or
+    command invocation). The message never carries the original input text -- only the
+    length/limit numbers, or the matched category's name."""
+
+
 class ReportRepository(Protocol):
     def add(self, report: BugReportCreate) -> tuple[BugReportRead, bool]:
         """Store a report; return it and whether it was newly created.

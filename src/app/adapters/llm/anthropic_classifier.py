@@ -105,22 +105,31 @@ _OUTPUT_CONFIG: dict[str, Any] = {
 
 _T = TypeVar("_T")
 
+# Static instruction only -- no per-request dynamic value (metadata, ticket text) may be
+# interpolated into this constant. Keeping it fixed lets two different tickets' initial
+# messages share a byte-identical prefix, which is what makes this text eligible for
+# provider-side prompt caching (the dynamic metadata/ticket text is appended after it in
+# `_build_initial_messages` below).
+STATIC_INSTRUCTION = (
+    "Classify this support ticket. You may call the lookup_recent_reports or "
+    "get_source_owner tools if they would help you classify this ticket. When you are "
+    "done, answer with the structured triage result."
+)
+
 
 def _build_initial_messages(
     ticket_text: str, metadata: TicketMetadata
 ) -> list[dict[str, Any]]:
+    dynamic_content = (
+        "\n\nKnown metadata: "
+        f"source={metadata.source.value}, kind={metadata.kind.value}, "
+        f"occurred_at={metadata.occurred_at.isoformat()}."
+        f"\n\nTicket text:\n{ticket_text}"
+    )
     return [
         {
             "role": "user",
-            "content": (
-                "Classify this support ticket. Known metadata: "
-                f"source={metadata.source.value}, kind={metadata.kind.value}, "
-                f"occurred_at={metadata.occurred_at.isoformat()}.\n\n"
-                "You may call the lookup_recent_reports or get_source_owner tools if they "
-                "would help you classify this ticket. When you are done, answer with the "
-                "structured triage result.\n\n"
-                f"Ticket text:\n{ticket_text}"
-            ),
+            "content": STATIC_INSTRUCTION + dynamic_content,
         }
     ]
 

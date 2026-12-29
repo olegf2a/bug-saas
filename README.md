@@ -612,7 +612,13 @@ with `make test PYTHON=/path/to/python`.
    loop with tool calling, and a custom MCP server exposing those tools over Streamable HTTP (see
    "Agent triage (bounded ReAct loop + MCP)"); still outstanding: an eval dataset of 15–20 test
    scenarios (deterministic checks + LLM-as-a-Judge) against prompt regressions.
-5. **Week 5 (not started):** Production readiness — tracing and observability (OpenTelemetry,
-   Langfuse or similar), caching of common requests, fallbacks between models, accuracy metrics,
-   and release. (Token budget limits and prompt-injection protection, originally scoped here, were
-   already delivered in weeks 3–4: see "Agent triage" and "Knowledge retrieval" above.)
+5. **Week 5 (done):** Production readiness — OpenTelemetry tracing with cost/token accounting and
+   an `X-Trace-Id` response header; a circuit breaker with retry/jitter and fallback between
+   Anthropic and Ollama; hard per-call and rolling budget caps; a Redis-backed exact-match cache
+   for deterministic calls (built and tested, left disabled at the composition root pending a
+   confirmed temperature-0 provider call); and three guardrail layers — secret/PII redaction,
+   a direct-prompt-injection input guard, and an output guard against leaked system-prompt/secret
+   content (see `docs/security/threat-model.md`). Accuracy metrics beyond the eval harness and a
+   release step were not part of this change's scope. (Token budget limits and prompt-injection
+   protection, originally scoped here, were already delivered in weeks 3–4: see "Agent triage" and
+   "Knowledge retrieval" above.)

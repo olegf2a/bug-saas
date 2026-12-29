@@ -9,3 +9,6 @@ anthropic
 openai
 pgvector
 mcp
+redis
+opentelemetry-sdk
+opentelemetry-exporter-otlp-proto-http

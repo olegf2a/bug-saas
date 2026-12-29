@@ -8,6 +8,12 @@ adapter, but not its validation-retry/`output_config` machinery, which is specif
 `TriageResult`'s closed schema.
 
 Never logs message content or the API key.
+
+Task 4.4 (prompt-caching prefix ordering) reviewed this adapter and found no adapter-level
+change needed: `tools` is already a structurally separate `call_kwargs["tools"]` field from
+`call_kwargs["messages"]`, never interleaved into one string by this adapter, and everything
+inside `messages` is caller-supplied conversation history built upstream
+(`services/agent_runner.py`), out of scope for an adapter-only change.
 """
 
 from __future__ import annotations

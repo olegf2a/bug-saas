@@ -18,12 +18,26 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
 
 from app.adapters.llm.anthropic_agent import AnthropicAgentLLM
+from app.adapters.llm.budgeted_cached import BudgetedCachedAgentLLM
 from app.adapters.llm.ollama_agent import OllamaAgentLLM
+from app.adapters.llm.resilient import ResilientAgentLLM
 from app.adapters.mcp.client_adapter import McpToolExecutorAdapter
+from app.adapters.observability.instrumented import (
+    InstrumentedAgentLLM,
+    InstrumentedToolExecutor,
+)
+from app.adapters.security.guardrailed import GuardrailedAgentLLM
 from app.api.bug_reports import Repo
-from app.core.config import get_settings
+from app.api.llm_wiring import (
+    get_circuit_breaker,
+    get_rolling_budget_tracker,
+    resolve_tenant_id,
+    select_primary_and_fallback,
+)
+from app.core.config import Settings, get_settings
 from app.models.agent import (
     AgentRunRequest,
     AgentRunResponse,
@@ -63,36 +77,102 @@ _RUNS: dict[UUID, AgentState] = {}
 _RUNS_LOCK = threading.Lock()
 
 
-def get_agent_llm() -> Iterator[AgentLLMPort]:
+# A (raw adapter, its model name) bundle -- see `api/triage.py`'s identical convention
+# for `select_primary_and_fallback`. No system-prompt slot here: `AgentLLMPort` adapters
+# build no adapter-level static system prompt (task 4.4; see `guardrailed.py`'s own
+# module docstring), so `GuardrailedAgentLLM` below is constructed with `system_prompt`
+# left at its default `None`.
+_ProviderChoice = tuple[AgentLLMPort, str]
+
+
+def _build_provider_choices(
+    settings: Settings,
+) -> tuple[_ProviderChoice, _ProviderChoice]:
+    """Build the Anthropic and Ollama raw `AgentLLMPort` adapters, each bundled with its
+    own model name."""
+    anthropic_adapter = AnthropicAgentLLM(
+        api_key=settings.llm_api_key,
+        model=settings.llm_model,
+        timeout_seconds=settings.llm_timeout_seconds,
+        max_output_tokens=settings.llm_max_output_tokens,
+    )
+    ollama_adapter = OllamaAgentLLM(
+        base_url=settings.ollama_base_url,
+        model=settings.ollama_model,
+        timeout_seconds=settings.llm_timeout_seconds,
+        max_output_tokens=settings.llm_max_output_tokens,
+    )
+    anthropic_choice: _ProviderChoice = (anthropic_adapter, settings.llm_model)
+    ollama_choice: _ProviderChoice = (ollama_adapter, settings.ollama_model)
+    return anthropic_choice, ollama_choice
+
+
+def get_agent_llm(request: Request) -> Iterator[AgentLLMPort]:
     """One `AgentLLMPort` per request, chosen by the same `settings.llm_provider`
     `api/triage.py`'s `get_classifier` already reads -- no separate provider knob for
-    the agent loop (design.md Decision 9).
+    the agent loop (design.md Decision 9). Composed as the full `design.md` Decision 1
+    decorator chain, same shape as `get_classifier`/`get_answerer`:
+    `BudgetedCachedAgentLLM(ResilientAgentLLM(InstrumentedAgentLLM(GuardrailedAgentLLM(
+    primary))), fallback=...)`.
+
+    Caching (task 4.3) stays deliberately OFF here too -- see `get_classifier`'s own
+    comment for why.
     """
     settings = get_settings()
-    if settings.llm_provider == "anthropic":
-        yield AnthropicAgentLLM(
-            api_key=settings.llm_api_key,
-            model=settings.llm_model,
-            timeout_seconds=settings.llm_timeout_seconds,
-            max_output_tokens=settings.llm_max_output_tokens,
-        )
-    else:
-        yield OllamaAgentLLM(
-            base_url=settings.ollama_base_url,
-            model=settings.ollama_model,
-            timeout_seconds=settings.llm_timeout_seconds,
-            max_output_tokens=settings.llm_max_output_tokens,
-        )
+    anthropic_choice, ollama_choice = _build_provider_choices(settings)
+    (primary_raw, primary_model), (fallback_raw, fallback_model) = (
+        select_primary_and_fallback(settings, anthropic_choice, ollama_choice)
+    )
+
+    tracer = trace.get_tracer(__name__)
+    tenant_id = resolve_tenant_id(request)
+
+    primary = InstrumentedAgentLLM(
+        GuardrailedAgentLLM(primary_raw, settings),
+        tracer,
+        settings,
+        model=primary_model,
+        tenant_id=tenant_id,
+    )
+    fallback = InstrumentedAgentLLM(
+        GuardrailedAgentLLM(fallback_raw, settings),
+        tracer,
+        settings,
+        model=fallback_model,
+        tenant_id=tenant_id,
+    )
+    resilient = ResilientAgentLLM(
+        primary, fallback, breaker=get_circuit_breaker("agent")
+    )
+    yield BudgetedCachedAgentLLM(
+        resilient,
+        settings,
+        model=primary_model,
+        tracker=get_rolling_budget_tracker(),
+        tenant_id=tenant_id,
+    )
 
 
 AgentLLM = Annotated[AgentLLMPort, Depends(get_agent_llm)]
 
 
-def get_tool_executor() -> Iterator[ToolExecutorPort]:
+def get_tool_executor(request: Request) -> Iterator[ToolExecutorPort]:
     """The one production `ToolExecutorPort`: a real MCP client against the custom
-    MCP server's Streamable HTTP endpoint.
+    MCP server's Streamable HTTP endpoint, wrapped in `InstrumentedToolExecutor`
+    (task 6.4) so each `execute` call opens a `"tool-call"` span nesting under
+    `TracingMiddleware`'s (2.5) request-level root span -- same tracer/tenant_id
+    acquisition as `get_agent_llm` above, no separate root span opened here. No DB
+    session is opened (unlike `get_retriever`), so no `try/finally` is needed.
     """
-    yield McpToolExecutorAdapter(base_url=get_settings().mcp_base_url)
+    settings = get_settings()
+    tracer = trace.get_tracer(__name__)
+    tenant_id = resolve_tenant_id(request)
+    yield InstrumentedToolExecutor(
+        McpToolExecutorAdapter(base_url=settings.mcp_base_url),
+        tracer,
+        settings,
+        tenant_id=tenant_id,
+    )
 
 
 ToolExecutor = Annotated[ToolExecutorPort, Depends(get_tool_executor)]
