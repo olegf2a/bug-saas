@@ -200,16 +200,16 @@
 
 ## 7. Threat model and documentation
 
-- [ ] 7.1 Update `docs/security/threat-model.md`: extend LLM02 with log/trace redaction, extend
+- [x] 7.1 Update `docs/security/threat-model.md`: extend LLM02 with log/trace redaction, extend
       LLM01 with the new direct-injection input guard (explicitly confirming the existing
       indirect-injection mitigation is unchanged), confirm LLM06's HITL gate is unchanged, and add
       budget caps to LLM10 as a second unbounded-consumption mitigation, and verify the updated
       document is valid markdown and every path/test it references actually exists.
-- [ ] 7.2 Update `README.md`'s Week 5 roadmap line to reflect the delivered production-readiness
+- [x] 7.2 Update `README.md`'s Week 5 roadmap line to reflect the delivered production-readiness
       work (tracing, resilience/fallbacks, caching, guardrails), matching the style of the
       existing Week 1-4 entries, and verify by hand there is no broken markdown and every
       referenced path exists.
-- [ ] 7.3 Add every new environment variable introduced by this change to `.env.example` with
+- [x] 7.3 Add every new environment variable introduced by this change to `.env.example` with
       safe sample values, and verify `make check`'s `detect-secrets` hook stays green.
 
 ## 8. Context refresh and final gate
