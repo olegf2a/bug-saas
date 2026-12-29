@@ -25,7 +25,10 @@ from app.adapters.llm.budgeted_cached import BudgetedCachedAgentLLM
 from app.adapters.llm.ollama_agent import OllamaAgentLLM
 from app.adapters.llm.resilient import ResilientAgentLLM
 from app.adapters.mcp.client_adapter import McpToolExecutorAdapter
-from app.adapters.observability.instrumented import InstrumentedAgentLLM
+from app.adapters.observability.instrumented import (
+    InstrumentedAgentLLM,
+    InstrumentedToolExecutor,
+)
 from app.adapters.security.guardrailed import GuardrailedAgentLLM
 from app.api.bug_reports import Repo
 from app.api.llm_wiring import (
@@ -153,11 +156,23 @@ def get_agent_llm(request: Request) -> Iterator[AgentLLMPort]:
 AgentLLM = Annotated[AgentLLMPort, Depends(get_agent_llm)]
 
 
-def get_tool_executor() -> Iterator[ToolExecutorPort]:
+def get_tool_executor(request: Request) -> Iterator[ToolExecutorPort]:
     """The one production `ToolExecutorPort`: a real MCP client against the custom
-    MCP server's Streamable HTTP endpoint.
+    MCP server's Streamable HTTP endpoint, wrapped in `InstrumentedToolExecutor`
+    (task 6.4) so each `execute` call opens a `"tool-call"` span nesting under
+    `TracingMiddleware`'s (2.5) request-level root span -- same tracer/tenant_id
+    acquisition as `get_agent_llm` above, no separate root span opened here. No DB
+    session is opened (unlike `get_retriever`), so no `try/finally` is needed.
     """
-    yield McpToolExecutorAdapter(base_url=get_settings().mcp_base_url)
+    settings = get_settings()
+    tracer = trace.get_tracer(__name__)
+    tenant_id = resolve_tenant_id(request)
+    yield InstrumentedToolExecutor(
+        McpToolExecutorAdapter(base_url=settings.mcp_base_url),
+        tracer,
+        settings,
+        tenant_id=tenant_id,
+    )
 
 
 ToolExecutor = Annotated[ToolExecutorPort, Depends(get_tool_executor)]

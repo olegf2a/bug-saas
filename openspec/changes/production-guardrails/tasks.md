@@ -186,7 +186,7 @@
 - [x] 6.3 Add an `integration`-marked test (following `tests/integration/`'s existing pattern)
       proving the fully composed chain works end-to-end against real local infrastructure for one
       triage call and one knowledge-query call, and verify `pytest -m integration` passes for it.
-- [ ] 6.4 **(Added during implementation -- see task 2.3's note; narrowed after task 2.5 added an
+- [x] 6.4 **(Added during implementation -- see task 2.3's note; narrowed after task 2.5 added an
       app-wide `TracingMiddleware` that already establishes the per-request root span.)** Wire
       `InstrumentedRetriever`/`InstrumentedToolExecutor` (2.3) into `api/knowledge.py`'s
       `get_retriever` and `api/agents.py`'s `get_tool_executor`, the same way 6.1 wires the four

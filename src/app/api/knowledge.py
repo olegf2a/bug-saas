@@ -9,7 +9,10 @@ from app.adapters.llm.budgeted_cached import BudgetedCachedGroundedAnswerer
 from app.adapters.llm.grounded_answerer import INSTRUCTION as _GROUNDED_INSTRUCTION
 from app.adapters.llm.ollama_grounded_answerer import OllamaGroundedAnswerer
 from app.adapters.llm.resilient import ResilientGroundedAnswerer
-from app.adapters.observability.instrumented import InstrumentedGroundedAnswerer
+from app.adapters.observability.instrumented import (
+    InstrumentedGroundedAnswerer,
+    InstrumentedRetriever,
+)
 from app.adapters.retrieval.embeddings import (
     OllamaEmbeddingAdapter,
     OpenAIEmbeddingAdapter,
@@ -31,9 +34,13 @@ from app.services.knowledge import ask
 router = APIRouter(tags=["knowledge"])
 
 
-def get_retriever() -> Iterator[RetrieverPort]:
+def get_retriever(request: Request) -> Iterator[RetrieverPort]:
     """One `PgHybridRetriever` (and its own session) per request, same lifecycle as
-    `get_repository`/`get_classifier`: the session is closed once the request is done.
+    `get_repository`/`get_classifier`, wrapped in `InstrumentedRetriever` (task 6.4) so
+    its `retrieve` call opens a `"retrieval"` span nesting under `TracingMiddleware`'s
+    (2.5) request-level root span -- same tracer/tenant_id acquisition as
+    `get_answerer` below (`trace.get_tracer(__name__)`, `resolve_tenant_id(request)`),
+    no separate root span opened here. The session is closed once the request is done.
     """
     settings = get_settings()
     session = get_session_factory()()
@@ -53,7 +60,14 @@ def get_retriever() -> Iterator[RetrieverPort]:
                 dim=settings.embedding_dim,
                 timeout_seconds=settings.llm_timeout_seconds,
             )
-        yield PgHybridRetriever(session, embedder)
+        tracer = trace.get_tracer(__name__)
+        tenant_id = resolve_tenant_id(request)
+        yield InstrumentedRetriever(
+            PgHybridRetriever(session, embedder),
+            tracer,
+            settings,
+            tenant_id=tenant_id,
+        )
     finally:
         session.close()
 
