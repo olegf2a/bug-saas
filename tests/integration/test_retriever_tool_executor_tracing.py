@@ -180,7 +180,8 @@ def test_knowledge_query_trace_has_both_retrieval_and_generation_spans(
     matching_trace_spans = [
         s
         for s in spans
-        if s.context is not None and format(s.context.trace_id, "032x") == trace_id_header
+        if s.context is not None
+        and format(s.context.trace_id, "032x") == trace_id_header
     ]
     span_names = {s.name for s in matching_trace_spans}
 
