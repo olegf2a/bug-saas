@@ -214,16 +214,16 @@
 
 ## 8. Context refresh and final gate
 
-- [ ] 8.1 Refresh `context/`: run the `ast_scanner.py`/`dependency_graph.py`/`symbol_graph.py`
+- [x] 8.1 Refresh `context/`: run the `ast_scanner.py`/`dependency_graph.py`/`symbol_graph.py`
       chain per `.claude/rules/project.md`'s Workflow section to regenerate
       `context/signatures.md`, then hand-update `modules.md`/`dependencies.md`/`architecture.md`
       for the new `adapters/observability/`, `adapters/cache/`, `adapters/security/` modules and
       `BudgetExceededError`, and verify
       `python3 .claude/skills/codebase-context-generator/scripts/verify_context.py --root .`
       prints `PASS`.
-- [ ] 8.2 Run `make crap PYTHON=.venv/bin/python` and fix any function scoring above 10 (add tests
+- [x] 8.2 Run `make crap PYTHON=.venv/bin/python` and fix any function scoring above 10 (add tests
       or reduce complexity, never raise the threshold), and verify the command exits 0.
-- [ ] 8.3 Run `make check PYTHON=.venv/bin/python` on the full branch and fix anything flagged
+- [x] 8.3 Run `make check PYTHON=.venv/bin/python` on the full branch and fix anything flagged
       (lint/type errors, `detect-secrets` baseline drift, import-linter violations), and verify it
       exits 0.
 
