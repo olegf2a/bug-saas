@@ -13,6 +13,11 @@ class Source(StrEnum):
     SENTRY = "sentry"
     JIRA = "jira"
     MANUAL = "manual"
+    # Reports seeded by the eval harness (evals/seed.py) for agent-surface golden-dataset
+    # cases -- always paired with a deterministic external_id so they're idempotent and
+    # identifiable (openspec/changes/evals-ci/design.md Decision 9). Never emitted by a real
+    # ingest path.
+    EVAL = "eval"
 
 
 class Status(StrEnum):

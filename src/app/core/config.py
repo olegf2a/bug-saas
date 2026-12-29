@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,22 @@ class Settings(BaseSettings):
     # without a code change. Defaults match agent_runner.py's own DEFAULT_MAX_* constants.
     agent_max_steps: int = 8
     agent_max_total_tokens: int = 20000
+
+    # Eval judge (evals-ci): independently overridable so the judge can run on a different
+    # model than the system under test, avoiding self-enhancement bias (design.md Decision 4).
+    # "" means "not set in the environment"; the validator below then defaults it to
+    # llm_provider/llm_model, since a pydantic-settings field default can't reference another
+    # field's resolved value directly.
+    eval_judge_provider: str = ""
+    eval_judge_model: str = ""
+
+    @model_validator(mode="after")
+    def _default_eval_judge_to_llm(self) -> "Settings":
+        if not self.eval_judge_provider:
+            self.eval_judge_provider = self.llm_provider
+        if not self.eval_judge_model:
+            self.eval_judge_model = self.llm_model
+        return self
 
 
 @lru_cache
